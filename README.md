@@ -73,6 +73,13 @@ Provider calls are blocking and run on worker threads in both clients. Long-runn
 
 Set `ULTRON_PDFIUM_DIR` to use a library stored elsewhere.
 
+### Clone and build
+
+```bash
+git clone https://github.com/dekukoda41/ultron.git
+cd ultron
+```
+
 ### Build and run the desktop app
 
 ```bash
