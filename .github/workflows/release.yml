@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    name: Build desktop (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - platform: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - platform: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libdbus-1-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-${{ matrix.platform }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Fetch pinned PDFium
+        shell: bash
+        run: ./scripts/fetch-pdfium.sh
+
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: npm ci
+
+      - name: Build desktop bundles
+        working-directory: apps/desktop
+        run: npm run tauri build
+
+      - name: Build CLI binary
+        run: cargo build --release -p ultron-cli
+
+      - name: Package release assets
+        shell: bash
+        run: |
+          mkdir -p dist-assets
+          VERSION="${GITHUB_REF_NAME#v}"
+          case "${{ matrix.platform }}" in
+            linux-x64)
+              cp target/release/ultron "dist-assets/ultron-${VERSION}-linux-x64"
+              cp target/release/bundle/deb/*.deb dist-assets/ 2>/dev/null || true
+              cp target/release/bundle/appimage/*.AppImage dist-assets/ 2>/dev/null || true
+              cp target/release/bundle/rpm/*.rpm dist-assets/ 2>/dev/null || true
+              ;;
+            windows-x64)
+              cp target/release/ultron.exe "dist-assets/ultron-${VERSION}-windows-x64.exe"
+              cp target/release/bundle/msi/*.msi dist-assets/ 2>/dev/null || true
+              cp target/release/bundle/nsis/*-setup.exe dist-assets/ 2>/dev/null || true
+              ;;
+            macos-arm64)
+              cp target/release/ultron "dist-assets/ultron-${VERSION}-macos-arm64"
+              cp target/release/bundle/dmg/*.dmg dist-assets/ 2>/dev/null || true
+              ;;
+          esac
+          ls -la dist-assets
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ultron-${{ matrix.platform }}
+          path: dist-assets/*
+
+  publish:
+    name: Publish GitHub release
+    needs: desktop
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: true
+          files: release/*

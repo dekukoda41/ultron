@@ -1,0 +1,76 @@
+# ULTRON — contributor and agent guide
+
+This file is the source of truth for how the repository is structured and how to change it safely.
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `crates/core` | Library (`ultron-core`): format detection, extraction, OCR, providers, profiles, naming, harmonization, enrichment, journal, pipeline. |
+| `crates/cli` | Binary (`ultron`): `setup`, `rename`, `apply`, `undo`, `inspect`, `names`, `config`, `models`, `schema`. |
+| `apps/desktop/src-tauri` | Desktop backend (`ultron-desktop`, Tauri v2 commands and state) plus capabilities and bundle configuration. |
+| `apps/desktop/src` | React + TypeScript + Vite frontend: views, components, i18n (`en`, `fr`, `ar`), typed API bridge. |
+| `apps/desktop/src/lib/api.ts` | Single IPC boundary. Keeps a demo backend for browser-only UI work. |
+| `tests/fixtures`, `examples/demo` | PDF fixtures and demo documents used by tests and documentation. |
+| `scripts/fetch-pdfium.sh` | Installs the pinned PDFium library into `vendor/`. |
+| `assets` | Brand icon, generated icon sizes and third-party license texts. |
+
+## Architectural rules
+
+- All domain logic lives in `crates/core`; the CLI and desktop backend are thin adapters.
+- Provider calls use `reqwest::blocking` and must run on blocking worker threads. Never call them directly inside a tokio runtime; Tauri commands use `tauri::async_runtime::spawn_blocking`.
+- PDFium access must go through `ultron_core::extract::pdfium::with_pdfium`, which serializes access.
+- New input formats require: a `FileFormat` variant, an extractor under `crates/core/src/extract/`, extension-preserving naming tests, collection tests and a preview path in `apps/desktop/src-tauri/src/workspace.rs`.
+- User-facing strings in the desktop UI belong in `apps/desktop/src/i18n/{en,fr,ar}.ts`. All three dictionaries must contain every key; `npm test` verifies parity. Use logical CSS properties so Arabic RTL mirrors automatically.
+- Filesystem mutations go through `crates/core/src/fsx.rs` helpers; renames must never overwrite existing files.
+- API keys are stored only in `.env` via `config_edit::write_env`; never print or log them.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Fetch PDFium (once) | `./scripts/fetch-pdfium.sh` |
+| Run CLI from source | `cargo run -p ultron-cli -- --help` |
+| Core tests | `cargo test -p ultron-core` |
+| CLI tests | `cargo test -p ultron-cli` |
+| Desktop backend check | `cargo check -p ultron-desktop` (needs Tauri system libraries) |
+| Frontend install | `cd apps/desktop && npm install` |
+| Frontend build | `cd apps/desktop && npm run build` |
+| Frontend tests | `cd apps/desktop && npm test` |
+| Desktop dev app | `cd apps/desktop && npm run tauri dev` |
+| Desktop production build | `cd apps/desktop && npm run tauri build` |
+| Formatting | `cargo fmt --all` |
+| Linting | `cargo clippy --workspace --all-targets -- -D warnings` |
+| Live provider tests | `ULTRON_LIVE=1 cargo test -p ultron-core --test providers_live -- --ignored --nocapture` |
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `ULTRON_CONFIG` | Path to `config.yaml` (overrides the OS config directory). |
+| `ULTRON_DATA_DIR` | Data directory for the undo journal and OCR models. |
+| `ULTRON_PDFIUM_DIR` | Directory containing `libpdfium.so` / `pdfium.dll` / `libpdfium.dylib`. |
+| `ULTRON_MODELS_DIR` | OCR model root directory. |
+| `ULTRON_LIVE` | Set to `1` to run ignored live provider tests. |
+
+## Versioning and identity
+
+- Product name: **ULTRON** (uppercase in UI, documentation and bundle metadata).
+- Version: `0.0.1` in the workspace manifest, `apps/desktop/package.json` and `apps/desktop/src-tauri/tauri.conf.json`. Keep them in sync.
+- Technical identifiers stay lowercase: crates `ultron-core`, `ultron-cli`, `ultron-desktop`; CLI binary `ultron`; bundle identifier `ai.ultron.desktop`; env vars prefixed `ULTRON_`.
+- The brand mark is `assets/icon.svg`; regenerate PNG/ICO/ICNS files in `assets/icons/` and copy them to `apps/desktop/src-tauri/icons/` after changes. The React mark lives in `components/Icons.tsx` (`BrandMark`).
+
+## Setup runbook (automated agents)
+
+1. Run `ultron setup --check -o json` and read `steps[]` for `missing` entries and hints.
+2. Ask the user for the provider and API key (or offline Ollama details) and their company name.
+3. Run `ultron setup ... -o json`. Exit 0 means ready; 3 means the configuration is still invalid.
+4. Preview with `ultron rename --plan plan.json <paths> -o json`, show the proposed names to the user, then apply with `ultron apply plan.json -o json`. `ultron undo` reverts the run.
+
+Never put API keys on the command line in agent workflows: use `--api-key-stdin` or `--api-key-env`.
+
+## Testing expectations
+
+- Run the relevant core, CLI and frontend tests before reporting completion.
+- Keep the golden extraction fixtures passing; do not update snapshots or fixtures just to silence a failure unless the behaviour change is intentional.
+- Use fictional data in tests and documentation.

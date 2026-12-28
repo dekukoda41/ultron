@@ -1,0 +1,35 @@
+[package]
+name = "ultron-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+description = "ULTRON desktop application (Tauri backend)"
+
+[lib]
+name = "ultron_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+ultron-core = { path = "../../../crates/core" }
+base64 = "0.23.1"
+chrono = "0.4.45"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tempfile = "3.27.0"
+
+[features]
+default = ["custom-protocol", "ocr"]
+custom-protocol = ["tauri/custom-protocol"]
+# Offline OCR engine (bundled ONNX Runtime via download at build time).
+ocr = ["ultron-core/ocr"]
+
+[lints]
+workspace = true

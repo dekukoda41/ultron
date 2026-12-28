@@ -1,0 +1,39 @@
+[package]
+name = "ultron-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+description = "ULTRON command line: rename documents from their content"
+
+[[bin]]
+name = "ultron"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+ultron-core = { path = "../core" }
+chrono = "0.4.45"
+clap = { version = "4.6.7", features = ["derive"] }
+schemars = "1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde-saphyr = "2.1.1"
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+sha2 = "0.11.1"
+
+[features]
+default = ["ocr"]
+# Offline OCR engine (oar-ocr + static ONNX Runtime).
+ocr = ["ultron-core/ocr"]
+
+[dev-dependencies]
+assert_cmd = "2.2.2"
+insta = "1.49.0"
+predicates = "3.1.4"
+tempfile = "3.27.0"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56.0"

@@ -1,0 +1,171 @@
+<div align="center">
+  <img src="assets/icon.svg" width="96" height="96" alt="ULTRON icon">
+  <h1>ULTRON</h1>
+  <p><b>Synthetic document intelligence.</b><br>
+  Rename PDFs, images, Word and Excel files from their content using AI and local OCR.</p>
+  <p>
+    <img src="https://img.shields.io/badge/version-0.0.1-e11d48" alt="Version 0.0.1">
+    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0891b2" alt="Platforms">
+    <img src="https://img.shields.io/badge/Rust-2024-000000?logo=rust" alt="Rust 2024">
+    <img src="https://img.shields.io/badge/Tauri-v2-24c8db?logo=tauri" alt="Tauri v2">
+    <img src="https://img.shields.io/badge/license-MIT-16a34a" alt="MIT License">
+  </p>
+</div>
+
+`scan_0042.pdf` becomes `20240315 ACME AP EUR 4258.80.pdf`. ULTRON reads the document on your computer, asks the AI provider you choose for the date, company, document type and total, proposes a consistent filename, and renames the file only after you confirm. Every run is recorded and can be undone.
+
+## Highlights
+
+- **Four document families**: PDF, raster images (PNG, JPG, WebP, TIFF, BMP, GIF), Word documents (`.docx`) and Excel workbooks (`.xlsx`).
+- **Native desktop app** built with Rust, Tauri v2 and React: drag and drop, side-by-side preview, editable proposed names, a "why this name" panel, history, company name management and a first-run setup wizard.
+- **Complete localization**: English, French and Arabic (with full right-to-left layout), switchable at any time from the header or Settings. Light and dark themes follow the system by default.
+- **AI providers**: OpenAI, Anthropic, Google Gemini, xAI or a local Ollama model. Offline mode restricts every request to local or LAN Ollama.
+- **Local-first reading**: PDF text layers, DOCX/XLSX content and local OCR run on your computer. Vision models are only used for pages that remain unreadable.
+- **Safe by design**: existing files are never overwritten, source files are hash-checked before renaming, and all changes (renames, PDF metadata, learned company names) are reversible from the History screen or `ultron undo`.
+- **Powerful CLI**: the same engine is available as `ultron` for scripts and agents, with JSON/NDJSON output, plans, and JSON Schemas.
+
+## Project structure
+
+| Path | Purpose |
+|---|---|
+| `crates/core` | Platform-independent engine: format detection, text extraction (PDF, images, DOCX, XLSX), OCR, provider adapters, naming, enrichment, name harmonization, undo journal and pipeline orchestration. |
+| `crates/cli` | Command-line application (`ultron` binary) with setup, rename, apply, undo, inspect, names, config, models and schema commands. |
+| `apps/desktop` | Tauri v2 desktop application: Rust backend in `src-tauri/` and React + TypeScript + Vite frontend in `src/`. |
+| `config.yaml.example` | Commented reference for every configuration key. |
+| `examples/` | Demo documents and ready-made configuration recipes. |
+| `scripts/` | Maintenance helpers (`fetch-pdfium.sh`). |
+| `docs/guide.md` | Detailed behaviour guide. |
+
+### Architecture
+
+```
+apps/desktop/src (React + TypeScript)
+        │  Tauri IPC (commands + progress events)
+        ▼
+apps/desktop/src-tauri (Rust backend)
+        │
+        ▼
+crates/core (ULTRON engine) ◄── crates/cli (ultron binary)
+        │
+        ├── extract (PDF/PDFium, images/OCR, DOCX, XLSX)
+        ├── providers (OpenAI, Anthropic, Gemini, xAI, Ollama)
+        ├── naming + harmonize + enrich + journal
+        └── pipeline (plan_files, apply_plan, inspect)
+```
+
+Provider calls are blocking and run on worker threads in both clients. Long-running desktop operations are dispatched through `spawn_blocking` so the UI stays responsive.
+
+## Getting started
+
+### Prerequisites
+
+- **Rust** 1.85 or newer with Cargo (edition 2024).
+- **Node.js** 20+ and npm for the desktop frontend.
+- **PDFium** shared library (pinned version `chromium/8125`) for PDF reading, preview and enrichment verification. Run `./scripts/fetch-pdfium.sh` once to install it into `vendor/pdfium/<target-triple>/`.
+- **Tauri system dependencies** for your platform; see the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/). On Debian/Ubuntu this is typically `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev` and `libayatana-appindicator3-dev` (or `libappindicator3-dev`).
+- Optional: **Ollama** for offline AI processing, and the OCR model pack downloaded from Settings or `ultron models fetch`.
+
+### Fetch PDFium
+
+```bash
+./scripts/fetch-pdfium.sh
+```
+
+Set `ULTRON_PDFIUM_DIR` to use a library stored elsewhere.
+
+### Build and run the desktop app
+
+```bash
+cd apps/desktop
+npm install
+npm run tauri dev      # development
+npm run tauri build    # production bundles
+```
+
+Frontend checks:
+
+```bash
+npm run build          # TypeScript check + production bundle
+npm test               # localization tests (en / fr / ar)
+```
+
+### Build and run the CLI
+
+```bash
+cargo build --release -p ultron-cli
+./target/release/ultron --help
+```
+
+### Tests
+
+```bash
+cargo test -p ultron-core          # engine and format tests
+cargo test -p ultron-cli           # CLI integration tests
+cargo test --workspace             # everything (requires Tauri system libraries for ultron-desktop)
+cd apps/desktop && npm test
+```
+
+## Command line in a minute
+
+```bash
+# Configure provider, API key and your company names (idempotent)
+ultron setup --provider openai --api-key-env OPENAI_API_KEY --company "Northwind Trading"
+
+# Preview proposed names without changing files
+ultron rename --dry-run ~/Documents/Inbox
+
+# Rename, embed metadata in PDFs and learn company spellings
+ultron rename ~/Documents/Inbox
+
+# Save a plan, review it, then apply it without another AI call
+ultron rename --plan plan.json ~/Documents/Inbox
+ultron apply plan.json
+
+# Revert the last run
+ultron undo
+```
+
+Add `-o json` to any command for machine-readable output. `ultron --help` and `ultron <command> --help` document every option, side effect and exit code.
+
+## Supported formats
+
+| Format | Extensions | Reading | PDF metadata enrichment |
+|---|---|---|---|
+| PDF | `.pdf` | Text layer, local OCR, vision fallback | Yes, when the file is eligible (not signed, certified, encrypted, PDF/A or an e-invoice) |
+| Images | `.png`, `.jpg`, `.jpeg`, `.webp`, `.tif`, `.tiff`, `.bmp`, `.gif` | Local OCR, vision fallback | No |
+| Word | `.docx` | Paragraphs, line breaks and tables from `word/document.xml` | No |
+| Excel | `.xlsx` | Sheet rows and cells, shared strings, booleans, inline strings and date-formatted numbers | No |
+
+Renamed files always keep their original extension. Unsupported or unreadable files are reported individually and never block the rest of a batch.
+
+## Privacy
+
+- Document text, PDF layers and OCR run locally.
+- Only the extracted text and, when local reading is insufficient, page images are sent to the configured AI provider.
+- `privacy: offline` (or `--offline`) blocks cloud requests entirely and only permits a local or LAN Ollama server.
+- API keys live in a private `.env` file beside `config.yaml` (mode `0600`), never in the main configuration or logs.
+- PDF enrichment adds metadata; it never rewrites existing document content. Signed, encrypted and archival PDFs are left byte-identical.
+
+## Localization
+
+The desktop interface ships with complete English, French and Arabic dictionaries. Language switching is instant and persisted; Arabic switches the document direction to RTL and uses the Noto Sans Arabic typeface. Document *field* language (used by the AI for labels in filenames) can be configured independently in Settings.
+
+## Configuration and data locations
+
+- Configuration: `$ULTRON_CONFIG`, else `<OS config dir>/ultron/config.yaml` (on Linux: `~/.config/ultron/config.yaml`).
+- API keys: `.env` next to `config.yaml`.
+- Data (undo journal, OCR models): `$ULTRON_DATA_DIR`, else `<OS local data dir>/ultron`.
+- PDFium: `vendor/pdfium/<triple>/`, `$ULTRON_PDFIUM_DIR`, next to the executable, or system library path.
+- OCR models: `$ULTRON_MODELS_DIR`, else `<data dir>/models`.
+
+See [config.yaml.example](config.yaml.example) for every option and [docs/guide.md](docs/guide.md) for detailed behaviour.
+
+## Documentation
+
+- [Detailed guide](docs/guide.md) — reading pipeline, offline mode, embedded data, name matching, formats.
+- [AGENTS.md](AGENTS.md) — repository rules and runbooks for automated contributors.
+- `ultron --help` and `ultron schema` — CLI reference and JSON Schemas.
+
+## License
+
+ULTRON is released under the [MIT License](LICENSE). It bundles or links [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause), and with the OCR feature ONNX Runtime (MIT); OCR models are PaddleOCR (Apache-2.0). Fonts (Inter, JetBrains Mono, Noto Sans Arabic) are distributed under the SIL Open Font License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `assets/licenses/`.

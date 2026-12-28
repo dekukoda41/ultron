@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ULTRON application mark: an obsidian sentinel core with a crimson reticle
+     and an angular U monogram. Original artwork; no third-party marks. -->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="obsidian" x1="120" y1="80" x2="900" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#232838"/>
+      <stop offset="0.5" stop-color="#11141f"/>
+      <stop offset="1" stop-color="#06070c"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="512" cy="560" r="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff2d55" stop-opacity="0.28"/>
+      <stop offset="0.55" stop-color="#ff2d55" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#ff2d55" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="80" y1="80" x2="944" y2="944" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.75"/>
+      <stop offset="0.45" stop-color="#5b6478" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#ff2d55" stop-opacity="0.7"/>
+    </linearGradient>
+    <linearGradient id="crimson" x1="240" y1="180" x2="800" y2="860" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff5a36"/>
+      <stop offset="0.55" stop-color="#ff2d55"/>
+      <stop offset="1" stop-color="#c8102e"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="390" y1="400" x2="640" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c7d0e0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" rx="228" fill="url(#obsidian)"/>
+  <rect width="1024" height="1024" rx="228" fill="url(#coreGlow)"/>
+  <rect x="54" y="54" width="916" height="916" rx="186" fill="none" stroke="url(#rim)" stroke-width="10"/>
+
+  <!-- Outer reticle: two crimson arcs with open quadrants -->
+  <path d="M 512 218 A 294 294 0 0 1 766.6 365" fill="none" stroke="url(#crimson)" stroke-width="58" stroke-linecap="round"/>
+  <path d="M 512 806 A 294 294 0 0 1 257.4 659" fill="none" stroke="url(#crimson)" stroke-width="58" stroke-linecap="round"/>
+
+  <!-- Inner sensor arcs in cyan -->
+  <path d="M 306 462 A 214 214 0 0 1 462 298" fill="none" stroke="#22d3ee" stroke-width="20" stroke-linecap="round" opacity="0.9"/>
+  <path d="M 718 562 A 214 214 0 0 1 562 726" fill="none" stroke="#22d3ee" stroke-width="20" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- Cardinal ticks -->
+  <path d="M 512 150 V 178 M 512 846 V 874 M 150 512 H 178 M 846 512 H 874" stroke="#c7d0e0" stroke-width="14" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- U monogram -->
+  <path d="M 374 368 V 548 C 374 642 432 702 512 702 C 592 702 650 642 650 548 V 368"
+        fill="none" stroke="url(#steel)" stroke-width="82" stroke-linecap="round"/>
+
+  <!-- Core diamond -->
+  <path d="M 512 468 L 574 548 L 512 628 L 450 548 Z" fill="url(#crimson)"/>
+  <path d="M 512 506 L 542 548 L 512 590 L 482 548 Z" fill="#0b0d14"/>
+  <circle cx="512" cy="548" r="12" fill="#22d3ee"/>
+</svg>
