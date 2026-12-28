@@ -126,9 +126,7 @@ export interface ErrorInfo {
   retryable: boolean;
 }
 
-export type EnrichPlan =
-  | { action: "will" }
-  | { action: "skip"; reason: string };
+export type EnrichPlan = { action: "will" } | { action: "skip"; reason: string };
 
 export type LearnAction =
   | { action: "add_alias"; canonical: string; alias: string }

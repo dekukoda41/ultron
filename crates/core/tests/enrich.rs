@@ -6,12 +6,12 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use lopdf::{Dictionary, Document, Object, Stream, StringFormat, dictionary};
+use serde_json::json;
 use ultron_core::enrich::{
     self, ATTACHMENT_NAME, Assessment, EnrichData, EnrichStatus, NS_ARP, SkipReason,
 };
 use ultron_core::journal::{EnrichOutcome as UndoOutcome, sha256_hex, undo_enrich};
-use lopdf::{Dictionary, Document, Object, Stream, StringFormat, dictionary};
-use serde_json::json;
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")

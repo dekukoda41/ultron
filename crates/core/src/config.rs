@@ -16,6 +16,11 @@ use serde_json::{Map, Value, json};
 use crate::profiles::{Profile, select_profile};
 use crate::{Error, Result};
 
+/// Commented starter configuration written by `ultron config init` / `setup`
+/// and the desktop settings screen. Shipped by the core crate so every
+/// front-end uses the same template.
+pub const STARTER_CONFIG: &str = include_str!("../templates/starter-config.yaml");
+
 pub const CONFIG_FILE_NAME: &str = "config.yaml";
 pub const NAME_LISTS_DIR_NAME: &str = "name-lists";
 pub const CONFIG_ENV_VAR: &str = "ULTRON_CONFIG";

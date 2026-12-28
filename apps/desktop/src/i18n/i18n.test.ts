@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import ar from "./ar";
 import en from "./en";
 import fr from "./fr";
-import ar from "./ar";
-import { interpolate, directionOf } from "./index";
+import { directionOf, interpolate } from "./index";
 
 describe("localization", () => {
   const baseKeys = Object.keys(en).sort();

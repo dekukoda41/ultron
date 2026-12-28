@@ -86,7 +86,8 @@ const fr: Record<TranslationKey, string> = {
     "Enregistrée uniquement dans un fichier .env privé à côté de votre configuration (lisible par vous seul). Elle n'est plus jamais affichée.",
   "onboarding.getKey": "Obtenir une clé",
   "onboarding.baseUrl": "Point de terminaison de l'API",
-  "onboarding.baseUrlHint": "Laissez vide pour le point de terminaison officiel, ou saisissez l'URL d'une passerelle.",
+  "onboarding.baseUrlHint":
+    "Laissez vide pour le point de terminaison officiel, ou saisissez l'URL d'une passerelle.",
   "onboarding.ollamaHint":
     "ULTRON communique avec Ollama à l'adresse {url}. Installez Ollama, puis exécutez `ollama pull {model}` dans un terminal.",
   "onboarding.testConnection": "Enregistrer et tester la connexion",
@@ -100,7 +101,8 @@ const fr: Record<TranslationKey, string> = {
     "Ajoutez les noms utilisés par votre société sur vos documents. ULTRON s'en sert pour distinguer les factures reçues (AP) des factures émises (AR).",
   "onboarding.companyPlaceholder": "Northwind Trading",
   "onboarding.companyAdd": "Ajouter ce nom",
-  "onboarding.companyHint": "Vous pouvez ajouter vos noms commerciaux et anciens noms. Appuyez sur Entrée pour ajouter.",
+  "onboarding.companyHint":
+    "Vous pouvez ajouter vos noms commerciaux et anciens noms. Appuyez sur Entrée pour ajouter.",
   "onboarding.profile": "Profil de nommage",
   "onboarding.profileBusiness": "Documents professionnels",
   "onboarding.profileBusinessDesc": "Date, société, AP/AR, devise, montant",
@@ -108,8 +110,10 @@ const fr: Record<TranslationKey, string> = {
   "onboarding.profileAcademicDesc": "Date, auteur, revue, titre",
   "onboarding.finish": "Commencer avec ULTRON",
   "onboarding.finishing": "Configuration en cours…",
-  "onboarding.offlineNote": "Le mode hors ligne est sélectionné : seul un serveur Ollama local sera utilisé.",
-  "onboarding.cloudNote": "Le mode cloud est sélectionné : le texte extrait est envoyé au fournisseur choisi.",
+  "onboarding.offlineNote":
+    "Le mode hors ligne est sélectionné : seul un serveur Ollama local sera utilisé.",
+  "onboarding.cloudNote":
+    "Le mode cloud est sélectionné : le texte extrait est envoyé au fournisseur choisi.",
   "onboarding.skipHint": "Vous pourrez tout modifier plus tard dans les Paramètres.",
 
   "workspace.title": "Espace de travail",
@@ -155,7 +159,8 @@ const fr: Record<TranslationKey, string> = {
   "workspace.editName": "Modifier le nom",
   "workspace.resetName": "Rétablir le nom proposé",
   "workspace.noPlanTitle": "Votre liste est vide",
-  "workspace.noPlanDesc": "Ajoutez des fichiers ou des dossiers pour découvrir ici les noms proposés avant tout renommage.",
+  "workspace.noPlanDesc":
+    "Ajoutez des fichiers ou des dossiers pour découvrir ici les noms proposés avant tout renommage.",
   "workspace.noMatches": "Aucun fichier ne correspond à ce filtre.",
   "workspace.providerNotReady": "Terminez la configuration avant d'analyser des documents.",
   "workspace.openSetup": "Ouvrir la configuration",
@@ -164,13 +169,15 @@ const fr: Record<TranslationKey, string> = {
   "workspace.summaryReview": "{n} à vérifier",
   "workspace.summaryFailed": "{n} en échec",
   "workspace.reviewHint": "Vérifiez la société et le montant avant de renommer",
-  "workspace.invalidName": "Utilisez un nom de fichier simple, avec la même extension que l'original.",
+  "workspace.invalidName":
+    "Utilisez un nom de fichier simple, avec la même extension que l'original.",
   "workspace.recursiveOn": "Sous-dossiers inclus",
   "workspace.recursiveOff": "Dossier principal uniquement",
 
   "result.title": "Tout est terminé",
   "result.titlePartial": "Terminé, avec quelques points à vérifier",
-  "result.subtitle": "Vos fichiers ont été renommés. Vous pouvez annuler toute cette série à tout moment.",
+  "result.subtitle":
+    "Vos fichiers ont été renommés. Vous pouvez annuler toute cette série à tout moment.",
   "result.renamed": "Renommés",
   "result.unchanged": "Inchangés",
   "result.failed": "Échecs",
@@ -244,9 +251,11 @@ const fr: Record<TranslationKey, string> = {
   "preview.textPage": "Texte extrait",
 
   "history.title": "Historique",
-  "history.subtitle": "Chaque série de renommages est enregistrée pour que vous puissiez l'annuler plus tard.",
+  "history.subtitle":
+    "Chaque série de renommages est enregistrée pour que vous puissiez l'annuler plus tard.",
   "history.empty": "Aucune série pour l'instant",
-  "history.emptyDesc": "Lorsque vous renommez des documents, chaque série apparaît ici avec une annulation en un clic.",
+  "history.emptyDesc":
+    "Lorsque vous renommez des documents, chaque série apparaît ici avec une annulation en un clic.",
   "history.date": "Date",
   "history.batch": "Lot",
   "history.files": "Fichiers",
@@ -271,7 +280,8 @@ const fr: Record<TranslationKey, string> = {
   "companies.subtitle":
     "Noms qu'ULTRON a rencontrés ou que vous avez ajoutés. Des orthographes cohérentes rendent les futurs noms de fichiers uniformes.",
   "companies.empty": "Aucun nom enregistré",
-  "companies.emptyDesc": "Les noms sont appris automatiquement lors des renommages, ou vous pouvez en ajouter un dès maintenant.",
+  "companies.emptyDesc":
+    "Les noms sont appris automatiquement lors des renommages, ou vous pouvez en ajouter un dès maintenant.",
   "companies.addCompany": "Ajouter un nom",
   "companies.nameLabel": "Nom de référence",
   "companies.namePlaceholder": "ACME Corporation",
@@ -279,7 +289,8 @@ const fr: Record<TranslationKey, string> = {
   "companies.aliasesHint": "Séparez les alias par des virgules. Facultatif.",
   "companies.aliasesPlaceholder": "ACME Corp, ACME Inc",
   "companies.needsReview": "{n} nom(s) attendent votre validation",
-  "companies.reviewHint": "ULTRON hésite : s'agit-il d'une nouvelle société ou d'une orthographe proche d'une société existante ?",
+  "companies.reviewHint":
+    "ULTRON hésite : s'agit-il d'une nouvelle société ou d'une orthographe proche d'une société existante ?",
   "companies.accept": "C'est correct",
   "companies.acceptAll": "Tout accepter",
   "companies.reviewAccepted": "Vérification terminée.",
@@ -290,7 +301,8 @@ const fr: Record<TranslationKey, string> = {
   "companies.rename": "Renommer",
   "companies.merge": "Fusionner",
   "companies.mergeTitle": "Fusionner « {name} » avec un autre nom",
-  "companies.mergeDesc": "Choisissez l'orthographe à conserver. Le nom fusionné devient un alias et les prochains documents utiliseront l'orthographe conservée.",
+  "companies.mergeDesc":
+    "Choisissez l'orthographe à conserver. Le nom fusionné devient un alias et les prochains documents utiliseront l'orthographe conservée.",
   "companies.mergeInto": "Conserver ce nom",
   "companies.mergeAction": "Fusionner les noms",
   "companies.renameTitle": "Renommer « {name} »",
@@ -306,22 +318,26 @@ const fr: Record<TranslationKey, string> = {
   "companies.aliasesCount": "{n} alias",
 
   "settings.title": "Paramètres",
-  "settings.subtitle": "Configurez la façon dont ULTRON lit les documents, les nomme et communique avec votre fournisseur d'IA.",
+  "settings.subtitle":
+    "Configurez la façon dont ULTRON lit les documents, les nomme et communique avec votre fournisseur d'IA.",
   "settings.tabGeneral": "Général",
   "settings.tabProcessing": "Traitement",
   "settings.tabNaming": "Nommage",
   "settings.tabAbout": "À propos",
   "settings.languageSection": "Langue et région",
   "settings.interfaceLanguage": "Langue de l'interface",
-  "settings.interfaceLanguageHint": "S'applique immédiatement à toute l'application, y compris la mise en page de droite à gauche pour l'arabe.",
+  "settings.interfaceLanguageHint":
+    "S'applique immédiatement à toute l'application, y compris la mise en page de droite à gauche pour l'arabe.",
   "settings.outputLanguage": "Langue des champs du document",
-  "settings.outputLanguageHint": "Langue utilisée par l'IA pour les types de documents et les descriptions dans les noms de fichiers.",
+  "settings.outputLanguageHint":
+    "Langue utilisée par l'IA pour les types de documents et les descriptions dans les noms de fichiers.",
   "settings.appearance": "Apparence",
   "settings.theme": "Thème de couleur",
   "settings.themeHint": "Suit votre système par défaut.",
   "settings.namingSection": "Noms de fichiers",
   "settings.defaultProfile": "Profil de nommage par défaut",
-  "settings.defaultProfileHint": "Professionnel pour les factures et courriers ; Académique pour les articles.",
+  "settings.defaultProfileHint":
+    "Professionnel pour les factures et courriers ; Académique pour les articles.",
   "settings.dateFormat": "Format de date",
   "settings.dateFormatHint": "Utilisé dans les noms de fichiers pour la date du document.",
   "settings.amountFormat": "Format du montant",
@@ -337,17 +353,20 @@ const fr: Record<TranslationKey, string> = {
   "settings.apiKeyPlaceholder": "Saisissez une nouvelle clé pour remplacer celle enregistrée",
   "settings.apiKeyStored": "Une clé est enregistrée pour ce fournisseur.",
   "settings.apiKeyMissing": "Aucune clé enregistrée.",
-  "settings.apiKeyHint": "Les clés sont stockées dans .env avec des droits réservés à leur propriétaire et ne sont plus jamais affichées.",
+  "settings.apiKeyHint":
+    "Les clés sont stockées dans .env avec des droits réservés à leur propriétaire et ne sont plus jamais affichées.",
   "settings.baseUrl": "Point de terminaison personnalisé",
   "settings.baseUrlHint": "Laissez vide pour le point de terminaison officiel.",
   "settings.privacy": "Mode de confidentialité",
   "settings.privacyCloud": "Fournisseur cloud",
   "settings.privacyCloudDesc": "Utilise le fournisseur cloud sélectionné pour l'extraction.",
   "settings.privacyOffline": "Hors ligne avec Ollama",
-  "settings.privacyOfflineDesc": "Seul un serveur Ollama local ou sur le réseau local est autorisé. Les requêtes cloud sont bloquées.",
+  "settings.privacyOfflineDesc":
+    "Seul un serveur Ollama local ou sur le réseau local est autorisé. Les requêtes cloud sont bloquées.",
   "settings.decider": "Noms de sociétés ambigus",
   "settings.deciderAi": "Demander au modèle principal",
-  "settings.deciderAiDesc": "Petit appel supplémentaire uniquement lorsqu'un nom est proche d'un nom existant.",
+  "settings.deciderAiDesc":
+    "Petit appel supplémentaire uniquement lorsqu'un nom est proche d'un nom existant.",
   "settings.deciderOff": "Ne jamais demander — signaler à vérifier",
   "settings.deciderOffDesc": "Les noms ambigus sont ajoutés avec un indicateur à vérifier.",
   "settings.deciderOpenai": "Modèle de décision OpenAI",
@@ -356,11 +375,14 @@ const fr: Record<TranslationKey, string> = {
   "settings.ocr": "OCR local pour les scans",
   "settings.ocrHint": "Lit les pages scannées et les images sur cet ordinateur.",
   "settings.vision": "Vision IA pour les cas difficiles",
-  "settings.visionHint": "Envoie les images des pages au modèle lorsque le texte reste illisible après l'OCR.",
+  "settings.visionHint":
+    "Envoie les images des pages au modèle lorsque le texte reste illisible après l'OCR.",
   "settings.maxPages": "Pages à lire",
-  "settings.maxPagesHint": "Les PDF ne sont lus que sur les premières pages ; une valeur plus élevée coûte davantage.",
+  "settings.maxPagesHint":
+    "Les PDF ne sont lus que sur les premières pages ; une valeur plus élevée coûte davantage.",
   "settings.threshold": "Seuil de qualité du texte",
-  "settings.thresholdHint": "En dessous de ce score, l'OCR ou la vision est utilisé. Par défaut : 0,8.",
+  "settings.thresholdHint":
+    "En dessous de ce score, l'OCR ou la vision est utilisé. Par défaut : 0,8.",
   "settings.toggleAuto": "Automatique",
   "settings.toggleOn": "Toujours activé",
   "settings.toggleOff": "Désactivé",
@@ -373,14 +395,18 @@ const fr: Record<TranslationKey, string> = {
   "settings.ocrDownload": "Télécharger le pack (~{size} Mo)",
   "settings.ocrDownloading": "Téléchargement des modèles OCR…",
   "settings.ocrDownloaded": "Les modèles OCR sont prêts.",
-  "settings.ocrNoEngine": "Cette version n'inclut pas le moteur OCR. Activez l'option OCR pour lire les scans hors ligne.",
+  "settings.ocrNoEngine":
+    "Cette version n'inclut pas le moteur OCR. Activez l'option OCR pour lire les scans hors ligne.",
   "settings.behaviorSection": "Comportement après renommage",
   "settings.enrich": "Intégrer les métadonnées aux PDF renommés",
-  "settings.enrichHint": "Ajoute le titre, le sujet, les mots-clés et une pièce jointe JSON ULTRON aux PDF. Les autres formats ne sont jamais modifiés.",
+  "settings.enrichHint":
+    "Ajoute le titre, le sujet, les mots-clés et une pièce jointe JSON ULTRON aux PDF. Les autres formats ne sont jamais modifiés.",
   "settings.autoLearn": "Apprendre automatiquement les noms de sociétés",
-  "settings.autoLearnHint": "Enregistre les nouvelles orthographes dans la liste des Sociétés pour garder des noms de fichiers cohérents.",
+  "settings.autoLearnHint":
+    "Enregistre les nouvelles orthographes dans la liste des Sociétés pour garder des noms de fichiers cohérents.",
   "settings.companyNames": "Noms de votre société",
-  "settings.companyNamesHint": "Servent à déterminer si un document est une facture reçue (AP) ou une facture émise (AR).",
+  "settings.companyNamesHint":
+    "Servent à déterminer si un document est une facture reçue (AP) ou une facture émise (AR).",
   "settings.addCompanyName": "Ajouter un nom de société",
   "settings.save": "Enregistrer les modifications",
   "settings.saved": "Paramètres enregistrés.",
@@ -410,11 +436,15 @@ const fr: Record<TranslationKey, string> = {
   "errors.no_content": "Aucun texte lisible n'a été trouvé dans ce fichier.",
   "errors.unsupported_format": "Ce type de fichier n'est pas pris en charge.",
   "errors.config_error": "La configuration doit être corrigée avant de continuer.",
-  "errors.auth_error": "Le fournisseur d'IA a refusé la clé API. Vérifiez la clé dans les Paramètres.",
+  "errors.auth_error":
+    "Le fournisseur d'IA a refusé la clé API. Vérifiez la clé dans les Paramètres.",
   "errors.provider_error": "Le fournisseur d'IA a renvoyé une erreur. Réessayez dans un instant.",
-  "errors.ocr_models_missing": "Les modèles OCR ne sont pas installés. Téléchargez-les dans les Paramètres ou désactivez l'OCR.",
-  "errors.pdfium_missing": "Le moteur PDF (PDFium) est introuvable. Installez-le ou lancez la configuration d'`ultron models`.",
-  "errors.network_error": "Impossible de joindre le fournisseur d'IA. Vérifiez votre connexion Internet.",
+  "errors.ocr_models_missing":
+    "Les modèles OCR ne sont pas installés. Téléchargez-les dans les Paramètres ou désactivez l'OCR.",
+  "errors.pdfium_missing":
+    "Le moteur PDF (PDFium) est introuvable. Installez-le ou lancez la configuration d'`ultron models`.",
+  "errors.network_error":
+    "Impossible de joindre le fournisseur d'IA. Vérifiez votre connexion Internet.",
   "errors.offline_blocked": "Cette requête a été bloquée car le mode hors ligne est activé.",
   "errors.unknown": "Une erreur inattendue est survenue.",
 

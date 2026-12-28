@@ -1,9 +1,10 @@
+// biome-ignore-all lint/a11y/useSemanticElements: custom styled radio/button groups use ARIA roles.
 import { useState } from "react";
-import { useI18n } from "../i18n";
 import { useApp } from "../app-context";
+import { useI18n } from "../i18n";
 import { api } from "../lib/api";
-import { DEFAULT_OLLAMA_URL, PROVIDERS, providerMeta } from "../lib/providers";
 import { errorDetail, errorText } from "../lib/errors";
+import { DEFAULT_OLLAMA_URL, PROVIDERS, providerMeta } from "../lib/providers";
 import type { ConfigUpdate, TestResult } from "../types";
 import { BrandMark, Icon } from "./Icons";
 import { Button, Field, Spinner } from "./ui";
@@ -11,8 +12,7 @@ import { Button, Field, Spinner } from "./ui";
 export function Onboarding({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { config, setConfig, refreshConfig, toast } = useApp();
-  const cloudProvider =
-    config && config.provider !== "ollama" ? config.provider : "openai";
+  const cloudProvider = config && config.provider !== "ollama" ? config.provider : "openai";
 
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState<"cloud" | "offline">(
@@ -20,7 +20,8 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   );
   const [provider, setProvider] = useState(mode === "offline" ? "ollama" : cloudProvider);
   const [model, setModel] = useState(
-    config?.model && (mode === "offline" ? config.provider === "ollama" : config.provider !== "ollama")
+    config?.model &&
+      (mode === "offline" ? config.provider === "ollama" : config.provider !== "ollama")
       ? config.model
       : providerMeta(provider).defaultModel,
   );
@@ -121,7 +122,9 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   function addCompany(raw?: string) {
     const value = (raw ?? companyDraft).trim();
     if (!value) return;
-    setCompanies((prev) => (prev.some((c) => c.toLowerCase() === value.toLowerCase()) ? prev : [...prev, value]));
+    setCompanies((prev) =>
+      prev.some((c) => c.toLowerCase() === value.toLowerCase()) ? prev : [...prev, value],
+    );
     setCompanyDraft("");
   }
 
@@ -155,11 +158,20 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const steps = [t("onboarding.stepMode"), t("onboarding.stepProvider"), t("onboarding.stepProfile")];
+  const steps = [
+    t("onboarding.stepMode"),
+    t("onboarding.stepProvider"),
+    t("onboarding.stepProfile"),
+  ];
 
   return (
     <div className="onboarding-backdrop">
-      <div className="onboarding-shell" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+      <div
+        className="onboarding-shell"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onboarding-title"
+      >
         <aside className="onboarding-aside">
           <div className="onboarding-brand">
             <BrandMark size={36} />
@@ -172,8 +184,13 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
           </div>
           <ol className="onboarding-steps">
             {steps.map((label, index) => (
-              <li key={label} className={index === step ? "is-current" : index < step ? "is-done" : ""}>
-                <span className="step-dot">{index < step ? <Icon name="check" size={13} /> : index + 1}</span>
+              <li
+                key={label}
+                className={index === step ? "is-current" : index < step ? "is-done" : ""}
+              >
+                <span className="step-dot">
+                  {index < step ? <Icon name="check" size={13} /> : index + 1}
+                </span>
                 <span>{label}</span>
               </li>
             ))}
@@ -213,7 +230,9 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                       <span className="mode-recommended">{t("onboarding.recommended")}</span>
                     </span>
                     <span className="mode-desc">{t("onboarding.modeCloudDesc")}</span>
-                    <span className="mode-check">{mode === "cloud" && <Icon name="check" size={15} />}</span>
+                    <span className="mode-check">
+                      {mode === "cloud" && <Icon name="check" size={15} />}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -226,7 +245,9 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                     </span>
                     <span className="mode-title">{t("onboarding.modeOffline")}</span>
                     <span className="mode-desc">{t("onboarding.modeOfflineDesc")}</span>
-                    <span className="mode-check">{mode === "offline" && <Icon name="check" size={15} />}</span>
+                    <span className="mode-check">
+                      {mode === "offline" && <Icon name="check" size={15} />}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -247,7 +268,11 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                       </p>
                     </div>
                     <div className="form-grid">
-                      <Field label={t("onboarding.model")} hint={t("onboarding.modelHint")} htmlFor="ob-model">
+                      <Field
+                        label={t("onboarding.model")}
+                        hint={t("onboarding.modelHint")}
+                        htmlFor="ob-model"
+                      >
                         <input
                           id="ob-model"
                           className="input"
@@ -256,7 +281,11 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                           placeholder="gemma4"
                         />
                       </Field>
-                      <Field label={t("onboarding.baseUrl")} hint={t("onboarding.baseUrlHint")} htmlFor="ob-url">
+                      <Field
+                        label={t("onboarding.baseUrl")}
+                        hint={t("onboarding.baseUrlHint")}
+                        htmlFor="ob-url"
+                      >
                         <input
                           id="ob-url"
                           className="input"
@@ -271,7 +300,11 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                 ) : (
                   <>
                     <Field label={t("onboarding.provider")}>
-                      <div className="provider-grid" role="radiogroup" aria-label={t("onboarding.provider")}>
+                      <div
+                        className="provider-grid"
+                        role="radiogroup"
+                        aria-label={t("onboarding.provider")}
+                      >
                         {PROVIDERS.filter((p) => p.id !== "ollama").map((p) => (
                           <button
                             key={p.id}
@@ -288,7 +321,11 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                       </div>
                     </Field>
                     <div className="form-grid">
-                      <Field label={t("onboarding.model")} hint={t("onboarding.modelHint")} htmlFor="ob-model">
+                      <Field
+                        label={t("onboarding.model")}
+                        hint={t("onboarding.modelHint")}
+                        htmlFor="ob-model"
+                      >
                         <input
                           id="ob-model"
                           className="input"
@@ -308,7 +345,12 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                               </span>
                             )}
                             {meta.keyUrl && (
-                              <a className="field-link" href={meta.keyUrl} target="_blank" rel="noreferrer">
+                              <a
+                                className="field-link"
+                                href={meta.keyUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
                                 {t("onboarding.getKey")} <Icon name="external" size={12} />
                               </a>
                             )}
@@ -325,17 +367,27 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                           spellCheck={false}
                           value={apiKey}
                           onChange={(e) => setApiKey(e.target.value)}
-                          placeholder={hasSavedKey ? "••••••••••••••••" : t("onboarding.apiKeyPlaceholder")}
+                          placeholder={
+                            hasSavedKey ? "••••••••••••••••" : t("onboarding.apiKeyPlaceholder")
+                          }
                           dir="ltr"
                         />
                       </Field>
                     </div>
-                    <button type="button" className="link-btn" onClick={() => setShowAdvanced((v) => !v)}>
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => setShowAdvanced((v) => !v)}
+                    >
                       <Icon name={showAdvanced ? "chevronDown" : "chevronRight"} size={14} />
                       {t("onboarding.baseUrl")}
                     </button>
                     {showAdvanced && (
-                      <Field label={t("onboarding.baseUrl")} hint={t("onboarding.baseUrlHint")} htmlFor="ob-url">
+                      <Field
+                        label={t("onboarding.baseUrl")}
+                        hint={t("onboarding.baseUrlHint")}
+                        htmlFor="ob-url"
+                      >
                         <input
                           id="ob-url"
                           className="input"
@@ -352,7 +404,12 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                 {testResult && (
                   <div className="callout callout-success">
                     <Icon name="checkCircle" size={18} />
-                    <p>{t("onboarding.testOk", { model: testResult.model, ms: testResult.latencyMs })}</p>
+                    <p>
+                      {t("onboarding.testOk", {
+                        model: testResult.model,
+                        ms: testResult.latencyMs,
+                      })}
+                    </p>
                   </div>
                 )}
                 {error && (
@@ -401,7 +458,11 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                         }
                       }}
                       onBlur={() => addCompany()}
-                      placeholder={companies.length ? t("onboarding.companyAdd") : t("onboarding.companyPlaceholder")}
+                      placeholder={
+                        companies.length
+                          ? t("onboarding.companyAdd")
+                          : t("onboarding.companyPlaceholder")
+                      }
                     />
                   </div>
                   <p className="field-hint">{t("onboarding.companyHint")}</p>
@@ -419,14 +480,18 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                         aria-pressed={profile === id}
                       >
                         <span className="profile-card-title">
-                          {id === "business" ? t("onboarding.profileBusiness") : t("onboarding.profileAcademic")}
+                          {id === "business"
+                            ? t("onboarding.profileBusiness")
+                            : t("onboarding.profileAcademic")}
                         </span>
                         <span className="profile-card-desc">
                           {id === "business"
                             ? t("onboarding.profileBusinessDesc")
                             : t("onboarding.profileAcademicDesc")}
                         </span>
-                        <span className="mode-check">{profile === id && <Icon name="check" size={15} />}</span>
+                        <span className="mode-check">
+                          {profile === id && <Icon name="check" size={15} />}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -463,7 +528,12 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                   <Button variant="ghost" onClick={handleTest} loading={testing} disabled={saving}>
                     {testing ? t("onboarding.testing") : t("onboarding.testConnection")}
                   </Button>
-                  <Button variant="primary" iconAfter="arrowRight" onClick={handleProviderNext} loading={saving && !testing}>
+                  <Button
+                    variant="primary"
+                    iconAfter="arrowRight"
+                    onClick={handleProviderNext}
+                    loading={saving && !testing}
+                  >
                     {t("onboarding.saveAndContinue")}
                   </Button>
                 </>

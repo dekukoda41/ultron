@@ -9,12 +9,11 @@ use ultron_core::config_edit::{self, quoted, quoted_list, set, set_env, write_en
 use ultron_core::ocr;
 use ultron_core::pipeline::SCHEMA_VERSION;
 use ultron_core::profiles;
-use ultron_core::{Error, Result as CoreResult};
+use ultron_core::{Error, Result as CoreResult, fsx};
 
 use crate::error::ApiError;
 
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-const STARTER_CONFIG: &str = include_str!("../../../../crates/cli/src/starter-config.yaml");
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -209,8 +208,16 @@ pub fn load_config_view() -> CoreResult<ConfigView> {
             let raw = str_at(&tree, "ai", "api_key");
             !raw.trim().is_empty() && !raw.contains("${")
         });
-    let privacy = tree.get("privacy").and_then(Value::as_str).unwrap_or("").to_string();
-    let profile = tree.get("profile").and_then(Value::as_str).unwrap_or("").to_string();
+    let privacy = tree
+        .get("privacy")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let profile = tree
+        .get("profile")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
     let company_names = config::company_names(&tree);
     let output_language = str_at(&tree, "output", "language").to_string();
     let date_format = str_at(&tree, "output", "date_format").to_string();
@@ -248,7 +255,12 @@ pub fn load_config_view() -> CoreResult<ConfigView> {
 
     let profile_ids: Vec<String> = profiles::resolve_profiles(&tree)
         .map(|m| m.keys().cloned().collect())
-        .unwrap_or_else(|_| profiles::BUILTIN_IDS.iter().map(|s| s.to_string()).collect());
+        .unwrap_or_else(|_| {
+            profiles::BUILTIN_IDS
+                .iter()
+                .map(|s| s.to_string())
+                .collect()
+        });
     let profiles = profile_ids
         .into_iter()
         .map(|id| ProfileOption {
@@ -364,14 +376,6 @@ fn toggle_yaml(value: &str) -> std::result::Result<String, ApiError> {
     }
 }
 
-fn valid_env_var(name: &str) -> bool {
-    let mut chars = name.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
-
 #[tauri::command]
 pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiError> {
     let loc = config_location();
@@ -384,7 +388,7 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
     let mut text = if path.is_file() {
         std::fs::read_to_string(&path).map_err(|e| ApiError::new("io_error", e.to_string()))?
     } else {
-        STARTER_CONFIG.to_string()
+        config::STARTER_CONFIG.to_string()
     };
     let env_path = config::env_path(&path);
     let mut env_text = if env_path.is_file() {
@@ -468,7 +472,12 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
         text = set(&text, Some("output"), "decimal_separator", &quoted(sep));
     }
     if let Some(v) = update.enrich_enabled {
-        text = set(&text, Some("enrich"), "enabled", if v { "true" } else { "false" });
+        text = set(
+            &text,
+            Some("enrich"),
+            "enabled",
+            if v { "true" } else { "false" },
+        );
     }
     if let Some(v) = update.auto_learn {
         text = set(
@@ -495,7 +504,10 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
     }
     if let Some(pages) = update.max_pages {
         if pages == 0 {
-            return Err(ApiError::new("invalid_max_pages", "max_pages must be at least 1"));
+            return Err(ApiError::new(
+                "invalid_max_pages",
+                "max_pages must be at least 1",
+            ));
         }
         text = set(&text, Some("pdf"), "max_pages", &pages.to_string());
     }
@@ -518,7 +530,10 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
     }
     if let Some(threads) = update.ocr_threads {
         if threads == 0 {
-            return Err(ApiError::new("invalid_ocr_threads", "ocr.threads must be at least 1"));
+            return Err(ApiError::new(
+                "invalid_ocr_threads",
+                "ocr.threads must be at least 1",
+            ));
         }
         text = set(&text, Some("ocr"), "threads", &threads.to_string());
     }
@@ -536,32 +551,29 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
                 &current_provider
             });
         let var = config::default_key_var(provider).unwrap_or("OLLAMA_API_KEY");
-        if !valid_env_var(var) {
-            return Err(ApiError::new("invalid_key_var", "Invalid API key variable name"));
+        if !config_edit::valid_env_var(var) {
+            return Err(ApiError::new(
+                "invalid_key_var",
+                "Invalid API key variable name",
+            ));
         }
         env_text = set_env(&env_text, var, key);
-        config_edit::check_env(&env_text)
-            .map_err(|e| ApiError::new("invalid_env", format!("Could not store the API key: {e}")))?;
+        config_edit::check_env(&env_text).map_err(|e| {
+            ApiError::new("invalid_env", format!("Could not store the API key: {e}"))
+        })?;
         write_env(&env_path, &env_text)
             .map_err(|e| ApiError::new("io_error", format!("Could not write .env: {e}")))?;
-        text = set(&text, Some("ai"), "api_key", &quoted(&format!("${{{var}}}")));
+        text = set(
+            &text,
+            Some("ai"),
+            "api_key",
+            &quoted(&format!("${{{var}}}")),
+        );
     }
 
-    write_text_atomic(&path, &text)?;
+    fsx::write_atomic(&path, text.as_bytes())
+        .map_err(|e| ApiError::new("io_error", format!("Could not save config: {e}")))?;
     load_config_view().map_err(ApiError::from)
-}
-
-fn write_text_atomic(path: &std::path::Path, text: &str) -> std::result::Result<(), ApiError> {
-    let dir = path.parent().unwrap_or_else(|| std::path::Path::new("."));
-    let mut tmp = tempfile::NamedTempFile::new_in(dir)
-        .map_err(|e| ApiError::new("io_error", format!("Could not write config: {e}")))?;
-    use std::io::Write;
-    tmp.write_all(text.as_bytes())
-        .and_then(|_| tmp.flush())
-        .map_err(|e| ApiError::new("io_error", format!("Could not write config: {e}")))?;
-    tmp.persist(path)
-        .map_err(|e| ApiError::new("io_error", format!("Could not save config: {}", e.error)))?;
-    Ok(())
 }
 
 #[derive(Debug, Serialize)]
@@ -629,7 +641,8 @@ pub async fn fetch_ocr_models(pack: Option<String>) -> std::result::Result<OcrSt
         let root = ocr::models::default_root()
             .ok_or_else(|| Error::General("No data directory for OCR models".into()))?;
         let id = pack.as_deref().unwrap_or("latin");
-        let pack = ocr::pack(id).ok_or_else(|| Error::General(format!("Unknown OCR pack: {id}")))?;
+        let pack =
+            ocr::pack(id).ok_or_else(|| Error::General(format!("Unknown OCR pack: {id}")))?;
         ocr::models::fetch(&root, pack, &mut |_p| {}, None)?;
         Ok(ocr_status_value())
     })

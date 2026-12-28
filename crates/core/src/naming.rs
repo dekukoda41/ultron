@@ -239,7 +239,11 @@ pub fn render_filename_with_ext(
     ext: &str,
 ) -> String {
     let ext = ext.trim_start_matches('.').to_ascii_lowercase();
-    let ext = if ext.is_empty() { "pdf".to_string() } else { ext };
+    let ext = if ext.is_empty() {
+        "pdf".to_string()
+    } else {
+        ext
+    };
     let tokens = template_tokens(&profile.template);
     let mut values = prepare_values(profile, fields, date_format);
     let truncate = profile.truncate_field.as_str();
@@ -290,7 +294,9 @@ pub fn validate_filename_for(
     let Some(ext) = format::extension_in_name(name) else {
         return Err(format!(
             "file name must end in a supported extension ({})",
-            format::supported_extensions().collect::<Vec<_>>().join(", ")
+            format::supported_extensions()
+                .collect::<Vec<_>>()
+                .join(", ")
         ));
     };
     if let Some(want) = expected_ext {

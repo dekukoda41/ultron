@@ -43,9 +43,9 @@ pub(super) fn resolve_general_ref(name: &str) -> Option<String> {
         "gt" => return Some(">".into()),
         "quot" => return Some("\"".into()),
         "apos" => return Some("'".into()),
-        s if s.starts_with("#x") || s.starts_with("#X") => {
-            u32::from_str_radix(&s[2..], 16).ok().and_then(char::from_u32)?
-        }
+        s if s.starts_with("#x") || s.starts_with("#X") => u32::from_str_radix(&s[2..], 16)
+            .ok()
+            .and_then(char::from_u32)?,
         s if s.starts_with('#') => s[1..].parse::<u32>().ok().and_then(char::from_u32)?,
         _ => return None,
     };

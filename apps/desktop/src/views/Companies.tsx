@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "../app-context";
+import { Icon } from "../components/Icons";
+import { Badge, Button, EmptyState, Field, Modal, Spinner } from "../components/ui";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
 import { errorText } from "../lib/errors";
 import type { NameEntry, NamesView } from "../types";
-import { Icon } from "../components/Icons";
-import { Badge, Button, EmptyState, Field, Modal, Spinner } from "../components/ui";
 
 export function Companies() {
   const { t, formatDate } = useI18n();
@@ -87,7 +87,10 @@ export function Companies() {
   }
 
   function accept(entry: NameEntry) {
-    run(() => api.acceptReview([entry.canonical], false, view?.field), t("companies.reviewAccepted"));
+    run(
+      () => api.acceptReview([entry.canonical], false, view?.field),
+      t("companies.reviewAccepted"),
+    );
   }
 
   function acceptAll() {
@@ -146,7 +149,10 @@ export function Companies() {
       ) : (
         <>
           {pending.length > 0 && (
-            <section className="review-banner" aria-label={t("companies.needsReview", { n: pending.length })}>
+            <section
+              className="review-banner"
+              aria-label={t("companies.needsReview", { n: pending.length })}
+            >
               <div className="review-banner-head">
                 <span className="review-banner-icon">
                   <Icon name="alert" size={18} />
@@ -155,7 +161,13 @@ export function Companies() {
                   <h2>{t("companies.needsReview", { n: pending.length })}</h2>
                   <p>{t("companies.reviewHint")}</p>
                 </div>
-                <Button size="sm" variant="primary" icon="check" onClick={acceptAll} disabled={busy}>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  icon="check"
+                  onClick={acceptAll}
+                  disabled={busy}
+                >
                   {t("companies.acceptAll")}
                 </Button>
               </div>
@@ -171,7 +183,9 @@ export function Companies() {
                         <div className="review-evidence">
                           <p>{t("companies.reason", { reason: entry.evidence.reason })}</p>
                           {entry.evidence.source && (
-                            <p className="muted small">{t("companies.fromFile", { file: entry.evidence.source })}</p>
+                            <p className="muted small">
+                              {t("companies.fromFile", { file: entry.evidence.source })}
+                            </p>
                           )}
                           {entry.evidence.candidates.length > 0 && (
                             <div className="review-candidates">
@@ -201,7 +215,13 @@ export function Companies() {
                       )}
                     </div>
                     <div className="review-card-actions">
-                      <Button size="sm" variant="primary" icon="check" onClick={() => accept(entry)} disabled={busy}>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        icon="check"
+                        onClick={() => accept(entry)}
+                        disabled={busy}
+                      >
                         {t("companies.accept")}
                       </Button>
                       <Button
@@ -242,11 +262,18 @@ export function Companies() {
                     <div className="company-card-title">
                       <h3 dir="auto">{entry.canonical}</h3>
                       <div className="company-card-meta">
-                        <Badge tone={entry.source === "user" ? "info" : "neutral"} icon={entry.source === "user" ? "check" : "sparkles"}>
-                          {entry.source === "user" ? t("companies.sourceUser") : t("companies.sourceAuto")}
+                        <Badge
+                          tone={entry.source === "user" ? "info" : "neutral"}
+                          icon={entry.source === "user" ? "check" : "sparkles"}
+                        >
+                          {entry.source === "user"
+                            ? t("companies.sourceUser")
+                            : t("companies.sourceAuto")}
                         </Badge>
                         {entry.added && (
-                          <span className="muted small">{t("companies.addedOn", { date: formatDate(entry.added) })}</span>
+                          <span className="muted small">
+                            {t("companies.addedOn", { date: formatDate(entry.added) })}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -323,7 +350,13 @@ export function Companies() {
             <Button onClick={() => setAddOpen(false)} disabled={busy}>
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" onClick={submitAdd} loading={busy} disabled={!newName.trim()} data-autofocus>
+            <Button
+              variant="primary"
+              onClick={submitAdd}
+              loading={busy}
+              disabled={!newName.trim()}
+              data-autofocus
+            >
               {t("common.add")}
             </Button>
           </>
@@ -375,7 +408,12 @@ export function Companies() {
             <Button onClick={() => setRenameEntry(null)} disabled={busy}>
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" onClick={submitRename} loading={busy} disabled={!renameValue.trim()}>
+            <Button
+              variant="primary"
+              onClick={submitRename}
+              loading={busy}
+              disabled={!renameValue.trim()}
+            >
               {t("common.save")}
             </Button>
           </>

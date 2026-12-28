@@ -49,7 +49,9 @@ export const api = {
   addName: (name: string, aliases: string[], field?: string | null) =>
     call<NamesView>("add_name", { request: { name, aliases, field: field ?? null } }),
   renameName: (oldName: string, newName: string, field?: string | null) =>
-    call<NamesView>("rename_name", { request: { old: oldName, new: newName, field: field ?? null } }),
+    call<NamesView>("rename_name", {
+      request: { old: oldName, new: newName, field: field ?? null },
+    }),
   mergeName: (from: string, into: string, field?: string | null) =>
     call<NamesView>("merge_name", { request: { from, into, field: field ?? null } }),
   acceptReview: (names: string[], all = false, field?: string | null) =>
@@ -360,17 +362,16 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
     case "plan_documents": {
       const req = args?.request as PlanRequest;
       const items: PlanItem[] = demoItems().map((it) => ({
-        source: req.paths[0]?.startsWith("/") && !req.paths[0].startsWith("/home/demo")
-          ? `${req.paths[0]}/${it.source.split("/").pop()}`
-          : it.source,
+        source:
+          req.paths[0]?.startsWith("/") && !req.paths[0].startsWith("/home/demo")
+            ? `${req.paths[0]}/${it.source.split("/").pop()}`
+            : it.source,
         format: it.format,
         source_sha256: "demo",
         status: it.status,
         proposed_name: it.proposed,
         target: null,
-        fields: Object.fromEntries(
-          Object.entries(it.fields).map(([k, v]) => [k, v]),
-        ),
+        fields: Object.fromEntries(Object.entries(it.fields).map(([k, v]) => [k, v])),
         company: it.company,
         company_match: it.company
           ? {
@@ -384,16 +385,31 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
         date: it.fields.document_date || null,
         tier: it.tier,
         quality: it.quality,
-        page_quality: it.quality ? [{ page: 1, text: it.quality, visual: false, ocr: null, image: false }] : [],
+        page_quality: it.quality
+          ? [{ page: 1, text: it.quality, visual: false, ocr: null, image: false }]
+          : [],
         model: mock.config.model,
         warnings: it.warnings,
-        enrich: it.format === "pdf" ? { action: "will" } : { action: "skip", reason: "unsupported_format" },
-        learn: it.company && !it.warnings.includes("needs_review") ? { action: "new_entry", name: it.company, review: false } : null,
+        enrich:
+          it.format === "pdf"
+            ? { action: "will" }
+            : { action: "skip", reason: "unsupported_format" },
+        learn:
+          it.company && !it.warnings.includes("needs_review")
+            ? { action: "new_entry", name: it.company, review: false }
+            : null,
         error:
           it.status === "failed"
-            ? { code: "no_content", message: "No content extracted", hint: "The document has no usable text.", retryable: false }
+            ? {
+                code: "no_content",
+                message: "No content extracted",
+                hint: "The document has no usable text.",
+                retryable: false,
+              }
             : null,
-        pages: it.fields.description ? [`Page 1:\nDemo extracted text for ${it.fields.description}`] : [],
+        pages: it.fields.description
+          ? [`Page 1:\nDemo extracted text for ${it.fields.description}`]
+          : [],
         partial: false,
       }));
       const plan: Plan = {
@@ -423,10 +439,15 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
       const batch = `demo-${Date.now()}`;
       const files: FileReport[] = req.plan.items.map((it) => ({
         source: it.source,
-        target: it.status === "rename" ? `${it.source.slice(0, it.source.lastIndexOf("/"))}/${it.proposed_name}` : it.source,
+        target:
+          it.status === "rename"
+            ? `${it.source.slice(0, it.source.lastIndexOf("/"))}/${it.proposed_name}`
+            : it.source,
         name: it.proposed_name,
-        rename_status: it.status === "rename" ? "renamed" : it.status === "failed" ? "failed" : "unchanged",
-        enrich_status: it.enrich.action === "will" && !req.noEnrich ? "enriched" : "skipped:disabled",
+        rename_status:
+          it.status === "rename" ? "renamed" : it.status === "failed" ? "failed" : "unchanged",
+        enrich_status:
+          it.enrich.action === "will" && !req.noEnrich ? "enriched" : "skipped:disabled",
         learn_status: it.learn && !req.noLearn ? "entry_added" : "disabled",
         fields: it.fields,
         company: it.company,
@@ -501,8 +522,16 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
           format: "pdf",
           name: base,
           pages: [
-            { kind: "image", dataUrl: demoUrl("INVOICE", "ACME Corporation · No. INV-2024-0184"), text: null },
-            { kind: "image", dataUrl: demoUrl("TERMS", "Payment within 30 days", "#0f766e"), text: null },
+            {
+              kind: "image",
+              dataUrl: demoUrl("INVOICE", "ACME Corporation · No. INV-2024-0184"),
+              text: null,
+            },
+            {
+              kind: "image",
+              dataUrl: demoUrl("TERMS", "Payment within 30 days", "#0f766e"),
+              text: null,
+            },
           ],
           truncated: true,
           note: null,
@@ -512,7 +541,13 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
         path,
         format: "image",
         name: base,
-        pages: [{ kind: "image", dataUrl: demoUrl("GLOBEX INC", "Notice of address change", "#b45309"), text: null }],
+        pages: [
+          {
+            kind: "image",
+            dataUrl: demoUrl("GLOBEX INC", "Notice of address change", "#b45309"),
+            text: null,
+          },
+        ],
         truncated: false,
         note: null,
       } satisfies PreviewData);
@@ -532,7 +567,14 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
           if (!a.all && !a.batchId) break;
         }
       }
-      return out({ batch_ids: [], restored: count, failed: 0, files: [], enrich: [], aliases: [] } satisfies UndoReport);
+      return out({
+        batch_ids: [],
+        restored: count,
+        failed: 0,
+        files: [],
+        enrich: [],
+        aliases: [],
+      } satisfies UndoReport);
     }
     case "list_names":
       return out({
@@ -552,18 +594,33 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
         review: false,
         evidence: null,
       });
-      return out({ field: "company_name", label: "Company", file: "", entries: mock.names } satisfies NamesView);
+      return out({
+        field: "company_name",
+        label: "Company",
+        file: "",
+        entries: mock.names,
+      } satisfies NamesView);
     }
     case "rename_name": {
       const r = args?.request as { old: string; new: string };
       const e = mock.names.find((x) => x.canonical === r.old);
       if (e) e.canonical = r.new;
-      return out({ field: "company_name", label: "Company", file: "", entries: mock.names } satisfies NamesView);
+      return out({
+        field: "company_name",
+        label: "Company",
+        file: "",
+        entries: mock.names,
+      } satisfies NamesView);
     }
     case "merge_name": {
       const r = args?.request as { from: string; into: string };
       mock.names = mock.names.filter((x) => x.canonical !== r.from);
-      return out({ field: "company_name", label: "Company", file: "", entries: mock.names } satisfies NamesView);
+      return out({
+        field: "company_name",
+        label: "Company",
+        file: "",
+        entries: mock.names,
+      } satisfies NamesView);
     }
     case "accept_review": {
       const r = args?.request as { names: string[]; all: boolean };
@@ -573,7 +630,12 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
           e.source = "user";
         }
       }
-      return out({ field: "company_name", label: "Company", file: "", entries: mock.names } satisfies NamesView);
+      return out({
+        field: "company_name",
+        label: "Company",
+        file: "",
+        entries: mock.names,
+      } satisfies NamesView);
     }
     default:
       throw { code: "unknown_command", message: `Unknown command: ${cmd}`, hint: null };

@@ -15,7 +15,7 @@ fn repo() -> PathBuf {
 fn shipped_configs() -> Vec<PathBuf> {
     let mut v = vec![
         repo().join("config.yaml.example"),
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/starter-config.yaml"),
+        repo().join("crates/core/templates/starter-config.yaml"),
     ];
     let mut examples: Vec<PathBuf> = std::fs::read_dir(repo().join("examples"))
         .unwrap()
@@ -47,10 +47,7 @@ fn run(config: &Path, args: &[&str]) -> (i32, Value) {
         .unwrap()
         .env_remove("ULTRON_CONFIG")
         .env("XDG_DATA_HOME", dir.path().join("data"))
-        .env(
-            "ULTRON_DATA_DIR",
-            dir.path().join("data/ultron"),
-        )
+        .env("ULTRON_DATA_DIR", dir.path().join("data/ultron"))
         .env("XDG_CONFIG_HOME", dir.path().join("xdgcfg"))
         .env("HOME", dir.path())
         .env("OPENAI_API_KEY", "sk-test-1234567890abcdef")

@@ -20,9 +20,7 @@ pub enum FileFormat {
 }
 
 /// Extensions of raster images ULTRON can read, in canonical order.
-pub const IMAGE_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif",
-];
+pub const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif"];
 /// Canonical extension of PDF files.
 pub const PDF_EXTENSIONS: &[&str] = &["pdf"];
 /// Canonical extension of Word documents.
@@ -135,10 +133,22 @@ mod tests {
 
     #[test]
     fn detects_formats_case_insensitively() {
-        assert_eq!(FileFormat::from_path(Path::new("a.PDF")), Some(FileFormat::Pdf));
-        assert_eq!(FileFormat::from_path(Path::new("scan.JPEG")), Some(FileFormat::Image));
-        assert_eq!(FileFormat::from_path(Path::new("cv.docx")), Some(FileFormat::Docx));
-        assert_eq!(FileFormat::from_path(Path::new("sheet.XLSX")), Some(FileFormat::Xlsx));
+        assert_eq!(
+            FileFormat::from_path(Path::new("a.PDF")),
+            Some(FileFormat::Pdf)
+        );
+        assert_eq!(
+            FileFormat::from_path(Path::new("scan.JPEG")),
+            Some(FileFormat::Image)
+        );
+        assert_eq!(
+            FileFormat::from_path(Path::new("cv.docx")),
+            Some(FileFormat::Docx)
+        );
+        assert_eq!(
+            FileFormat::from_path(Path::new("sheet.XLSX")),
+            Some(FileFormat::Xlsx)
+        );
         assert_eq!(FileFormat::from_path(Path::new("notes.txt")), None);
         assert_eq!(FileFormat::from_path(Path::new("noext")), None);
     }

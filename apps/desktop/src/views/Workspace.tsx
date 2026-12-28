@@ -1,22 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../app-context";
+import { DetailsDrawer } from "../components/DetailsDrawer";
+import { formatIcon, Icon } from "../components/Icons";
+import { PreviewModal } from "../components/PreviewModal";
+import { Badge, Button, EmptyState, IconButton, Segmented, Switch } from "../components/ui";
 import { useI18n } from "../i18n";
 import { api, isTauri, onPlanEvent } from "../lib/api";
 import { errorText } from "../lib/errors";
-import type {
-  ApplyReport,
-  FileReport,
-  Plan,
-  PlanItem,
-  PlanRequest,
-  PlanStatus,
-} from "../types";
-import { DetailsDrawer } from "../components/DetailsDrawer";
-import { Icon, formatIcon } from "../components/Icons";
-import { PreviewModal } from "../components/PreviewModal";
-import { Badge, Button, EmptyState, IconButton, Segmented, Switch } from "../components/ui";
+import type { ApplyReport, FileReport, Plan, PlanItem, PlanRequest, PlanStatus } from "../types";
 
 type Phase = "select" | "planning" | "review" | "applying" | "result";
 type Filter = "all" | "rename" | "review" | "failed";
@@ -55,7 +48,8 @@ function validateName(source: string, name: string): string | null {
   if (!trimmed) return "empty";
   if (trimmed === "." || trimmed === "..") return "invalid";
   if (/[\\/]/.test(trimmed)) return "invalid";
-  if (/[<>:"|?*\u0000-\u001f]/.test(trimmed)) return "invalid";
+  if (/[<>:"|?*]/.test(trimmed)) return "invalid";
+  if ([...trimmed].some((c) => c.charCodeAt(0) < 0x20)) return "invalid";
   if (/^[. ]|[. ]$/.test(trimmed)) return "invalid";
   const srcExt = extOf(basename(source));
   if (extOf(trimmed) !== srcExt) return "ext";
@@ -100,8 +94,13 @@ export function Workspace() {
   const [editError, setEditError] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const editInputRef = useRef<HTMLInputElement>(null);
   const pathsRef = useRef(paths);
   pathsRef.current = paths;
+
+  useEffect(() => {
+    if (editingSource) editInputRef.current?.focus();
+  }, [editingSource]);
 
   // Progress events from the Rust backend.
   useEffect(() => {
@@ -123,7 +122,11 @@ export function Workspace() {
           setProgress({ total: event.total, done: 0, current: "" });
           break;
         case "file_applied":
-          setProgress((p) => ({ ...p, done: Math.max(p.done, event.index), current: basename(event.source) }));
+          setProgress((p) => ({
+            ...p,
+            done: Math.max(p.done, event.index),
+            current: basename(event.source),
+          }));
           break;
       }
     }).then((fn) => {
@@ -134,6 +137,15 @@ export function Workspace() {
       disposed = true;
       unlisten?.();
     };
+  }, []);
+
+  const addPaths = useCallback((incoming: string[]) => {
+    const cleaned = incoming.map((p) => p.replace(/^"|"$/g, "").trim()).filter(Boolean);
+    if (!cleaned.length) return;
+    setPaths((prev) => {
+      const seen = new Set(prev);
+      return [...prev, ...cleaned.filter((p) => !seen.has(p))];
+    });
   }, []);
 
   // Native drag and drop (Tauri webview).
@@ -162,18 +174,7 @@ export function Workspace() {
       disposed = true;
       unlisten?.();
     };
-  }, []);
-
-  const addPaths = useCallback((incoming: string[]) => {
-    const cleaned = incoming
-      .map((p) => p.replace(/^"|"$/g, "").trim())
-      .filter(Boolean);
-    if (!cleaned.length) return;
-    setPaths((prev) => {
-      const seen = new Set(prev);
-      return [...prev, ...cleaned.filter((p) => !seen.has(p))];
-    });
-  }, []);
+  }, [addPaths]);
 
   async function pickFiles() {
     if (!isTauri()) {
@@ -188,7 +189,19 @@ export function Workspace() {
         filters: [
           {
             name: t("settings.supportedTitle"),
-            extensions: ["pdf", "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif", "docx", "xlsx"],
+            extensions: [
+              "pdf",
+              "png",
+              "jpg",
+              "jpeg",
+              "webp",
+              "tif",
+              "tiff",
+              "bmp",
+              "gif",
+              "docx",
+              "xlsx",
+            ],
           },
         ],
       });
@@ -294,7 +307,12 @@ export function Workspace() {
 
   function updateItem(source: string, patch: Partial<PlanItem>) {
     setPlan((prev) =>
-      prev ? { ...prev, items: prev.items.map((it) => (it.source === source ? { ...it, ...patch } : it)) } : prev,
+      prev
+        ? {
+            ...prev,
+            items: prev.items.map((it) => (it.source === source ? { ...it, ...patch } : it)),
+          }
+        : prev,
     );
   }
 
@@ -405,8 +423,10 @@ export function Workspace() {
     const items = plan?.items ?? [];
     const q = query.trim().toLowerCase();
     return items.filter((item) => {
-      if (filter === "rename" && !(item.status === "rename" || item.status === "unchanged")) return false;
-      if (filter === "failed" && !(item.status === "failed" || item.status === "cancelled")) return false;
+      if (filter === "rename" && !(item.status === "rename" || item.status === "unchanged"))
+        return false;
+      if (filter === "failed" && !(item.status === "failed" || item.status === "cancelled"))
+        return false;
       if (filter === "review" && !needsReview(item)) return false;
       if (!q) return true;
       return (
@@ -419,6 +439,9 @@ export function Workspace() {
 
   const detailsItem = plan?.items.find((i) => i.source === detailsSource) ?? null;
 
+  const applySelectedRef = useRef(applySelected);
+  applySelectedRef.current = applySelected;
+
   // Keyboard shortcuts in review mode.
   useEffect(() => {
     if (phase !== "review") return;
@@ -428,16 +451,19 @@ export function Workspace() {
       if (e.key === "/" && !typing) {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if ((e.key === "Enter" && (e.metaKey || e.ctrlKey)) || (e.key === "Enter" && !typing)) {
+      } else if (
+        (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ||
+        (e.key === "Enter" && !typing)
+      ) {
         if (!typing) {
           e.preventDefault();
-          applySelected();
+          applySelectedRef.current();
         }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, selectedItems, plan]);
+  }, [phase]);
 
   // -------------------------------------------------------------------------
   // Render: selecting files
@@ -462,6 +488,7 @@ export function Workspace() {
           )}
         </header>
 
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: drag-and-drop target for files. */}
         <section
           className={`dropzone ${dragOver ? "is-dragover" : ""}`}
           onDragOver={(e) => {
@@ -514,13 +541,17 @@ export function Workspace() {
         </section>
 
         <div className="select-options">
-          <label className="inline-switch">
-            <Switch checked={recursive} onChange={setRecursive} label={t("workspace.includeSubfolders")} />
+          <div className="inline-switch">
+            <Switch
+              checked={recursive}
+              onChange={setRecursive}
+              label={t("workspace.includeSubfolders")}
+            />
             <span>
               {t("workspace.includeSubfolders")}
               <small>{recursive ? t("workspace.recursiveOn") : t("workspace.recursiveOff")}</small>
             </span>
-          </label>
+          </div>
         </div>
 
         {paths.length > 0 && (
@@ -735,7 +766,9 @@ export function Workspace() {
         </div>
         <div className="summary-pill">
           <span className="summary-dot" />
-          {t("workspace.summaryUnchanged", { n: (plan?.items ?? []).filter((i) => i.status === "unchanged").length })}
+          {t("workspace.summaryUnchanged", {
+            n: (plan?.items ?? []).filter((i) => i.status === "unchanged").length,
+          })}
         </div>
         {counts.review > 0 && (
           <div className="summary-pill summary-warning">
@@ -751,7 +784,12 @@ export function Workspace() {
         )}
         <div className="summary-spacer" />
         <div className="summary-actions">
-          <Button variant="primary" icon="check" onClick={applySelected} disabled={selectedItems.length === 0}>
+          <Button
+            variant="primary"
+            icon="check"
+            onClick={applySelected}
+            disabled={selectedItems.length === 0}
+          >
             {selectedRenameCount > 0
               ? t("workspace.renameSelected", { count: selectedItems.length })
               : t("workspace.renameAll")}
@@ -770,7 +808,12 @@ export function Workspace() {
             aria-label={t("workspace.searchPlaceholder")}
           />
           {query && (
-            <button type="button" className="search-clear" onClick={() => setQuery("")} aria-label={t("common.close")}>
+            <button
+              type="button"
+              className="search-clear"
+              onClick={() => setQuery("")}
+              aria-label={t("common.close")}
+            >
               <Icon name="x" size={13} />
             </button>
           )}
@@ -815,7 +858,8 @@ export function Workspace() {
             const editing = editingSource === item.source;
             const review = needsReview(item);
             const changedFromOriginal =
-              originalNames[item.source] != null && originalNames[item.source] !== item.proposed_name;
+              originalNames[item.source] != null &&
+              originalNames[item.source] !== item.proposed_name;
             return (
               <li
                 key={item.source}
@@ -857,9 +901,9 @@ export function Workspace() {
                   {editing ? (
                     <div className="name-edit">
                       <input
+                        ref={editInputRef}
                         className={`input input-sm ${editError ? "has-error" : ""}`}
                         value={editValue}
-                        autoFocus
                         dir="auto"
                         onChange={(e) => {
                           setEditValue(e.target.value);
@@ -879,7 +923,9 @@ export function Workspace() {
                         aria-label={t("workspace.newName")}
                         aria-invalid={editError}
                       />
-                      {editError && <span className="inline-error">{t("workspace.invalidName")}</span>}
+                      {editError && (
+                        <span className="inline-error">{t("workspace.invalidName")}</span>
+                      )}
                     </div>
                   ) : item.proposed_name ? (
                     <div className="name-display">
@@ -1001,7 +1047,9 @@ function ResultFile({ file, showReveal }: { file: FileReport; showReveal?: boole
           </span>
         )}
         <div className="result-file-meta">
-          {file.enrich_status === "enriched" && <Badge tone="success">{t("result.enriched")}</Badge>}
+          {file.enrich_status === "enriched" && (
+            <Badge tone="success">{t("result.enriched")}</Badge>
+          )}
           {file.learn_status === "entry_added" && <Badge tone="info">{t("result.learned")}</Badge>}
           {file.error && <span className="row-error">{file.error.message}</span>}
         </div>

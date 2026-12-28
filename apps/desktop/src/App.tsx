@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppContext, type AppContextValue, type Theme, type ToastTone, type View } from "./app-context";
-import { Header, Sidebar } from "./components/Shell";
-import { Onboarding } from "./components/Onboarding";
-import { Modal, Spinner, Toasts, type ToastItem } from "./components/ui";
+import {
+  AppContext,
+  type AppContextValue,
+  type Theme,
+  type ToastTone,
+  type View,
+} from "./app-context";
 import { Icon } from "./components/Icons";
+import { Onboarding } from "./components/Onboarding";
+import { Header, Sidebar } from "./components/Shell";
+import { Modal, Spinner, type ToastItem, Toasts } from "./components/ui";
 import { useI18n } from "./i18n";
 import { api } from "./lib/api";
 import { errorText } from "./lib/errors";
 import type { AppInfo, ConfigView } from "./types";
-import { Workspace } from "./views/Workspace";
-import { History } from "./views/History";
 import { Companies } from "./views/Companies";
+import { History } from "./views/History";
 import { Settings } from "./views/Settings";
+import { Workspace } from "./views/Workspace";
 
 const THEME_KEY = "ultron.theme";
 
@@ -68,6 +74,7 @@ export default function App() {
   }, []);
 
   // Initial load.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: boot runs once; the error is translated in the boot language.
   useEffect(() => {
     let alive = true;
     Promise.all([api.appInfo(), api.getConfig()])
@@ -116,7 +123,8 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const typing =
-        target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable);
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable);
       if (e.key === "?" && !typing) {
         e.preventDefault();
         setShortcutsOpen(true);
@@ -175,7 +183,11 @@ export default function App() {
                 <Icon name="alertCircle" size={28} />
                 <h1>{t("common.loadingFailed")}</h1>
                 <p>{bootError}</p>
-                <button type="button" className="btn btn-primary btn-md" onClick={() => window.location.reload()}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-md"
+                  onClick={() => window.location.reload()}
+                >
                   {t("common.retry")}
                 </button>
               </div>

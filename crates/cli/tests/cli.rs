@@ -1138,10 +1138,7 @@ fn review_entries_carry_evidence_and_commands() {
         .map(|c| c.as_str().unwrap())
         .collect();
     // Suggested commands repeat the non-default --config, shell-quoted.
-    let pre = format!(
-        "ultron --config {} ",
-        q(&env.path("cfg/config.yaml"))
-    );
+    let pre = format!("ultron --config {} ", q(&env.path("cfg/config.yaml")));
     assert!(
         cmds.contains(&format!("{pre}names merge 'ACME Works' 'ACME Holding'").as_str()),
         "{cmds:?}"

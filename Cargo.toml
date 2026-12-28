@@ -7,6 +7,9 @@ version = "0.0.1"
 edition = "2024"
 license = "MIT"
 rust-version = "1.97"
+authors = ["ULTRON contributors"]
+repository = "https://github.com/dekukoda41/ultron"
+homepage = "https://github.com/dekukoda41/ultron#readme"
 
 [workspace.lints.rust]
 unsafe_code = "warn"

@@ -152,7 +152,8 @@ const en = {
   "workspace.editName": "Edit name",
   "workspace.resetName": "Reset proposed name",
   "workspace.noPlanTitle": "Your list is empty",
-  "workspace.noPlanDesc": "Add files or folders to see proposed names here before anything is renamed.",
+  "workspace.noPlanDesc":
+    "Add files or folders to see proposed names here before anything is renamed.",
   "workspace.noMatches": "No files match this filter.",
   "workspace.providerNotReady": "Finish setup before analyzing documents.",
   "workspace.openSetup": "Open setup",
@@ -260,8 +261,7 @@ const en = {
   "history.confirmUndoTitle": "Undo this run?",
   "history.confirmUndoDesc":
     "Files are restored to their original names and PDF metadata added by this run is removed. Nothing is overwritten.",
-  "history.confirmUndoAllDesc":
-    "All active runs are undone, newest first. Nothing is overwritten.",
+  "history.confirmUndoAllDesc": "All active runs are undone, newest first. Nothing is overwritten.",
   "history.loadFailed": "Could not load the history.",
 
   "companies.title": "Companies",
@@ -276,7 +276,8 @@ const en = {
   "companies.aliasesHint": "Separate aliases with commas. Optional.",
   "companies.aliasesPlaceholder": "ACME Corp, ACME Inc",
   "companies.needsReview": "{n} name(s) need your review",
-  "companies.reviewHint": "ULTRON was unsure whether these are new companies or a close spelling of an existing one.",
+  "companies.reviewHint":
+    "ULTRON was unsure whether these are new companies or a close spelling of an existing one.",
   "companies.accept": "Looks right",
   "companies.acceptAll": "Accept all",
   "companies.reviewAccepted": "Review completed.",
@@ -287,7 +288,8 @@ const en = {
   "companies.rename": "Rename",
   "companies.merge": "Merge",
   "companies.mergeTitle": "Merge “{name}” into another name",
-  "companies.mergeDesc": "Choose the spelling to keep. The merged name becomes an alias, and future documents use the kept spelling.",
+  "companies.mergeDesc":
+    "Choose the spelling to keep. The merged name becomes an alias, and future documents use the kept spelling.",
   "companies.mergeInto": "Keep this name",
   "companies.mergeAction": "Merge names",
   "companies.renameTitle": "Rename “{name}”",
@@ -303,16 +305,19 @@ const en = {
   "companies.aliasesCount": "{n} alias(es)",
 
   "settings.title": "Settings",
-  "settings.subtitle": "Configure how ULTRON reads documents, names them and talks to your AI provider.",
+  "settings.subtitle":
+    "Configure how ULTRON reads documents, names them and talks to your AI provider.",
   "settings.tabGeneral": "General",
   "settings.tabProcessing": "Processing",
   "settings.tabNaming": "Naming",
   "settings.tabAbout": "About",
   "settings.languageSection": "Language & region",
   "settings.interfaceLanguage": "Interface language",
-  "settings.interfaceLanguageHint": "Applies immediately across the whole app, including right-to-left layout for Arabic.",
+  "settings.interfaceLanguageHint":
+    "Applies immediately across the whole app, including right-to-left layout for Arabic.",
   "settings.outputLanguage": "Document field language",
-  "settings.outputLanguageHint": "The language the AI uses for document types and descriptions in file names.",
+  "settings.outputLanguageHint":
+    "The language the AI uses for document types and descriptions in file names.",
   "settings.appearance": "Appearance",
   "settings.theme": "Color theme",
   "settings.themeHint": "Follows your system by default.",
@@ -334,14 +339,16 @@ const en = {
   "settings.apiKeyPlaceholder": "Enter a new key to replace the saved one",
   "settings.apiKeyStored": "A key is saved for this provider.",
   "settings.apiKeyMissing": "No key saved yet.",
-  "settings.apiKeyHint": "Keys are stored in .env with owner-only permissions and never displayed again.",
+  "settings.apiKeyHint":
+    "Keys are stored in .env with owner-only permissions and never displayed again.",
   "settings.baseUrl": "Custom endpoint",
   "settings.baseUrlHint": "Leave empty for the official endpoint.",
   "settings.privacy": "Privacy mode",
   "settings.privacyCloud": "Cloud provider",
   "settings.privacyCloudDesc": "Uses your selected cloud provider for extraction.",
   "settings.privacyOffline": "Offline with Ollama",
-  "settings.privacyOfflineDesc": "Only a local or LAN Ollama server is allowed. Cloud requests are blocked.",
+  "settings.privacyOfflineDesc":
+    "Only a local or LAN Ollama server is allowed. Cloud requests are blocked.",
   "settings.decider": "Ambiguous company names",
   "settings.deciderAi": "Ask the main model",
   "settings.deciderAiDesc": "Small extra call only when a name is close to an existing one.",
@@ -370,14 +377,18 @@ const en = {
   "settings.ocrDownload": "Download pack (~{size} MB)",
   "settings.ocrDownloading": "Downloading OCR models…",
   "settings.ocrDownloaded": "OCR models are ready.",
-  "settings.ocrNoEngine": "This build does not include the OCR engine. Install the OCR feature to read scans offline.",
+  "settings.ocrNoEngine":
+    "This build does not include the OCR engine. Install the OCR feature to read scans offline.",
   "settings.behaviorSection": "Behaviour after renaming",
   "settings.enrich": "Embed metadata in renamed PDFs",
-  "settings.enrichHint": "Adds title, subject, keywords and an ULTRON JSON attachment to PDFs. Other formats are never modified.",
+  "settings.enrichHint":
+    "Adds title, subject, keywords and an ULTRON JSON attachment to PDFs. Other formats are never modified.",
   "settings.autoLearn": "Learn company names automatically",
-  "settings.autoLearnHint": "Saves new spellings to the Companies list so future file names stay consistent.",
+  "settings.autoLearnHint":
+    "Saves new spellings to the Companies list so future file names stay consistent.",
   "settings.companyNames": "Your company names",
-  "settings.companyNamesHint": "Used to decide whether a document is a bill you received (AP) or an invoice you sent (AR).",
+  "settings.companyNamesHint":
+    "Used to decide whether a document is a bill you received (AP) or an invoice you sent (AR).",
   "settings.addCompanyName": "Add a company name",
   "settings.save": "Save changes",
   "settings.saved": "Settings saved.",
@@ -409,8 +420,10 @@ const en = {
   "errors.config_error": "The configuration needs attention before this can run.",
   "errors.auth_error": "The AI provider rejected the API key. Check the key in Settings.",
   "errors.provider_error": "The AI provider returned an error. Try again in a moment.",
-  "errors.ocr_models_missing": "OCR models are not installed. Download them in Settings or turn OCR off.",
-  "errors.pdfium_missing": "The PDF engine (PDFium) was not found. Install it or run `ultron models` setup.",
+  "errors.ocr_models_missing":
+    "OCR models are not installed. Download them in Settings or turn OCR off.",
+  "errors.pdfium_missing":
+    "The PDF engine (PDFium) was not found. Install it or run `ultron models` setup.",
   "errors.network_error": "The AI provider could not be reached. Check your internet connection.",
   "errors.offline_blocked": "This request was blocked because offline mode is enabled.",
   "errors.unknown": "An unexpected error occurred.",

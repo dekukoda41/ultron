@@ -5,11 +5,11 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use ultron_core::journal::{self, Journal, UndoTarget};
-use ultron_core::naming::{Target, plan_target, rename_file};
 use chrono::Utc;
 use common::{rendered, sample_config, tempdir};
 use serde_json::{Value, json};
+use ultron_core::journal::{self, Journal, UndoTarget};
+use ultron_core::naming::{Target, plan_target, rename_file};
 
 /// (profile, model values, overlay, date_format, expected)
 type Case = (

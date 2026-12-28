@@ -4,10 +4,10 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
-use ultron_core::harmonize::{self, Choice};
-use ultron_core::journal::{self, Journal, UndoReport, UndoStatus, UndoTarget};
 use chrono::{NaiveDate, TimeDelta, Utc};
 use common::tempdir;
+use ultron_core::harmonize::{self, Choice};
+use ultron_core::journal::{self, Journal, UndoReport, UndoStatus, UndoTarget};
 
 const F: &str = harmonize::COMPANY_FIELD;
 

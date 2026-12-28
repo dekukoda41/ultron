@@ -1,11 +1,13 @@
+// biome-ignore-all lint/a11y/useSemanticElements: CSS-grid table keeps the existing layout.
+// biome-ignore-all lint/a11y/useFocusableInteractive: static history table, not an interactive grid widget.
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "../app-context";
+import { Icon } from "../components/Icons";
+import { Badge, Button, ConfirmDialog, EmptyState, IconButton, Spinner } from "../components/ui";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
 import { errorText } from "../lib/errors";
 import type { BatchSummary } from "../types";
-import { Icon } from "../components/Icons";
-import { Badge, Button, ConfirmDialog, EmptyState, IconButton, Spinner } from "../components/ui";
 
 export function History() {
   const { t, formatDate, formatNumber } = useI18n();
@@ -83,7 +85,11 @@ export function History() {
           </Button>
         </div>
       ) : batches.length === 0 ? (
-        <EmptyState icon="history" title={t("history.empty")} description={t("history.emptyDesc")} />
+        <EmptyState
+          icon="history"
+          title={t("history.empty")}
+          description={t("history.emptyDesc")}
+        />
       ) : (
         <div className="table-card">
           <div className="data-table history-table" role="table" aria-label={t("history.title")}>
@@ -98,7 +104,11 @@ export function History() {
               </span>
             </div>
             {batches.map((batch) => (
-              <div key={batch.batch_id} className={`data-row ${batch.undone ? "is-muted" : ""}`} role="row">
+              <div
+                key={batch.batch_id}
+                className={`data-row ${batch.undone ? "is-muted" : ""}`}
+                role="row"
+              >
                 <span className="cell-date" role="cell">
                   <span className="date-main">{formatDate(batch.timestamp, true)}</span>
                   <code className="batch-code" title={batch.batch_id}>
@@ -115,7 +125,10 @@ export function History() {
                   {formatNumber(batch.name_count)}
                 </span>
                 <span role="cell">
-                  <Badge tone={batch.undone ? "neutral" : "success"} icon={batch.undone ? undefined : "check"}>
+                  <Badge
+                    tone={batch.undone ? "neutral" : "success"}
+                    icon={batch.undone ? undefined : "check"}
+                  >
                     {batch.undone ? t("history.undone") : t("history.active")}
                   </Badge>
                 </span>
@@ -136,16 +149,8 @@ export function History() {
 
       <ConfirmDialog
         open={confirm !== null}
-        title={
-          confirm?.all
-            ? t("history.undoAll")
-            : t("history.confirmUndoTitle")
-        }
-        description={
-          confirm?.all
-            ? t("history.confirmUndoAllDesc")
-            : t("history.confirmUndoDesc")
-        }
+        title={confirm?.all ? t("history.undoAll") : t("history.confirmUndoTitle")}
+        description={confirm?.all ? t("history.confirmUndoAllDesc") : t("history.confirmUndoDesc")}
         confirmLabel={t("history.undo")}
         cancelLabel={t("common.cancel")}
         onConfirm={runUndo}

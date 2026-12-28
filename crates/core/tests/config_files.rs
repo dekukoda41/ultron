@@ -4,11 +4,11 @@ mod common;
 
 use std::path::Path;
 
+use common::{tempdir, write_file};
+use serde_json::json;
 use ultron_core::config::{self, Level, load_with_env, validate_loaded};
 use ultron_core::naming::render_filename;
 use ultron_core::profiles::select_profile;
-use common::{tempdir, write_file};
-use serde_json::json;
 
 fn write(dir: &Path, text: &str) -> std::path::PathBuf {
     write_file(&dir.join("config.yaml"), text)

@@ -6,14 +6,14 @@
 use std::io::Read;
 use std::path::PathBuf;
 
+use serde::Serialize;
 use ultron_core::config::{self, Level};
 use ultron_core::config_edit::{self, get_env, quoted, set, set_env, write_env};
 use ultron_core::pipeline::SCHEMA_VERSION;
 use ultron_core::{Error, ExitCode, Result, fsx, ocr};
-use serde::Serialize;
 
 use crate::cli::SetupArgs;
-use crate::cmd::{Ctx, STARTER_CONFIG, models_root};
+use crate::cmd::{Ctx, models_root};
 use crate::out::{Style, pad};
 
 const OLLAMA_URL: &str = "http://localhost:11434";
@@ -92,13 +92,6 @@ fn default_key_var(provider: &str) -> &'static str {
     config::default_key_var(provider).unwrap_or("OPENAI_API_KEY")
 }
 
-fn valid_var(name: &str) -> bool {
-    let mut c = name.chars();
-    c.next()
-        .is_some_and(|f| f.is_ascii_alphabetic() || f == '_')
-        && c.all(|x| x.is_ascii_alphanumeric() || x == '_')
-}
-
 /// Current scalar of `section.key` in config text (best effort, for
 /// decisions like "provider changed"), from the parsed YAML.
 fn current(text: &str, section: &str, key: &str) -> String {
@@ -169,7 +162,7 @@ fn usage(message: impl Into<String>, hint: &str) -> Error {
 
 pub fn run(a: &SetupArgs, ctx: &Ctx<'_>) -> Result<ExitCode> {
     for var in [&a.api_key_env, &a.decider_key_env].into_iter().flatten() {
-        if !valid_var(var) {
+        if !config_edit::valid_env_var(var) {
             return Err(usage(
                 format!("{var:?} is not a valid environment variable name"),
                 "Use letters, digits and `_`, e.g. OPENAI_API_KEY.",
@@ -196,7 +189,7 @@ pub fn run(a: &SetupArgs, ctx: &Ctx<'_>) -> Result<ExitCode> {
     let mut d = Draft {
         text: existing
             .clone()
-            .unwrap_or_else(|| STARTER_CONFIG.to_string()),
+            .unwrap_or_else(|| config::STARTER_CONFIG.to_string()),
         env: env_text.clone(),
         steps: Vec::new(),
     };

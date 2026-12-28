@@ -1,6 +1,6 @@
 import { useApp, type View } from "../app-context";
 import type { TranslationKey } from "../i18n";
-import { LANGUAGES, useI18n, type Lang } from "../i18n";
+import { LANGUAGES, type Lang, useI18n } from "../i18n";
 import { BrandMark, Icon, type IconName } from "./Icons";
 import { Badge, IconButton } from "./ui";
 
@@ -35,7 +35,10 @@ export function Sidebar({
 
   return (
     <>
-      {mobileOpen && <div className="sidebar-scrim" onClick={onCloseMobile} role="presentation" />}
+      {mobileOpen && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: clicking the scrim closes the mobile sidebar.
+        <div className="sidebar-scrim" onClick={onCloseMobile} role="presentation" />
+      )}
       <aside
         className={`sidebar ${collapsed ? "is-collapsed" : ""} ${mobileOpen ? "is-mobile-open" : ""}`}
         aria-label={t("nav.main")}
@@ -90,7 +93,9 @@ export function Sidebar({
               </span>
               <span className="ai-card-text">
                 <strong>{ready ? t("header.aiReady") : t("header.aiNotReady")}</strong>
-                <small>{config ? `${config.provider} · ${config.model}` : t("common.loading")}</small>
+                <small>
+                  {config ? `${config.provider} · ${config.model}` : t("common.loading")}
+                </small>
               </span>
               <Icon name="chevronRight" size={15} className="ai-card-arrow" />
             </button>
@@ -126,13 +131,19 @@ export function Header({
     setTheme(order[(order.indexOf(theme) + 1) % order.length]);
   };
   const themeIcon = theme === "light" ? "sun" : theme === "dark" ? "moon" : "monitor";
-  const themeLabel = theme === "light" ? t("theme.light") : theme === "dark" ? t("theme.dark") : t("theme.system");
+  const themeLabel =
+    theme === "light" ? t("theme.light") : theme === "dark" ? t("theme.dark") : t("theme.system");
   const ready = Boolean(config?.ready);
 
   return (
     <header className="topbar">
       <div className="topbar-start">
-        <IconButton icon="list" label={t("nav.main")} className="mobile-menu-btn" onClick={onOpenMobileNav} />
+        <IconButton
+          icon="list"
+          label={t("nav.main")}
+          className="mobile-menu-btn"
+          onClick={onOpenMobileNav}
+        />
         <nav className="breadcrumbs" aria-label={t("nav.main")}>
           <span className="crumb-root">{t("app.name")}</span>
           <Icon name="chevronRight" size={13} className="crumb-sep" />
@@ -151,6 +162,7 @@ export function Header({
           <span>{ready ? t("header.aiReady") : t("header.aiNotReady")}</span>
         </button>
 
+        {/* biome-ignore lint/a11y/useSemanticElements: language switcher is a custom button group. */}
         <div className="lang-switch" role="group" aria-label={t("header.language")}>
           {LANGUAGES.map((l) => (
             <button
@@ -166,7 +178,11 @@ export function Header({
           ))}
         </div>
 
-        <IconButton icon={themeIcon} label={`${t("header.theme")}: ${themeLabel}`} onClick={nextTheme} />
+        <IconButton
+          icon={themeIcon}
+          label={`${t("header.theme")}: ${themeLabel}`}
+          onClick={nextTheme}
+        />
         <IconButton icon="info" label={t("shortcuts.title")} onClick={onShowShortcuts} />
       </div>
     </header>

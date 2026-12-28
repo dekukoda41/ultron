@@ -3,6 +3,16 @@
 //! (comments, order, profiles, line endings, the final newline) stays
 //! byte-identical. Plus `.env` helpers that round-trip through dotenvy.
 
+/// Whether `name` is a portable environment-variable identifier
+/// (`[A-Za-z_][A-Za-z0-9_]*`).
+pub fn valid_env_var(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
 /// Double-quoted YAML string, always a string (`"1234"`, `"true"`) and
 /// always one line: `\`, `"`, newlines, tabs and other control characters
 /// are escaped, so a multi-line value never splits the config line. Every

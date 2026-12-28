@@ -9,6 +9,8 @@
     <img src="https://img.shields.io/badge/Rust-2024-000000?logo=rust" alt="Rust 2024">
     <img src="https://img.shields.io/badge/Tauri-v2-24c8db?logo=tauri" alt="Tauri v2">
     <img src="https://img.shields.io/badge/license-MIT-16a34a" alt="MIT License">
+    <a href="https://github.com/dekukoda41/ultron/actions/workflows/ci.yml"><img src="https://github.com/dekukoda41/ultron/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-16a34a" alt="Security policy"></a>
   </p>
 </div>
 
@@ -28,13 +30,16 @@
 
 | Path | Purpose |
 |---|---|
-| `crates/core` | Platform-independent engine: format detection, text extraction (PDF, images, DOCX, XLSX), OCR, provider adapters, naming, enrichment, name harmonization, undo journal and pipeline orchestration. |
+| `crates/core` | Platform-independent engine: format detection, text extraction (PDF, images, DOCX, XLSX), OCR, provider adapters, naming, enrichment, name harmonization, undo journal and pipeline orchestration (`pipeline/{plan,apply,inspect}.rs`). |
+| `crates/core/templates/starter-config.yaml` | Shared starter configuration used by CLI `setup`/`config init` and desktop Settings. |
 | `crates/cli` | Command-line application (`ultron` binary) with setup, rename, apply, undo, inspect, names, config, models and schema commands. |
-| `apps/desktop` | Tauri v2 desktop application: Rust backend in `src-tauri/` and React + TypeScript + Vite frontend in `src/`. |
+| `apps/desktop` | Tauri v2 desktop application: Rust backend in `src-tauri/` and React + TypeScript + Vite frontend in `src/`, linted/formatted with Biome. |
 | `config.yaml.example` | Commented reference for every configuration key. |
 | `examples/` | Demo documents and ready-made configuration recipes. |
-| `scripts/` | Maintenance helpers (`fetch-pdfium.sh`). |
-| `docs/guide.md` | Detailed behaviour guide. |
+| `scripts/` | Maintenance helpers (`fetch-pdfium.sh`, `verify-version.mjs`). |
+| `tests/fixtures` | Shared PDF fixtures for extraction and CLI tests. |
+| `docs/guide.md`, `docs/architecture.md` | Behaviour guide and architecture/boundary reference. |
+| `.github/workflows` | CI, dependency review and release automation. |
 
 ### Architecture
 
@@ -103,14 +108,20 @@ cargo build --release -p ultron-cli
 ./target/release/ultron --help
 ```
 
-### Tests
+### Linting, tests and version checks
 
 ```bash
-cargo test -p ultron-core          # engine and format tests
-cargo test -p ultron-cli           # CLI integration tests
-cargo test --workspace             # everything (requires Tauri system libraries for ultron-desktop)
-cd apps/desktop && npm test
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --locked --no-fail-fast -p ultron-core -p ultron-cli
+cd apps/desktop && npm run lint && npm run build && npm test
+node scripts/verify-version.mjs
+
+# Full workspace tests require the Tauri system libraries for ultron-desktop
+cargo test --workspace
 ```
+
+CI runs formatting, Clippy, tests, frontend checks and a desktop build on Linux x64, Windows x64, macOS x64 and macOS arm64, plus dependency audits. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [docs/architecture.md](docs/architecture.md) for module boundaries.
 
 ## Command line in a minute
 
@@ -170,8 +181,16 @@ See [config.yaml.example](config.yaml.example) for every option and [docs/guide.
 ## Documentation
 
 - [Detailed guide](docs/guide.md) — reading pipeline, offline mode, embedded data, name matching, formats.
+- [Architecture](docs/architecture.md) — workspace boundaries, modules and runtime responsibilities.
+- [Contributing](CONTRIBUTING.md) — development setup, checks and pull-request expectations.
+- [Security policy](SECURITY.md) — private vulnerability reporting and security model.
+- [Changelog](CHANGELOG.md) — notable changes and release history.
 - [AGENTS.md](AGENTS.md) — repository rules and runbooks for automated contributors.
 - `ultron --help` and `ultron schema` — CLI reference and JSON Schemas.
+
+## Releases
+
+Version tags (`v<version>`) trigger the release workflow: it verifies that `Cargo.toml`, `apps/desktop/package.json` and `tauri.conf.json` agree, builds desktop bundles and CLI binaries for Linux x64, Windows x64, macOS x64 and macOS arm64, generates `SHA256SUMS.txt` and opens a draft GitHub release for review. All supported platforms verify pinned PDFium checksums during the build.
 
 ## License
 

@@ -6,13 +6,15 @@ This file is the source of truth for how the repository is structured and how to
 
 | Path | Contents |
 |---|---|
-| `crates/core` | Library (`ultron-core`): format detection, extraction, OCR, providers, profiles, naming, harmonization, enrichment, journal, pipeline. |
+| `crates/core` | Library (`ultron-core`): format detection, extraction, OCR, providers, profiles, naming, harmonization, enrichment, journal, and `pipeline/{plan,apply,inspect}`. |
+| `crates/core/templates/starter-config.yaml` | Starter configuration template shared by the CLI and desktop backend. |
 | `crates/cli` | Binary (`ultron`): `setup`, `rename`, `apply`, `undo`, `inspect`, `names`, `config`, `models`, `schema`. |
 | `apps/desktop/src-tauri` | Desktop backend (`ultron-desktop`, Tauri v2 commands and state) plus capabilities and bundle configuration. |
 | `apps/desktop/src` | React + TypeScript + Vite frontend: views, components, i18n (`en`, `fr`, `ar`), typed API bridge. |
 | `apps/desktop/src/lib/api.ts` | Single IPC boundary. Keeps a demo backend for browser-only UI work. |
 | `tests/fixtures`, `examples/demo` | PDF fixtures and demo documents used by tests and documentation. |
-| `scripts/fetch-pdfium.sh` | Installs the pinned PDFium library into `vendor/`. |
+| `scripts/fetch-pdfium.sh` | Installs the pinned, checksum-verified PDFium library into `vendor/`. |
+| `scripts/verify-version.mjs` | Verifies version agreement across Cargo, npm and Tauri manifests (and optionally a release tag). |
 | `assets` | Brand icon, generated icon sizes and third-party license texts. |
 
 ## Architectural rules
@@ -34,9 +36,11 @@ This file is the source of truth for how the repository is structured and how to
 | Core tests | `cargo test -p ultron-core` |
 | CLI tests | `cargo test -p ultron-cli` |
 | Desktop backend check | `cargo check -p ultron-desktop` (needs Tauri system libraries) |
-| Frontend install | `cd apps/desktop && npm install` |
+| Frontend install | `cd apps/desktop && npm ci` |
+| Frontend lint/format | `cd apps/desktop && npm run lint` (`npm run format` to fix) |
 | Frontend build | `cd apps/desktop && npm run build` |
 | Frontend tests | `cd apps/desktop && npm test` |
+| Version consistency | `node scripts/verify-version.mjs` |
 | Desktop dev app | `cd apps/desktop && npm run tauri dev` |
 | Desktop production build | `cd apps/desktop && npm run tauri build` |
 | Formatting | `cargo fmt --all` |
@@ -56,7 +60,7 @@ This file is the source of truth for how the repository is structured and how to
 ## Versioning and identity
 
 - Product name: **ULTRON** (uppercase in UI, documentation and bundle metadata).
-- Version: `0.0.1` in the workspace manifest, `apps/desktop/package.json` and `apps/desktop/src-tauri/tauri.conf.json`. Keep them in sync.
+- Version: `0.0.1` in the workspace manifest, `apps/desktop/package.json` and `apps/desktop/src-tauri/tauri.conf.json`. Keep them in sync; `node scripts/verify-version.mjs` and the release preflight enforce this.
 - Technical identifiers stay lowercase: crates `ultron-core`, `ultron-cli`, `ultron-desktop`; CLI binary `ultron`; bundle identifier `ai.ultron.desktop`; env vars prefixed `ULTRON_`.
 - The brand mark is `assets/icon.svg`; regenerate PNG/ICO/ICNS files in `assets/icons/` and copy them to `apps/desktop/src-tauri/icons/` after changes. The React mark lives in `components/Icons.tsx` (`BrandMark`).
 

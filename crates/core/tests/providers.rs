@@ -11,6 +11,7 @@ use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use serde_json::{Value, json};
 use ultron_core::config::{Decider, Privacy, Provider};
 use ultron_core::harmonize::{Candidate, Verdict};
 use ultron_core::profiles::select_profile;
@@ -18,7 +19,6 @@ use ultron_core::providers::{
     DeciderSettings, ErrorKind, ExtractRequest, ProviderError, ProviderSettings, RetryPolicy,
     decide_name, extract, extract_detailed,
 };
-use serde_json::{Value, json};
 
 // ---------------------------------------------------------------------------
 // Mock server

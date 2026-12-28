@@ -3,10 +3,10 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use serde_json::{Value, json};
 use ultron_core::config::deep_merge;
 use ultron_core::naming::render_filename;
 use ultron_core::profiles::select_profile;
-use serde_json::{Value, json};
 
 /// Port of tests/conftest.py `sample_config`.
 pub fn sample_config() -> Value {

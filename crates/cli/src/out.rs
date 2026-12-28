@@ -4,9 +4,9 @@
 use std::io::{IsTerminal, Write};
 use std::sync::Mutex;
 
+use serde::Serialize;
 use ultron_core::pipeline::{ErrorDocument, ErrorInfo, Event};
 use ultron_core::{Error, ExitCode};
-use serde::Serialize;
 
 use crate::cli::{Global, OutputFormat};
 

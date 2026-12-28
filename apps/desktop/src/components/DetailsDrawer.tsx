@@ -1,6 +1,7 @@
-import { useI18n, type Translate, type TranslationKey } from "../i18n";
+// biome-ignore-all lint/suspicious/noArrayIndexKey: warnings and page texts are static ordered lists.
+import { type Translate, type TranslationKey, useI18n } from "../i18n";
 import type { PlanItem } from "../types";
-import { Icon, formatIcon } from "./Icons";
+import { formatIcon, Icon } from "./Icons";
 import { Badge, Button, IconButton } from "./ui";
 
 function skipReason(t: Translate, reason: string): string {
@@ -56,6 +57,7 @@ export function DetailsDrawer({
 
   return (
     <>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the scrim closes the drawer. */}
       <div className="drawer-scrim" onClick={onClose} role="presentation" />
       <aside className="drawer" role="dialog" aria-modal="false" aria-label={t("details.title")}>
         <header className="drawer-head">
@@ -91,7 +93,7 @@ export function DetailsDrawer({
               </h3>
               <ul className="warning-list">
                 {item.warnings.map((w, i) => (
-                  <li key={i}>{w}</li>
+                  <li key={`${w}-${i}`}>{w}</li>
                 ))}
               </ul>
             </section>
@@ -149,11 +151,13 @@ export function DetailsDrawer({
                     </p>
                   )}
                 {item.company_match.score != null && item.company_match.score < 1 && (
-                  <p className="muted small">{t("details.score", { score: item.company_match.score.toFixed(2) })}</p>
+                  <p className="muted small">
+                    {t("details.score", { score: item.company_match.score.toFixed(2) })}
+                  </p>
                 )}
                 {(item.company_match.candidates?.length ?? 0) > 0 && (
                   <ul className="candidate-list">
-                    {item.company_match.candidates!.map((c) => (
+                    {(item.company_match.candidates ?? []).map((c) => (
                       <li key={c.name}>
                         <span>{c.name}</span>
                         <span className="mono">{c.score.toFixed(2)}</span>
@@ -176,7 +180,10 @@ export function DetailsDrawer({
               <p className="drawer-line">
                 <strong>{t("details.learn")}:</strong>{" "}
                 {item.learn.action === "add_alias"
-                  ? t("details.learnAlias", { alias: item.learn.alias, canonical: item.learn.canonical })
+                  ? t("details.learnAlias", {
+                      alias: item.learn.alias,
+                      canonical: item.learn.canonical,
+                    })
                   : t("details.learnNew", { name: item.learn.name })}
               </p>
             )}
@@ -203,8 +210,11 @@ export function DetailsDrawer({
               </div>
               {item.partial && (
                 <p className="drawer-line">
-                  {t("details.pagesUsed", { used: item.pages.length, total: item.page_quality.length })} —{" "}
-                  {t("details.partial")}
+                  {t("details.pagesUsed", {
+                    used: item.pages.length,
+                    total: item.page_quality.length,
+                  })}{" "}
+                  — {t("details.partial")}
                 </p>
               )}
               {item.model && (
@@ -221,7 +231,11 @@ export function DetailsDrawer({
               <p className="muted">{t("details.noText")}</p>
             ) : (
               item.pages.map((text, i) => (
-                <details key={i} className="page-text" open={i === 0 && item.pages.length === 1}>
+                <details
+                  key={`page-${i + 1}`}
+                  className="page-text"
+                  open={i === 0 && item.pages.length === 1}
+                >
                   <summary>{t("details.page", { n: i + 1 })}</summary>
                   <pre>{text}</pre>
                 </details>

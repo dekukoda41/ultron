@@ -3,8 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
-use ultron_core::extract::pdfium;
 use pdfium_render::prelude::*;
+use ultron_core::extract::pdfium;
 
 /// Text lines of the generated invoice page (clean text layer).
 pub const INVOICE: &[&str] = &[

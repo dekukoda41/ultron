@@ -7,13 +7,13 @@ use std::sync::atomic::AtomicBool;
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
-use ultron_core::config::{Overrides, Toggle};
+use ultron_core::config::{self, Toggle};
 use ultron_core::extract::{self, ExtractConfig};
 use ultron_core::pipeline::{self, ApplyOptions, ApplyReport, Event, Plan, PlanOptions};
 use ultron_core::{Error, Result as CoreResult};
 
 use crate::error::ApiError;
-use crate::settings::{config_location, load_config_view, load_settings};
+use crate::settings::{load_config_view, load_settings};
 use crate::state::AppState;
 
 #[derive(Debug, Deserialize)]
@@ -54,7 +54,7 @@ pub async fn plan_documents(
     let handle = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || -> CoreResult<Plan> {
         let (loc, settings, _tree) = load_settings(profile.as_deref())?;
-        let env = ultron_core::config::read_dotenv(&loc.path);
+        let env = config::read_dotenv(&loc.path);
         let opts = PlanOptions {
             recursive,
             jobs: pipeline::default_jobs(),
@@ -181,13 +181,12 @@ fn data_url(mime: &str, bytes: &[u8]) -> String {
 pub async fn preview_file(request: PreviewRequest) -> std::result::Result<PreviewData, ApiError> {
     tauri::async_runtime::spawn_blocking(move || -> CoreResult<PreviewData> {
         let path = PathBuf::from(&request.path);
-        let format = ultron_core::format::FileFormat::from_path(&path).ok_or_else(|| {
-            Error::Extract {
+        let format =
+            ultron_core::format::FileFormat::from_path(&path).ok_or_else(|| Error::Extract {
                 code: "unsupported_format",
                 message: format!("Unsupported file type: {}", path.display()),
                 hint: None,
-            }
-        })?;
+            })?;
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -199,19 +198,23 @@ pub async fn preview_file(request: PreviewRequest) -> std::result::Result<Previe
         match format {
             ultron_core::format::FileFormat::Pdf => {
                 let bytes = std::fs::read(&path).map_err(|e| Error::io(&path, e))?;
-                let rendered = extract::pdfium::with_pdfium(|pdf| -> std::result::Result<(Vec<Vec<u8>>, usize), String> {
-                    let doc = pdf
-                        .load_pdf_from_byte_slice(&bytes, None)
-                        .map_err(|e| e.to_string())?;
-                    let count = doc.pages().len().max(0) as usize;
-                    let mut out = Vec::new();
-                    for page in doc.pages().iter().take(max_pages) {
-                        let img = extract::render::render_page(&page, 1.6).map_err(|e| e.to_string())?;
-                        let png = extract::render::encode_png(&img).map_err(|e| e.to_string())?;
-                        out.push(png);
-                    }
-                    Ok((out, count))
-                });
+                let rendered = extract::pdfium::with_pdfium(
+                    |pdf| -> std::result::Result<(Vec<Vec<u8>>, usize), String> {
+                        let doc = pdf
+                            .load_pdf_from_byte_slice(&bytes, None)
+                            .map_err(|e| e.to_string())?;
+                        let count = doc.pages().len().max(0) as usize;
+                        let mut out = Vec::new();
+                        for page in doc.pages().iter().take(max_pages) {
+                            let img = extract::render::render_page(&page, 1.6)
+                                .map_err(|e| e.to_string())?;
+                            let png =
+                                extract::render::encode_png(&img).map_err(|e| e.to_string())?;
+                            out.push(png);
+                        }
+                        Ok((out, count))
+                    },
+                );
                 match rendered {
                     Ok(Ok((images, count))) => {
                         truncated = count > images.len();
@@ -306,10 +309,4 @@ pub async fn preview_file(request: PreviewRequest) -> std::result::Result<Previe
 #[tauri::command]
 pub fn current_config() -> std::result::Result<crate::settings::ConfigView, ApiError> {
     load_config_view().map_err(ApiError::from)
-}
-
-#[allow(dead_code)]
-fn _keep_imports() {
-    let _ = Overrides::default();
-    let _ = config_location();
 }

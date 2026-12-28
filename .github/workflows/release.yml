@@ -6,48 +6,86 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: 1
 
 jobs:
-  desktop:
-    name: Build desktop (${{ matrix.platform }})
+  preflight:
+    name: Verify release metadata
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Check version consistency
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "${TAG}" == v* ]]; then
+            node scripts/verify-version.mjs --tag "${TAG}"
+          else
+            node scripts/verify-version.mjs
+          fi
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: preflight
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: linux-x64
             os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
           - platform: windows-x64
             os: windows-latest
-            target: x86_64-pc-windows-msvc
+          - platform: macos-x64
+            os: macos-15-intel
           - platform: macos-arm64
             os: macos-15
-            target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Linux desktop dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libdbus-1-dev
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf libgtk-3-dev libdbus-1-dev
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          targets: ${{ matrix.target }}
+          toolchain: stable
 
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-${{ matrix.platform }}
+          cache-on-failure: true
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
@@ -62,61 +100,92 @@ jobs:
       - name: Prepare ONNX Runtime target directories (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path target/release/build/examples, target/release/build/deps | Out-Null
+        run: New-Item -ItemType Directory -Force -Path target/release/build/examples, target/release/build/deps | Out-Null
 
       - name: Build desktop bundles
         working-directory: apps/desktop
-        run: npm run tauri build
+        run: npm run tauri build -- --ci
 
       - name: Build CLI binary
-        run: cargo build --release -p ultron-cli
+        run: cargo build --release --locked -p ultron-cli
 
-      - name: Package release assets
+      - name: Collect release assets
         shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
         run: |
+          set -euo pipefail
           mkdir -p dist-assets
-          VERSION="${GITHUB_REF_NAME#v}"
-          case "${{ matrix.platform }}" in
+          VERSION="$(node -e "console.log(JSON.parse(require('fs').readFileSync('apps/desktop/package.json','utf8')).version)")"
+          copy_bundle() {
+            for file in "$@"; do
+              if [[ -f "${file}" ]]; then
+                cp "${file}" "dist-assets/${PLATFORM}-$(basename "${file}")"
+              fi
+            done
+          }
+          case "${PLATFORM}" in
             linux-x64)
-              cp target/release/ultron "dist-assets/ultron-${VERSION}-linux-x64"
-              cp target/release/bundle/deb/*.deb dist-assets/ 2>/dev/null || true
-              cp target/release/bundle/appimage/*.AppImage dist-assets/ 2>/dev/null || true
-              cp target/release/bundle/rpm/*.rpm dist-assets/ 2>/dev/null || true
+              cp target/release/ultron "dist-assets/ultron-${VERSION}-${PLATFORM}"
+              copy_bundle target/release/bundle/deb/*.deb
+              copy_bundle target/release/bundle/rpm/*.rpm
+              copy_bundle target/release/bundle/appimage/*.AppImage
               ;;
             windows-x64)
-              cp target/release/ultron.exe "dist-assets/ultron-${VERSION}-windows-x64.exe"
-              cp target/release/bundle/msi/*.msi dist-assets/ 2>/dev/null || true
-              cp target/release/bundle/nsis/*-setup.exe dist-assets/ 2>/dev/null || true
+              cp target/release/ultron.exe "dist-assets/ultron-${VERSION}-${PLATFORM}.exe"
+              copy_bundle target/release/bundle/msi/*.msi
+              copy_bundle target/release/bundle/nsis/*-setup.exe
               ;;
-            macos-arm64)
-              cp target/release/ultron "dist-assets/ultron-${VERSION}-macos-arm64"
-              cp target/release/bundle/dmg/*.dmg dist-assets/ 2>/dev/null || true
+            macos-x64|macos-arm64)
+              cp target/release/ultron "dist-assets/ultron-${VERSION}-${PLATFORM}"
+              copy_bundle target/release/bundle/dmg/*.dmg
+              ;;
+            *)
+              echo "Unsupported platform: ${PLATFORM}" >&2
+              exit 1
               ;;
           esac
+          test -n "$(find dist-assets -maxdepth 1 -type f -print -quit)"
           ls -la dist-assets
 
-      - name: Upload workflow artifacts
-        uses: actions/upload-artifact@v7
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ultron-${{ matrix.platform }}
           path: dist-assets/*
+          if-no-files-found: error
+          retention-days: 7
 
   publish:
     name: Publish GitHub release
-    needs: desktop
+    needs: build
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v8
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: release
           merge-multiple: true
 
-      - name: Create release
-        uses: softprops/action-gh-release@v3
-        with:
-          generate_release_notes: true
-          draft: true
-          files: release/*
+      - name: Generate checksums
+        run: |
+          cd release
+          sha256sum * > SHA256SUMS.txt
+          ls -la
+
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release/* --clobber
+          else
+            gh release create "${TAG}" release/* \
+              --draft \
+              --generate-notes \
+              --title "ULTRON ${TAG}"
+          fi

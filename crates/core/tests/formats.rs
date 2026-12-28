@@ -53,7 +53,10 @@ fn make_docx(path: &Path) {
     write_zip(
         path,
         &[
-            ("[Content_Types].xml", r#"<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>"#),
+            (
+                "[Content_Types].xml",
+                r#"<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>"#,
+            ),
             ("word/document.xml", document),
         ],
     );
@@ -112,7 +115,11 @@ fn docx_text_paragraphs_and_tables() {
     assert!(ex.text.contains("Item\tAmount"), "{}", ex.text);
     assert!(ex.text.contains("Consulting\t1,250.00 EUR"), "{}", ex.text);
     // XML entities are decoded.
-    assert!(ex.text.contains("Date: 15 March 2024 & thanks"), "{}", ex.text);
+    assert!(
+        ex.text.contains("Date: 15 March 2024 & thanks"),
+        "{}",
+        ex.text
+    );
     assert!(ex.quality > 0.9);
     assert!(!ex.pages[0].visual);
 }
@@ -126,8 +133,11 @@ fn docx_invalid_package_is_a_clear_error() {
     assert_eq!(err.code(), "docx_invalid");
     let zip_without_document = dir.path().join("empty.docx");
     write_zip(&zip_without_document, &[("foo.xml", "<x/>")]);
-    let err = extract::extract_with(&zip_without_document, &quiet_config(Toggle::Off, Toggle::Off))
-        .unwrap_err();
+    let err = extract::extract_with(
+        &zip_without_document,
+        &quiet_config(Toggle::Off, Toggle::Off),
+    )
+    .unwrap_err();
     assert_eq!(err.code(), "docx_invalid");
 }
 
@@ -140,8 +150,16 @@ fn xlsx_sheets_shared_strings_dates_and_booleans() {
     assert_eq!(ex.tier, Tier::Text);
     assert!(ex.text.contains("## Sheet: Invoice"), "{}", ex.text);
     assert!(ex.text.contains("A1: ACME Corporation"), "{}", ex.text);
-    assert!(ex.text.contains("A2: Invoice date | B2: 2024-03-15"), "{}", ex.text);
-    assert!(ex.text.contains("A3: Total due | B3: 4258.8"), "{}", ex.text);
+    assert!(
+        ex.text.contains("A2: Invoice date | B2: 2024-03-15"),
+        "{}",
+        ex.text
+    );
+    assert!(
+        ex.text.contains("A3: Total due | B3: 4258.8"),
+        "{}",
+        ex.text
+    );
     assert!(ex.text.contains("A4: TRUE | B4: -12.5"), "{}", ex.text);
 }
 
@@ -162,7 +180,8 @@ fn common_image_formats_decode_and_route_to_vision() {
     });
     for ext in ["png", "jpg", "bmp", "gif", "tiff", "webp"] {
         let path = dir.path().join(format!("scan.{ext}"));
-        img.save(&path).unwrap_or_else(|e| panic!("save {ext}: {e}"));
+        img.save(&path)
+            .unwrap_or_else(|e| panic!("save {ext}: {e}"));
         assert_eq!(
             FileFormat::from_path(&path),
             Some(FileFormat::Image),
@@ -178,7 +197,8 @@ fn common_image_formats_decode_and_route_to_vision() {
         assert!(off.pages[0].visual, "an image is flagged as visual content");
 
         // Vision auto: no local OCR text, so the PNG is prepared for the model.
-        let vision = extract::extract_with(&path, &quiet_config(Toggle::Off, Toggle::Auto)).unwrap();
+        let vision =
+            extract::extract_with(&path, &quiet_config(Toggle::Off, Toggle::Auto)).unwrap();
         assert_eq!(vision.tier, Tier::VisionNeeded);
         assert_eq!(vision.page_images.len(), 1);
         assert!(vision.page_images[0].starts_with(b"\x89PNG"));
@@ -194,7 +214,8 @@ fn image_without_vision_reports_no_content() {
     let path = dir.path().join("scan.png");
     image::RgbImage::new(16, 16).save(&path).unwrap();
     let ex = extract::extract_with(&path, &quiet_config(Toggle::Off, Toggle::Off)).unwrap();
-    let (_id, profile) = ultron_core::profiles::select_profile(&serde_json::json!({}), None).unwrap();
+    let (_id, profile) =
+        ultron_core::profiles::select_profile(&serde_json::json!({}), None).unwrap();
     let req = ultron_core::providers::ExtractRequest::document(
         &profile,
         "",
@@ -252,7 +273,10 @@ fn naming_keeps_source_extension_and_collisions() {
     assert_eq!(target, Target::Path(dir.path().join("20240315 ACME.png")));
     std::fs::write(dir.path().join("20240315 ACME.png"), b"taken").unwrap();
     let target = naming::plan_target(&src, "20240315 ACME.png", &[], |p| p.exists());
-    assert_eq!(target, Target::Path(dir.path().join("20240315 ACME_(1).png")));
+    assert_eq!(
+        target,
+        Target::Path(dir.path().join("20240315 ACME_(1).png"))
+    );
     // A bare basename picks up the source extension, never `.pdf`.
     let target = naming::plan_target(&src, "20240315 ACME", &[], |_| false);
     assert_eq!(target, Target::Path(dir.path().join("20240315 ACME.png")));

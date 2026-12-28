@@ -34,16 +34,32 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
 
 echo "Downloading ${ASSET} (PDFium ${VERSION})..."
-curl -fSL --retry 3 -o "${TMP}/${ASSET}" "${BASE_URL}/${ASSET}"
+curl -fSL --retry 3 --retry-delay 2 --proto '=https' --tlsv1.2 \
+  -o "${TMP}/${ASSET}" "${BASE_URL}/${ASSET}"
 
-# SHA-256 of the Linux x64 archive for this pinned version.
-if [ "${ASSET}" = "pdfium-linux-x64.tgz" ]; then
-  EXPECTED="e1c3ce6e270cb5e0c20816b379ad9f2c1309972697c505f508de92bf5e7d6659"
+# SHA-256 of every pinned archive (chromium/8125). Verification is mandatory:
+# never unpack an unauthenticated binary into the build tree.
+case "${ASSET}" in
+  pdfium-linux-x64.tgz)  EXPECTED="e1c3ce6e270cb5e0c20816b379ad9f2c1309972697c505f508de92bf5e7d6659" ;;
+  pdfium-linux-arm64.tgz) EXPECTED="8b8818f2ec57d1b213d952ca6d7f0ffeca9d0110487d0e20ad83ba918bc92efa" ;;
+  pdfium-mac-arm64.tgz)  EXPECTED="4939bd935ac83ddc09a3a4f038bc43a19cea1660316a3667f26cb07a070e139d" ;;
+  pdfium-mac-x64.tgz)    EXPECTED="8a5193535b80c7215d8932f6647ae5097465b6dba2811602c21e120c2af112b0" ;;
+  pdfium-win-x64.tgz)    EXPECTED="9a964261760cff52570aabf038ab346d3a5034dd8b30d0d5fe8861235d356b8b" ;;
+  *) echo "No pinned checksum for ${ASSET}" >&2; exit 1 ;;
+esac
+
+if command -v sha256sum >/dev/null 2>&1; then
   ACTUAL="$(sha256sum "${TMP}/${ASSET}" | cut -d' ' -f1)"
-  if [ "${ACTUAL}" != "${EXPECTED}" ]; then
-    echo "Checksum mismatch: expected ${EXPECTED}, got ${ACTUAL}" >&2
-    exit 1
-  fi
+elif command -v shasum >/dev/null 2>&1; then
+  ACTUAL="$(shasum -a 256 "${TMP}/${ASSET}" | cut -d' ' -f1)"
+else
+  echo "Need sha256sum or shasum to verify ${ASSET}" >&2
+  exit 1
+fi
+
+if [ "${ACTUAL}" != "${EXPECTED}" ]; then
+  echo "Checksum mismatch for ${ASSET}: expected ${EXPECTED}, got ${ACTUAL}" >&2
+  exit 1
 fi
 
 mkdir -p "${DEST}"

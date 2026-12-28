@@ -1,16 +1,16 @@
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
 } from "react";
+import type { Lang } from "../types";
+import ar from "./ar";
 import en, { type TranslationKey } from "./en";
 import fr from "./fr";
-import ar from "./ar";
-import type { Lang } from "../types";
 
 export type { TranslationKey };
 export type TranslateVars = Record<string, string | number>;

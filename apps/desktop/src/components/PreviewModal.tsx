@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noArrayIndexKey: preview pages are an ordered snapshot of one document.
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
@@ -6,18 +7,13 @@ import type { PreviewData } from "../types";
 import { Icon } from "./Icons";
 import { Modal, Spinner } from "./ui";
 
-export function PreviewModal({
-  path,
-  onClose,
-}: {
-  path: string | null;
-  onClose: () => void;
-}) {
+export function PreviewModal({ path, onClose }: { path: string | null; onClose: () => void }) {
   const { t } = useI18n();
   const [data, setData] = useState<PreviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: preview is loaded once per path; errors are translated when they occur.
   useEffect(() => {
     let alive = true;
     if (!path) {
@@ -79,9 +75,12 @@ export function PreviewModal({
             )}
             <div className="preview-pages">
               {data.pages.map((page, index) => (
-                <figure key={index} className="preview-page">
+                <figure key={`page-${index + 1}`} className="preview-page">
                   {page.kind === "image" && page.dataUrl ? (
-                    <img src={page.dataUrl} alt={`${title} — ${t("preview.page", { n: index + 1 })}`} />
+                    <img
+                      src={page.dataUrl}
+                      alt={`${title} — ${t("preview.page", { n: index + 1 })}`}
+                    />
                   ) : (
                     <pre className="preview-text">{page.text || "—"}</pre>
                   )}

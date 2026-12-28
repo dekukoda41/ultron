@@ -1,13 +1,8 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  type ButtonHTMLAttributes,
-  type ReactNode,
-} from "react";
+// biome-ignore-all lint/a11y/useSemanticElements: custom styled radio/button groups use ARIA roles.
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef } from "react";
+import type { ToastTone } from "../app-context";
 import { useI18n } from "../i18n";
 import { Icon, type IconName } from "./Icons";
-import type { ToastTone } from "../app-context";
 
 // ---------------------------------------------------------------------------
 // Buttons
@@ -58,7 +53,13 @@ export function IconButton({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; label: string; size?: number }) {
   return (
-    <button type="button" className={`icon-btn ${className}`} aria-label={label} title={label} {...rest}>
+    <button
+      type="button"
+      className={`icon-btn ${className}`}
+      aria-label={label}
+      title={label}
+      {...rest}
+    >
       <Icon name={icon} size={size} />
     </button>
   );
@@ -66,7 +67,11 @@ export function IconButton({
 
 export function Spinner({ size = 18, className = "" }: { size?: number; className?: string }) {
   return (
-    <span className={`spinner ${className}`} style={{ width: size, height: size }} aria-hidden="true" />
+    <span
+      className={`spinner ${className}`}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    />
   );
 }
 
@@ -112,7 +117,11 @@ export function Field({
         {label}
       </label>
       {children}
-      {error ? <p className="field-error">{error}</p> : hint ? <p className="field-hint">{hint}</p> : null}
+      {error ? (
+        <p className="field-error">{error}</p>
+      ) : hint ? (
+        <p className="field-hint">{hint}</p>
+      ) : null}
     </div>
   );
 }
@@ -229,7 +238,8 @@ export function Modal({
     };
     document.addEventListener("keydown", onKey);
     const timer = window.setTimeout(() => {
-      const target = dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? dialogRef.current;
+      const target =
+        dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? dialogRef.current;
       target?.focus();
     }, 30);
     return () => {
@@ -241,7 +251,12 @@ export function Modal({
 
   if (!open) return null;
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking the backdrop closes the modal.
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div
         ref={dialogRef}
         className={`modal modal-${size} modal-tone-${tone}`}
@@ -328,18 +343,35 @@ export interface ToastItem {
   tone: ToastTone;
 }
 
-export function Toasts({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: number) => void }) {
+export function Toasts({
+  items,
+  onDismiss,
+}: {
+  items: ToastItem[];
+  onDismiss: (id: number) => void;
+}) {
   const { t } = useI18n();
   return (
     <div className="toast-region" role="status" aria-live="polite">
       {items.map((toast) => (
         <div key={toast.id} className={`toast toast-${toast.tone}`}>
           <Icon
-            name={toast.tone === "success" ? "checkCircle" : toast.tone === "error" ? "alertCircle" : "info"}
+            name={
+              toast.tone === "success"
+                ? "checkCircle"
+                : toast.tone === "error"
+                  ? "alertCircle"
+                  : "info"
+            }
             size={17}
           />
           <span className="toast-message">{toast.message}</span>
-          <IconButton icon="x" label={t("common.close")} size={14} onClick={() => onDismiss(toast.id)} />
+          <IconButton
+            icon="x"
+            label={t("common.close")}
+            size={14}
+            onClick={() => onDismiss(toast.id)}
+          />
         </div>
       ))}
     </div>

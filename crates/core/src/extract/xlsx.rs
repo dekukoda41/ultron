@@ -200,12 +200,10 @@ fn date_styles(xml: &str) -> Vec<bool> {
         match reader.read_event() {
             Ok(Event::Start(e)) => match e.local_name().as_ref() {
                 "numFmt" => {
-                    if let (Some(id), Some(code)) =
-                        (attr(&e, "numFmtId"), attr(&e, "formatCode"))
+                    if let (Some(id), Some(code)) = (attr(&e, "numFmtId"), attr(&e, "formatCode"))
+                        && let Ok(id) = id.parse()
                     {
-                        if let Ok(id) = id.parse() {
-                            custom.insert(id, code);
-                        }
+                        custom.insert(id, code);
                     }
                 }
                 "cellXfs" => in_cell_xfs = true,
@@ -219,12 +217,10 @@ fn date_styles(xml: &str) -> Vec<bool> {
             },
             Ok(Event::Empty(e)) => match e.local_name().as_ref() {
                 "numFmt" => {
-                    if let (Some(id), Some(code)) =
-                        (attr(&e, "numFmtId"), attr(&e, "formatCode"))
+                    if let (Some(id), Some(code)) = (attr(&e, "numFmtId"), attr(&e, "formatCode"))
+                        && let Ok(id) = id.parse()
                     {
-                        if let Ok(id) = id.parse() {
-                            custom.insert(id, code);
-                        }
+                        custom.insert(id, code);
                     }
                 }
                 "xf" if in_cell_xfs => {
@@ -349,9 +345,7 @@ fn sheet_text(xml: &str, shared: &[String], date_styles: &[bool], max_rows: usiz
                 "c" => {
                     cell = Some(CellState {
                         cell_type: attr(&e, "t").unwrap_or_default(),
-                        style: attr(&e, "s")
-                            .and_then(|v| v.parse().ok())
-                            .unwrap_or(0),
+                        style: attr(&e, "s").and_then(|v| v.parse().ok()).unwrap_or(0),
                         reference: attr(&e, "r").unwrap_or_default(),
                         value: String::new(),
                         inline: String::new(),
@@ -361,19 +355,14 @@ fn sheet_text(xml: &str, shared: &[String], date_styles: &[bool], max_rows: usiz
                 "t" if cell.is_some() => in_t = true,
                 _ => {}
             },
-            Ok(Event::Empty(e)) => match e.local_name().as_ref() {
-                "c" => {}
-                _ => {}
-            },
+            Ok(Event::Empty(_)) => {}
             Ok(Event::Text(e)) if cell.is_some() => {
                 if in_v {
                     if let Some(c) = cell.as_mut() {
                         c.value.push_str(&decode_text(&e));
                     }
-                } else if in_t {
-                    if let Some(c) = cell.as_mut() {
-                        c.inline.push_str(&decode_text(&e));
-                    }
+                } else if in_t && let Some(c) = cell.as_mut() {
+                    c.inline.push_str(&decode_text(&e));
                 }
             }
             Ok(Event::CData(e)) if cell.is_some() => {
@@ -386,13 +375,13 @@ fn sheet_text(xml: &str, shared: &[String], date_styles: &[bool], max_rows: usiz
                 }
             }
             Ok(Event::GeneralRef(e)) if cell.is_some() => {
-                if let Some(text) = resolve_general_ref(e.as_ref()) {
-                    if let Some(c) = cell.as_mut() {
-                        if in_v {
-                            c.value.push_str(&text);
-                        } else if in_t {
-                            c.inline.push_str(&text);
-                        }
+                if let Some(text) = resolve_general_ref(e.as_ref())
+                    && let Some(c) = cell.as_mut()
+                {
+                    if in_v {
+                        c.value.push_str(&text);
+                    } else if in_t {
+                        c.inline.push_str(&text);
                     }
                 }
             }

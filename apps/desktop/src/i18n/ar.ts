@@ -264,8 +264,7 @@ const ar: Record<TranslationKey, string> = {
   "history.confirmUndoTitle": "التراجع عن هذه الدفعة؟",
   "history.confirmUndoDesc":
     "تُستعاد الملفات بأسمائها الأصلية وتُزال البيانات الوصفية التي أضافتها هذه الدفعة إلى ملفات PDF. لا يُستبدل أي ملف.",
-  "history.confirmUndoAllDesc":
-    "تُلغى جميع الدفعات النشطة، من الأحدث إلى الأقدم. لا يُستبدل أي ملف.",
+  "history.confirmUndoAllDesc": "تُلغى جميع الدفعات النشطة، من الأحدث إلى الأقدم. لا يُستبدل أي ملف.",
   "history.loadFailed": "تعذّر تحميل السجل.",
 
   "companies.title": "الشركات",
@@ -280,7 +279,8 @@ const ar: Record<TranslationKey, string> = {
   "companies.aliasesHint": "افصل بين الأسماء المستعارة بفواصل. اختياري.",
   "companies.aliasesPlaceholder": "ACME Corp, ACME Inc",
   "companies.needsReview": "{n} اسم بانتظار مراجعتك",
-  "companies.reviewHint": "لم يكن ULTRON متأكدًا مما إذا كانت هذه شركات جديدة أم كتابة قريبة لشركة موجودة.",
+  "companies.reviewHint":
+    "لم يكن ULTRON متأكدًا مما إذا كانت هذه شركات جديدة أم كتابة قريبة لشركة موجودة.",
   "companies.accept": "يبدو صحيحًا",
   "companies.acceptAll": "قبول الكل",
   "companies.reviewAccepted": "اكتملت المراجعة.",
@@ -291,7 +291,8 @@ const ar: Record<TranslationKey, string> = {
   "companies.rename": "إعادة تسمية",
   "companies.merge": "دمج",
   "companies.mergeTitle": "دمج «{name}» مع اسم آخر",
-  "companies.mergeDesc": "اختر الكتابة التي تريد الإبقاء عليها. يصبح الاسم المدموج اسمًا مستعارًا، وتستخدم المستندات المستقبلية الكتابة المُبقاة.",
+  "companies.mergeDesc":
+    "اختر الكتابة التي تريد الإبقاء عليها. يصبح الاسم المدموج اسمًا مستعارًا، وتستخدم المستندات المستقبلية الكتابة المُبقاة.",
   "companies.mergeInto": "الإبقاء على هذا الاسم",
   "companies.mergeAction": "دمج الأسماء",
   "companies.renameTitle": "إعادة تسمية «{name}»",
@@ -307,16 +308,19 @@ const ar: Record<TranslationKey, string> = {
   "companies.aliasesCount": "{n} اسم مستعار",
 
   "settings.title": "الإعدادات",
-  "settings.subtitle": "اضبط طريقة قراءة ULTRON للمستندات وتسميتها وتواصله مع مزوّد الذكاء الاصطناعي.",
+  "settings.subtitle":
+    "اضبط طريقة قراءة ULTRON للمستندات وتسميتها وتواصله مع مزوّد الذكاء الاصطناعي.",
   "settings.tabGeneral": "عام",
   "settings.tabProcessing": "المعالجة",
   "settings.tabNaming": "التسمية",
   "settings.tabAbout": "حول التطبيق",
   "settings.languageSection": "اللغة والمنطقة",
   "settings.interfaceLanguage": "لغة الواجهة",
-  "settings.interfaceLanguageHint": "تُطبَّق فورًا على التطبيق بأكمله، بما في ذلك تخطيط الكتابة من اليمين إلى اليسار للعربية.",
+  "settings.interfaceLanguageHint":
+    "تُطبَّق فورًا على التطبيق بأكمله، بما في ذلك تخطيط الكتابة من اليمين إلى اليسار للعربية.",
   "settings.outputLanguage": "لغة حقول المستند",
-  "settings.outputLanguageHint": "اللغة التي يستخدمها الذكاء الاصطناعي لأنواع المستندات وأوصافها في أسماء الملفات.",
+  "settings.outputLanguageHint":
+    "اللغة التي يستخدمها الذكاء الاصطناعي لأنواع المستندات وأوصافها في أسماء الملفات.",
   "settings.appearance": "المظهر",
   "settings.theme": "نمط الألوان",
   "settings.themeHint": "يتبع إعداد النظام افتراضيًا.",
@@ -345,7 +349,8 @@ const ar: Record<TranslationKey, string> = {
   "settings.privacyCloud": "مزوّد سحابي",
   "settings.privacyCloudDesc": "يستخدم المزوّد السحابي المختار لاستخراج البيانات.",
   "settings.privacyOffline": "دون اتصال عبر Ollama",
-  "settings.privacyOfflineDesc": "يُسمح فقط بخادم Ollama محلي أو على الشبكة المحلية، وتُحظر طلبات السحابة.",
+  "settings.privacyOfflineDesc":
+    "يُسمح فقط بخادم Ollama محلي أو على الشبكة المحلية، وتُحظر طلبات السحابة.",
   "settings.decider": "أسماء الشركات الملتبسة",
   "settings.deciderAi": "اسأل النموذج الرئيسي",
   "settings.deciderAiDesc": "طلب إضافي صغير فقط عندما يكون الاسم قريبًا من اسم موجود.",
@@ -374,14 +379,18 @@ const ar: Record<TranslationKey, string> = {
   "settings.ocrDownload": "تنزيل الحزمة (~{size} ميغابايت)",
   "settings.ocrDownloading": "جارٍ تنزيل نماذج OCR…",
   "settings.ocrDownloaded": "نماذج OCR جاهزة.",
-  "settings.ocrNoEngine": "هذه النسخة لا تتضمن محرك OCR. فعّل ميزة OCR لقراءة المسح الضوئي دون اتصال.",
+  "settings.ocrNoEngine":
+    "هذه النسخة لا تتضمن محرك OCR. فعّل ميزة OCR لقراءة المسح الضوئي دون اتصال.",
   "settings.behaviorSection": "السلوك بعد إعادة التسمية",
   "settings.enrich": "دمج البيانات الوصفية في ملفات PDF المُعاد تسميتها",
-  "settings.enrichHint": "يضيف العنوان والموضوع والكلمات المفتاحية ومرفق JSON الخاص بـ ULTRON إلى ملفات PDF. لا تُعدَّل التنسيقات الأخرى أبدًا.",
+  "settings.enrichHint":
+    "يضيف العنوان والموضوع والكلمات المفتاحية ومرفق JSON الخاص بـ ULTRON إلى ملفات PDF. لا تُعدَّل التنسيقات الأخرى أبدًا.",
   "settings.autoLearn": "تعلّم أسماء الشركات تلقائيًا",
-  "settings.autoLearnHint": "يحفظ الكتابات الجديدة في قائمة الشركات لتبقى أسماء الملفات المستقبلية متّسقة.",
+  "settings.autoLearnHint":
+    "يحفظ الكتابات الجديدة في قائمة الشركات لتبقى أسماء الملفات المستقبلية متّسقة.",
   "settings.companyNames": "أسماء شركتك",
-  "settings.companyNamesHint": "تُستخدم لتحديد ما إذا كان المستند فاتورة واردة (AP) أم فاتورة صادرة (AR).",
+  "settings.companyNamesHint":
+    "تُستخدم لتحديد ما إذا كان المستند فاتورة واردة (AP) أم فاتورة صادرة (AR).",
   "settings.addCompanyName": "إضافة اسم شركة",
   "settings.save": "حفظ التغييرات",
   "settings.saved": "تم حفظ الإعدادات.",

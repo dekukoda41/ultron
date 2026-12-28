@@ -1,8 +1,8 @@
 //! Process-wide state shared by Tauri commands.
 
+use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
 
 #[derive(Default)]
 pub struct AppState {

@@ -1,13 +1,14 @@
+// biome-ignore-all lint/a11y/useSemanticElements: custom styled radio/button groups use ARIA roles.
+import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { revealItemInDir, openPath } from "@tauri-apps/plugin-opener";
-import { useApp, type Theme } from "../app-context";
-import { LANGUAGES, useI18n, type Lang } from "../i18n";
+import { type Theme, useApp } from "../app-context";
+import { BrandMark, Icon } from "../components/Icons";
+import { Badge, Button, Field, Segmented, Spinner, Switch } from "../components/ui";
+import { LANGUAGES, type Lang, useI18n } from "../i18n";
 import { api, isTauri } from "../lib/api";
 import { errorDetail, errorText } from "../lib/errors";
 import { DEFAULT_OLLAMA_URL, PROVIDERS, providerMeta } from "../lib/providers";
 import type { ConfigUpdate, ConfigView, OcrStatus, TestResult, ToggleName } from "../types";
-import { Icon, BrandMark } from "../components/Icons";
-import { Badge, Button, Field, Segmented, Spinner, Switch } from "../components/ui";
 
 type Tab = "general" | "processing" | "naming" | "about";
 
@@ -39,7 +40,8 @@ function draftFromConfig(c: ConfigView): ConfigUpdate {
   };
 }
 
-const outputLanguageFor = (lang: Lang) => (lang === "fr" ? "French" : lang === "ar" ? "Arabic" : "English");
+const outputLanguageFor = (lang: Lang) =>
+  lang === "fr" ? "French" : lang === "ar" ? "Arabic" : "English";
 
 export function Settings() {
   const { t, lang, setLang } = useI18n();
@@ -69,7 +71,10 @@ export function Settings() {
 
   useEffect(() => {
     if (tab === "processing" && !ocr) {
-      api.ocrStatus().then(setOcr).catch(() => {});
+      api
+        .ocrStatus()
+        .then(setOcr)
+        .catch(() => {});
     }
   }, [tab, ocr]);
 
@@ -162,7 +167,12 @@ export function Settings() {
 
   function choosePrivacy(next: "cloud" | "offline") {
     if (next === "offline") {
-      patch({ privacy: "offline", provider: "ollama", model: providerMeta("ollama").defaultModel, baseUrl: DEFAULT_OLLAMA_URL });
+      patch({
+        privacy: "offline",
+        provider: "ollama",
+        model: providerMeta("ollama").defaultModel,
+        baseUrl: DEFAULT_OLLAMA_URL,
+      });
     } else {
       const p = provider === "ollama" ? "openai" : provider;
       patch({ privacy: "cloud", provider: p, model: providerMeta(p).defaultModel, baseUrl: "" });
@@ -236,7 +246,10 @@ export function Settings() {
           <p className="view-subtitle">{t("settings.subtitle")}</p>
         </div>
         {config.valid ? (
-          <Badge tone={config.ready ? "success" : "warning"} icon={config.ready ? "checkCircle" : "alert"}>
+          <Badge
+            tone={config.ready ? "success" : "warning"}
+            icon={config.ready ? "checkCircle" : "alert"}
+          >
             {config.ready ? t("header.aiReady") : t("header.aiNotReady")}
           </Badge>
         ) : (
@@ -282,7 +295,11 @@ export function Settings() {
                 <div className="field">
                   <span className="field-label">{t("settings.interfaceLanguage")}</span>
                   <p className="field-hint">{t("settings.interfaceLanguageHint")}</p>
-                  <div className="language-cards" role="radiogroup" aria-label={t("settings.interfaceLanguage")}>
+                  <div
+                    className="language-cards"
+                    role="radiogroup"
+                    aria-label={t("settings.interfaceLanguage")}
+                  >
                     {LANGUAGES.map((l) => (
                       <button
                         key={l.id}
@@ -346,7 +363,11 @@ export function Settings() {
                 <div className="section-head">
                   <h2>{t("settings.namingSection")}</h2>
                 </div>
-                <Field label={t("settings.defaultProfile")} hint={t("settings.defaultProfileHint")} htmlFor="set-profile">
+                <Field
+                  label={t("settings.defaultProfile")}
+                  hint={t("settings.defaultProfileHint")}
+                  htmlFor="set-profile"
+                >
                   <select
                     id="set-profile"
                     className="input select"
@@ -419,14 +440,20 @@ export function Settings() {
                       value={provider}
                       onChange={(e) => chooseProvider(e.target.value)}
                     >
-                      {PROVIDERS.filter((p) => (offline ? p.id === "ollama" : p.id !== "ollama")).map((p) => (
+                      {PROVIDERS.filter((p) =>
+                        offline ? p.id === "ollama" : p.id !== "ollama",
+                      ).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.label}
                         </option>
                       ))}
                     </select>
                   </Field>
-                  <Field label={t("settings.model")} hint={t("settings.modelHint")} htmlFor="set-model">
+                  <Field
+                    label={t("settings.model")}
+                    hint={t("settings.modelHint")}
+                    htmlFor="set-model"
+                  >
                     <input
                       id="set-model"
                       className="input"
@@ -453,7 +480,12 @@ export function Settings() {
                           </span>
                         )}
                         {meta.keyUrl && (
-                          <a className="field-link" href={meta.keyUrl} target="_blank" rel="noreferrer">
+                          <a
+                            className="field-link"
+                            href={meta.keyUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
                             {t("onboarding.getKey")} <Icon name="external" size={12} />
                           </a>
                         )}
@@ -486,7 +518,11 @@ export function Settings() {
                   </div>
                 )}
 
-                <Field label={t("settings.baseUrl")} hint={t("settings.baseUrlHint")} htmlFor="set-url">
+                <Field
+                  label={t("settings.baseUrl")}
+                  hint={t("settings.baseUrlHint")}
+                  htmlFor="set-url"
+                >
                   <input
                     id="set-url"
                     className="input"
@@ -506,7 +542,9 @@ export function Settings() {
                   >
                     <option value="ai">{t("settings.deciderAi")}</option>
                     <option value="off">{t("settings.deciderOff")}</option>
-                    {!offline && <option value="openai-decisions">{t("settings.deciderOpenai")}</option>}
+                    {!offline && (
+                      <option value="openai-decisions">{t("settings.deciderOpenai")}</option>
+                    )}
                     {!offline && <option value="jev">{t("settings.deciderJev")}</option>}
                   </select>
                 </Field>
@@ -514,7 +552,12 @@ export function Settings() {
                 {testResult && (
                   <div className="callout callout-success">
                     <Icon name="checkCircle" size={18} />
-                    <p>{t("onboarding.testOk", { model: testResult.model, ms: testResult.latencyMs })}</p>
+                    <p>
+                      {t("onboarding.testOk", {
+                        model: testResult.model,
+                        ms: testResult.latencyMs,
+                      })}
+                    </p>
                   </div>
                 )}
               </section>
@@ -553,7 +596,11 @@ export function Settings() {
                 </div>
 
                 <div className="form-grid">
-                  <Field label={t("settings.maxPages")} hint={t("settings.maxPagesHint")} htmlFor="set-pages">
+                  <Field
+                    label={t("settings.maxPages")}
+                    hint={t("settings.maxPagesHint")}
+                    htmlFor="set-pages"
+                  >
                     <input
                       id="set-pages"
                       className="input"
@@ -563,11 +610,16 @@ export function Settings() {
                       value={draft.maxPages ?? 3}
                       onChange={(e) => {
                         const n = Number(e.target.value);
-                        if (Number.isFinite(n) && n >= 1) patch({ maxPages: Math.min(50, Math.round(n)) });
+                        if (Number.isFinite(n) && n >= 1)
+                          patch({ maxPages: Math.min(50, Math.round(n)) });
                       }}
                     />
                   </Field>
-                  <Field label={t("settings.threshold")} hint={t("settings.thresholdHint")} htmlFor="set-threshold">
+                  <Field
+                    label={t("settings.threshold")}
+                    hint={t("settings.thresholdHint")}
+                    htmlFor="set-threshold"
+                  >
                     <div className="range-row">
                       <input
                         id="set-threshold"
@@ -578,10 +630,16 @@ export function Settings() {
                         value={draft.textQualityThreshold ?? 0.8}
                         onChange={(e) => patch({ textQualityThreshold: Number(e.target.value) })}
                       />
-                      <span className="range-value mono">{(draft.textQualityThreshold ?? 0.8).toFixed(2)}</span>
+                      <span className="range-value mono">
+                        {(draft.textQualityThreshold ?? 0.8).toFixed(2)}
+                      </span>
                     </div>
                   </Field>
-                  <Field label={t("settings.ocrLanguage")} hint={t("settings.ocrLanguageHint")} htmlFor="set-ocr-lang">
+                  <Field
+                    label={t("settings.ocrLanguage")}
+                    hint={t("settings.ocrLanguageHint")}
+                    htmlFor="set-ocr-lang"
+                  >
                     <input
                       id="set-ocr-lang"
                       className="input"
@@ -601,7 +659,8 @@ export function Settings() {
                       value={draft.ocrThreads ?? 4}
                       onChange={(e) => {
                         const n = Number(e.target.value);
-                        if (Number.isFinite(n) && n >= 1) patch({ ocrThreads: Math.min(64, Math.round(n)) });
+                        if (Number.isFinite(n) && n >= 1)
+                          patch({ ocrThreads: Math.min(64, Math.round(n)) });
                       }}
                     />
                   </Field>
@@ -640,7 +699,9 @@ export function Settings() {
                                 {downloading
                                   ? t("settings.ocrDownloading")
                                   : t("settings.ocrDownload", {
-                                      size: Math.ceil(((ocr.packs[0]?.totalSize ?? 0) / 1_000_000) || 42),
+                                      size: Math.ceil(
+                                        (ocr.packs[0]?.totalSize ?? 0) / 1_000_000 || 42,
+                                      ),
                                     })}
                               </Button>
                             </>
@@ -661,7 +722,11 @@ export function Settings() {
                   <h2>{t("settings.namingSection")}</h2>
                 </div>
                 <div className="form-grid">
-                  <Field label={t("settings.dateFormat")} hint={t("settings.dateFormatHint")} htmlFor="set-datefmt">
+                  <Field
+                    label={t("settings.dateFormat")}
+                    hint={t("settings.dateFormatHint")}
+                    htmlFor="set-datefmt"
+                  >
                     <select
                       id="set-datefmt"
                       className="input select"
@@ -690,7 +755,11 @@ export function Settings() {
                     </select>
                   </Field>
                 </div>
-                <Field label={t("settings.amountFormat")} hint={t("settings.amountFormatHint")} htmlFor="set-amountfmt">
+                <Field
+                  label={t("settings.amountFormat")}
+                  hint={t("settings.amountFormatHint")}
+                  htmlFor="set-amountfmt"
+                >
                   <input
                     id="set-amountfmt"
                     className="input mono-input"
@@ -771,7 +840,9 @@ export function Settings() {
               <section className="about-hero">
                 <BrandMark size={52} />
                 <div>
-                  <h2>{t("settings.aboutTitle", { version: appInfo?.version ?? config.version })}</h2>
+                  <h2>
+                    {t("settings.aboutTitle", { version: appInfo?.version ?? config.version })}
+                  </h2>
                   <p>{t("settings.aboutDesc")}</p>
                 </div>
               </section>
@@ -837,7 +908,12 @@ export function Settings() {
                           {copied === key ? t("common.copied") : t("common.copy")}
                         </Button>
                         {isTauri() && (
-                          <Button size="sm" variant="ghost" icon="folderOpen" onClick={() => reveal(path, isDir)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon="folderOpen"
+                            onClick={() => reveal(path, isDir)}
+                          >
                             {t("settings.reveal")}
                           </Button>
                         )}
@@ -873,8 +949,11 @@ export function Settings() {
                     <h2>{t("settings.issues")}</h2>
                   </div>
                   <ul className="issue-list">
-                    {config.issues.map((issue, i) => (
-                      <li key={i} className={`issue issue-${issue.level}`}>
+                    {config.issues.map((issue) => (
+                      <li
+                        key={`${issue.level}:${issue.field}:${issue.message}`}
+                        className={`issue issue-${issue.level}`}
+                      >
                         <Icon name={issue.level === "error" ? "alertCircle" : "alert"} size={16} />
                         <div>
                           <p>{issue.message}</p>

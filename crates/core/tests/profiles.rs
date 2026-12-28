@@ -2,12 +2,12 @@
 
 mod common;
 
+use common::sample_config;
+use serde_json::{Value, json};
 use ultron_core::profiles::{
     interpolate_profile_text, metadata_schema, resolve_profiles, select_profile, system_prompt,
     validate_metadata,
 };
-use common::sample_config;
-use serde_json::{Value, json};
 
 fn keys(p: &ultron_core::profiles::Profile) -> Vec<&str> {
     p.fields.keys().map(String::as_str).collect()

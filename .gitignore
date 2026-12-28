@@ -1,5 +1,7 @@
-# User data: API keys, name lists (only the .example files are committed)
+# User data: API keys, local configuration and learned name lists
 .env
+.env.*
+!.env.example
 config.yaml
 name-lists/*.yaml
 
@@ -10,6 +12,7 @@ name-lists/*.yaml
 
 # Rust
 /target/
+/dist-assets/
 
 # Local PDFium runtime library (scripts/fetch-pdfium.sh)
 /vendor/
@@ -17,15 +20,23 @@ name-lists/*.yaml
 # Desktop frontend
 /apps/desktop/node_modules/
 /apps/desktop/dist/
+/apps/desktop/coverage/
 /apps/desktop/src-tauri/gen/
 
 # Graph analysis output
 /graphify-out/
 
-# Test artifacts
+# Test artifacts and reports
 *.snap.new
+*.log
+lcov.info
 
 # Editor and tooling state
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
 .worktrees/
 .todo/
 .superpowers/

@@ -106,7 +106,9 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M4 16.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5" />
     </>
   ),
-  folder: <path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z" />,
+  folder: (
+    <path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z" />
+  ),
   folderOpen: (
     <>
       <path d="M3.5 8V6.5a2 2 0 0 1 2-2h4l2 2.2h6a2 2 0 0 1 2 2V10" />
@@ -339,24 +341,54 @@ export function BrandMark({ size = 34 }: { size?: number }) {
       className="brand-mark"
     >
       <defs>
-        <linearGradient id="ultron-obsidian" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="ultron-obsidian"
+          x1="6"
+          y1="4"
+          x2="58"
+          y2="62"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="#252a3a" />
           <stop offset="0.5" stopColor="#11141f" />
           <stop offset="1" stopColor="#05060b" />
         </linearGradient>
-        <linearGradient id="ultron-rim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="ultron-rim"
+          x1="4"
+          y1="4"
+          x2="60"
+          y2="60"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="#22d3ee" stopOpacity="0.8" />
           <stop offset="0.5" stopColor="#5b6478" stopOpacity="0.3" />
           <stop offset="1" stopColor="#ff2d55" stopOpacity="0.8" />
         </linearGradient>
-        <linearGradient id="ultron-crimson" x1="14" y1="10" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="ultron-crimson"
+          x1="14"
+          y1="10"
+          x2="52"
+          y2="56"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="#ff5a36" />
           <stop offset="0.55" stopColor="#ff2d55" />
           <stop offset="1" stopColor="#c8102e" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="15" fill="url(#ultron-obsidian)" />
-      <rect x="2.5" y="2.5" width="59" height="59" rx="13" fill="none" stroke="url(#ultron-rim)" strokeWidth="1.2" />
+      <rect
+        x="2.5"
+        y="2.5"
+        width="59"
+        height="59"
+        rx="13"
+        fill="none"
+        stroke="url(#ultron-rim)"
+        strokeWidth="1.2"
+      />
       <path
         d="M32 10.5A21.5 21.5 0 0 1 50.6 21.2"
         stroke="url(#ultron-crimson)"

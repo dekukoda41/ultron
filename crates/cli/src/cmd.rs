@@ -4,9 +4,9 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use ultron_core::config::{
-    self, ConfigLocation, ConfigSource, Level, Overrides, Settings, Toggle,
-};
+use serde::Serialize;
+use serde_json::{Value, json};
+use ultron_core::config::{self, ConfigLocation, ConfigSource, Level, Overrides, Settings, Toggle};
 use ultron_core::extract::ExtractConfig;
 use ultron_core::harmonize::{self, Entry, NameDb, Source};
 use ultron_core::journal::{self, UndoStatus, UndoTarget};
@@ -15,8 +15,6 @@ use ultron_core::pipeline::{
     Plan, PlanItem, PlanOptions, PlanStatus, RenameStatus, SCHEMA_VERSION,
 };
 use ultron_core::{Error, ExitCode, Result, fsx, ocr};
-use serde::Serialize;
-use serde_json::{Value, json};
 
 use crate::cli::*;
 use crate::out::{Out, Style, ellipsize, file_name, pad};
@@ -1271,8 +1269,6 @@ fn names(a: &NamesArgs, ctx: &Ctx<'_>) -> Result<ExitCode> {
 // config
 // ---------------------------------------------------------------------------
 
-pub(crate) const STARTER_CONFIG: &str = include_str!("starter-config.yaml");
-
 fn source_label(s: ConfigSource) -> &'static str {
     match s {
         ConfigSource::Cli => "--config",
@@ -1404,7 +1400,8 @@ fn config_cmd(c: &ConfigCmd, ctx: &Ctx<'_>) -> Result<ExitCode> {
                     message: format!("{} already exists", path.display()),
                 });
             }
-            fsx::write_atomic(path, STARTER_CONFIG.as_bytes()).map_err(|e| Error::io(path, e))?;
+            fsx::write_atomic(path, config::STARTER_CONFIG.as_bytes())
+                .map_err(|e| Error::io(path, e))?;
             let env_file = path.with_file_name(".env");
             if out.is_text() {
                 out.line(&format!("Wrote {}", path.display()));
@@ -1667,7 +1664,7 @@ mod tests {
 
     #[test]
     fn starter_config_is_valid_except_for_the_key() {
-        let raw = config::parse_yaml(STARTER_CONFIG).unwrap();
+        let raw = config::parse_yaml(config::STARTER_CONFIG).unwrap();
         let env = |n: &str| (n == "OPENAI_API_KEY").then(|| "sk-test".to_string());
         let (tree, notices) = config::from_raw(raw, &env).unwrap();
         assert!(notices.is_empty());

@@ -8,10 +8,10 @@ mod testpdf;
 
 use std::path::{Path, PathBuf};
 
+use testpdf::{Extra, INVOICE, page_pdf};
 use ultron_core::config::Toggle;
 use ultron_core::extract::visual::VISUAL_CAP;
 use ultron_core::extract::{ExtractConfig, Tier, extract_with, pdfium};
-use testpdf::{Extra, INVOICE, page_pdf};
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

@@ -8,10 +8,10 @@ mod setup;
 use std::ffi::OsString;
 use std::io::IsTerminal;
 
-use ultron_core::ExitCode;
-use ultron_core::pipeline::{ErrorDocument, ErrorInfo};
 use clap::error::ErrorKind;
 use clap::{ColorChoice, CommandFactory, FromArgMatches};
+use ultron_core::ExitCode;
+use ultron_core::pipeline::{ErrorDocument, ErrorInfo};
 
 use crate::cli::Cli;
 

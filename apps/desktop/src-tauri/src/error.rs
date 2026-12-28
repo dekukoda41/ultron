@@ -19,7 +19,6 @@ impl ApiError {
             hint: None,
         }
     }
-
 }
 
 impl From<ultron_core::Error> for ApiError {
