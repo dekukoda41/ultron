@@ -24,10 +24,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -40,6 +40,12 @@ jobs:
       - name: Fetch pinned PDFium
         shell: bash
         run: ./scripts/fetch-pdfium.sh
+
+      - name: Prepare ONNX Runtime target directories (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path target/debug/build/examples, target/debug/build/deps, target/release/build/examples, target/release/build/deps | Out-Null
 
       - name: Check engine and CLI
         run: cargo check -p ultron-core -p ultron-cli --all-targets
@@ -58,10 +64,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Linux desktop dependencies
         if: runner.os == 'Linux'
@@ -78,7 +84,7 @@ jobs:
           shared-key: desktop-${{ matrix.os }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -99,6 +105,12 @@ jobs:
       - name: Build frontend
         working-directory: apps/desktop
         run: npm run build
+
+      - name: Prepare ONNX Runtime target directories (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path target/debug/build/examples, target/debug/build/deps, target/release/build/examples, target/release/build/deps | Out-Null
 
       - name: Build desktop application
         run: cargo build -p ultron-desktop

@@ -59,7 +59,7 @@ Provider calls are blocking and run on worker threads in both clients. Long-runn
 
 ### Prerequisites
 
-- **Rust** 1.85 or newer with Cargo (edition 2024).
+- **Rust** 1.97 or newer with Cargo (edition 2024).
 - **Node.js** 20+ and npm for the desktop frontend.
 - **PDFium** shared library (pinned version `chromium/8125`) for PDF reading, preview and enrichment verification. Run `./scripts/fetch-pdfium.sh` once to install it into `vendor/pdfium/<target-triple>/`.
 - **Tauri system dependencies** for your platform; see the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/). On Debian/Ubuntu this is typically `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev` and `libayatana-appindicator3-dev` (or `libappindicator3-dev`).

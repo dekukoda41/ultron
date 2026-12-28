@@ -26,7 +26,7 @@ fn ocr_failed(e: impl std::fmt::Display) -> Error {
 }
 
 fn build(paths: &PackPaths, opts: &EngineOptions) -> Result<OAROCR> {
-    use oar_ocr::domain::tasks::TextDetectionConfig;
+    use oar_ocr::predictors::TextDetectionConfig;
     let mut b = OAROCRBuilder::new(paths.det.clone(), paths.rec.clone(), paths.dict.clone())
         // Official PP-OCRv6 thresholds (same as `OAROCRBuilder::pp_ocrv6`).
         .text_detection_config(TextDetectionConfig {
@@ -45,10 +45,7 @@ fn build(paths: &PackPaths, opts: &EngineOptions) -> Result<OAROCR> {
         b = b.with_text_line_orientation_classification(p.clone());
     }
     if let Some(t) = opts.threads {
-        b = b.ort_session(oar_ocr::core::config::OrtSessionConfig {
-            intra_threads: Some(t),
-            ..Default::default()
-        });
+        b = b.ort_session(oar_ocr::core::config::OrtSessionConfig::new().with_intra_threads(t));
     }
     b.build().map_err(ocr_failed)
 }
@@ -66,14 +63,9 @@ pub fn recognize(
         *slot = Some((paths.clone(), opts.clone(), build(paths, opts)?));
     }
     let (_, _, engine) = slot.as_ref().expect("engine initialized above");
-    pages
+    let results = engine.predict(&pages).map_err(ocr_failed)?;
+    Ok(results
         .into_iter()
-        .map(|img| {
-            let res = engine.predict(vec![img]).map_err(ocr_failed)?;
-            Ok(res
-                .first()
-                .map(|r| r.concatenated_text("\n"))
-                .unwrap_or_default())
-        })
-        .collect()
+        .map(|r| r.concatenated_text("\n"))
+        .collect())
 }
