@@ -19,52 +19,18 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
-  engine:
-    name: Engine & CLI (${{ matrix.os }})
+  build-and-test:
+    name: Build & test (${{ matrix.platform }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-15]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: engine-${{ matrix.os }}
-
-      - name: Fetch pinned PDFium
-        shell: bash
-        run: ./scripts/fetch-pdfium.sh
-
-      - name: Prepare ONNX Runtime target directories (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path target/debug/build/examples, target/debug/build/deps, target/release/build/examples, target/release/build/deps | Out-Null
-
-      - name: Check engine and CLI
-        run: cargo check -p ultron-core -p ultron-cli --all-targets
-
-      - name: Test engine
-        run: cargo test -p ultron-core
-
-      - name: Test CLI
-        run: cargo test -p ultron-cli
-
-      - name: Smoke-test CLI binary
-        run: cargo run -p ultron-cli -- --version
-
-  desktop:
-    name: Desktop (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest, macos-15]
+        include:
+          - platform: linux-x64
+            os: ubuntu-24.04
+          - platform: windows-x64
+            os: windows-latest
+          - platform: macos-arm64
+            os: macos-15
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -81,7 +47,7 @@ jobs:
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
-          shared-key: desktop-${{ matrix.os }}
+          shared-key: ci-${{ matrix.platform }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -94,6 +60,18 @@ jobs:
         shell: bash
         run: ./scripts/fetch-pdfium.sh
 
+      - name: Check engine and CLI
+        run: cargo check -p ultron-core -p ultron-cli --all-targets
+
+      - name: Test engine
+        run: cargo test -p ultron-core
+
+      - name: Test CLI
+        run: cargo test -p ultron-cli
+
+      - name: Smoke-test CLI binary
+        run: cargo run -p ultron-cli -- --version
+
       - name: Install frontend dependencies
         working-directory: apps/desktop
         run: npm ci
@@ -105,12 +83,6 @@ jobs:
       - name: Build frontend
         working-directory: apps/desktop
         run: npm run build
-
-      - name: Prepare ONNX Runtime target directories (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path target/debug/build/examples, target/debug/build/deps, target/release/build/examples, target/release/build/deps | Out-Null
 
       - name: Build desktop application
         run: cargo build -p ultron-desktop
