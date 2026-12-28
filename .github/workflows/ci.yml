@@ -29,8 +29,8 @@ jobs:
             os: ubuntu-24.04
           - platform: windows-x64
             os: windows-latest
-          - platform: macos-arm64
-            os: macos-15
+          - platform: macos-x64
+            os: macos-15-intel
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -60,14 +60,8 @@ jobs:
         shell: bash
         run: ./scripts/fetch-pdfium.sh
 
-      - name: Check engine and CLI
-        run: cargo check -p ultron-core -p ultron-cli --all-targets
-
-      - name: Test engine
-        run: cargo test -p ultron-core
-
-      - name: Test CLI
-        run: cargo test -p ultron-cli
+      - name: Test engine and CLI
+        run: cargo test -p ultron-core -p ultron-cli
 
       - name: Smoke-test CLI binary
         run: cargo run -p ultron-cli -- --version
