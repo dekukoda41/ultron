@@ -2226,6 +2226,31 @@ mod tests {
     }
 
     #[test]
+    fn portable_root_detects_flat_and_macos_layouts() {
+        let dir = tempfile::tempdir().unwrap();
+        let flat = dir.path().join("portable");
+        std::fs::create_dir_all(&flat).unwrap();
+        let flat_exe = flat.join("ultron-desktop");
+        assert_eq!(portable_root_from(&flat_exe), None);
+        std::fs::write(flat.join(PORTABLE_MARKER), b"").unwrap();
+        assert_eq!(portable_root_from(&flat_exe), Some(flat.clone()));
+        // A marker one level up (the parent folder) is not enough.
+        let nested = flat.join("bin");
+        std::fs::create_dir_all(&nested).unwrap();
+        assert_eq!(portable_root_from(&nested.join("ultron")), None);
+
+        // macOS: marker lives in Contents/Resources while the executable is
+        // in Contents/MacOS; data stays beside the .app bundle.
+        let app = dir.path().join("ULTRON.app");
+        let resources = app.join("Contents").join("Resources");
+        std::fs::create_dir_all(&resources).unwrap();
+        let mac_exe = app.join("Contents").join("MacOS").join("ultron-desktop");
+        assert_eq!(portable_root_from(&mac_exe), None);
+        std::fs::write(resources.join(PORTABLE_MARKER), b"").unwrap();
+        assert_eq!(portable_root_from(&mac_exe), Some(dir.path().to_path_buf()));
+    }
+
+    #[test]
     fn discovery_order() {
         let user = Path::new("/home/u/.config/ultron");
         let d = discover_config_with(
