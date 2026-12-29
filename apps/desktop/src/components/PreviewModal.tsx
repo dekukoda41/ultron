@@ -5,20 +5,22 @@ import { api } from "../lib/api";
 import { errorText } from "../lib/errors";
 import type { PreviewData } from "../types";
 import { Icon } from "./Icons";
-import { Modal, Spinner } from "./ui";
+import { Button, Modal, Spinner } from "./ui";
 
 export function PreviewModal({ path, onClose }: { path: string | null; onClose: () => void }) {
   const { t } = useI18n();
   const [data, setData] = useState<PreviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: preview is loaded once per path; errors are translated when they occur.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: preview is loaded once per path/retry; errors are translated when they occur.
   useEffect(() => {
     let alive = true;
     if (!path) {
       setData(null);
       setError(null);
+      setLoading(false);
       return;
     }
     setLoading(true);
@@ -38,7 +40,7 @@ export function PreviewModal({ path, onClose }: { path: string | null; onClose: 
     return () => {
       alive = false;
     };
-  }, [path]);
+  }, [path, attempt]);
 
   const title = data?.name ?? path?.split(/[\\/]/).pop() ?? t("preview.title");
 
@@ -58,6 +60,9 @@ export function PreviewModal({ path, onClose }: { path: string | null; onClose: 
               <p>{t("preview.failed")}</p>
               <p className="callout-sub">{error}</p>
             </div>
+            <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
+              {t("common.retry")}
+            </Button>
           </div>
         )}
         {data && (

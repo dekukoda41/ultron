@@ -1,15 +1,15 @@
 // biome-ignore-all lint/a11y/useSemanticElements: custom styled radio/button groups use ARIA roles.
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Theme, useApp } from "../app-context";
 import { BrandMark, Icon } from "../components/Icons";
+import { ProviderManager } from "../components/ProviderManager";
 import { Badge, Button, Field, Segmented, Spinner, Switch } from "../components/ui";
 import { LANGUAGES, type Lang, useI18n } from "../i18n";
 import { api, isTauri } from "../lib/api";
 import { errorDetail, errorText } from "../lib/errors";
-import { DEFAULT_OLLAMA_URL, PROVIDERS, providerMeta } from "../lib/providers";
-import type { ConfigUpdate, ConfigView, OcrStatus, TestResult, ToggleName } from "../types";
+import type { ConfigUpdate, ConfigView, OcrStatus, ToggleName } from "../types";
 
 type Tab = "general" | "processing" | "naming" | "about";
 
@@ -49,55 +49,77 @@ function draftFromConfig(c: ConfigView): ConfigUpdate {
 export function Settings() {
   const { t, lang, setLang } = useI18n();
   const app = useApp();
-  const { config, appInfo, setConfig, theme, setTheme, toast } = app;
+  const { config, appInfo, providers, setConfig, theme, setTheme, toast } = app;
   const [tab, setTab] = useState<Tab>("general");
   const [draft, setDraft] = useState<ConfigUpdate | null>(config ? draftFromConfig(config) : null);
   const [apiKey, setApiKey] = useState("");
   const [deciderKey, setDeciderKey] = useState("");
   const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [formHint, setFormHint] = useState<string | null>(null);
   const [ocr, setOcr] = useState<OcrStatus | null>(null);
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrError, setOcrError] = useState<{ message: string; hint: string | null } | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [companyDraft, setCompanyDraft] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (config) {
-      setDraft(draftFromConfig(config));
-      setApiKey("");
-      setDeciderKey("");
-      setFormError(null);
-      setFormHint(null);
-    }
-  }, [config]);
-
-  useEffect(() => {
-    if (tab === "processing" && !ocr) {
-      api
-        .ocrStatus()
-        .then(setOcr)
-        .catch(() => {});
-    }
-  }, [tab, ocr]);
+  const ocrRequest = useRef(0);
 
   const dirty = useMemo(() => {
     if (!config || !draft) return false;
     if (apiKey.trim() || deciderKey.trim()) return true;
     return JSON.stringify(draft) !== JSON.stringify(draftFromConfig(config));
   }, [config, draft, apiKey, deciderKey]);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
+  // Sync from external config updates (onboarding, refresh) without discarding
+  // edits the user has not saved yet.
+  useEffect(() => {
+    if (!config || dirtyRef.current) return;
+    setDraft(draftFromConfig(config));
+    setApiKey("");
+    setDeciderKey("");
+  }, [config]);
+
+  const loadOcr = useCallback(async () => {
+    const id = ++ocrRequest.current;
+    setOcrLoading(true);
+    setOcrError(null);
+    try {
+      const status = await api.ocrStatus();
+      if (id === ocrRequest.current) setOcr(status);
+    } catch (e) {
+      if (id !== ocrRequest.current) return;
+      const detail = e && typeof e === "object" ? (e as { message?: string; hint?: string }) : null;
+      setOcrError({
+        message: detail?.message || errorText(t, e),
+        hint: detail?.hint ?? errorDetail(e),
+      });
+    } finally {
+      if (id === ocrRequest.current) setOcrLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (tab === "processing" && !ocr && !ocrLoading && !ocrError) void loadOcr();
+  }, [tab, ocr, ocrLoading, ocrError, loadOcr]);
+
+  useEffect(() => {
+    return () => {
+      ocrRequest.current += 1;
+    };
+  }, []);
 
   const patch = useCallback((partial: Partial<ConfigUpdate>) => {
     setDraft((prev) => (prev ? { ...prev, ...partial } : prev));
-    setTestResult(null);
+    setFormError(null);
+    setFormHint(null);
   }, []);
 
   const provider = draft?.provider ?? "openai";
   const offline = draft?.privacy === "offline" || provider === "ollama";
-  const meta = providerMeta(provider);
 
   async function saveDraft(showToast = true): Promise<boolean> {
     if (!draft || !config) return false;
@@ -120,13 +142,16 @@ export function Settings() {
       setDraft(draftFromConfig(view));
       setApiKey("");
       setDeciderKey("");
-      if (showToast) toast(t("settings.saved"), "success");
       const issue = view.issues.find((i) => i.level === "error");
       if (!view.valid || issue) {
         setFormError(issue?.message ?? view.providerIssue?.message ?? t("settings.saveFailed"));
         setFormHint(issue?.hint ?? view.providerIssue?.hint ?? null);
+        if (showToast) toast(t("settings.saveFailed"), "error");
         return false;
       }
+      setFormError(null);
+      setFormHint(null);
+      if (showToast) toast(t("settings.saved"), "success");
       return true;
     } catch (e) {
       setFormError(errorText(t, e));
@@ -138,25 +163,15 @@ export function Settings() {
     }
   }
 
-  async function handleTest() {
-    setTesting(true);
-    setTestResult(null);
-    try {
-      const valid = await saveDraft(false);
-      if (!valid) return;
-      const result = await api.testConnection();
-      setTestResult(result);
-      toast(t("onboarding.testOk", { model: result.model, ms: result.latencyMs }), "success");
-    } catch (e) {
-      toast(errorText(t, e), "error");
-      setFormError(errorText(t, e));
-      setFormHint(errorDetail(e));
-    } finally {
-      setTesting(false);
-    }
+  async function ensureSaved(): Promise<boolean> {
+    // OCR pack selection and offline downloads use the saved settings, so
+    // persist pending edits before starting a model operation.
+    if (!dirty) return true;
+    return saveDraft(false);
   }
 
   async function downloadOcr() {
+    if (!(await ensureSaved())) return;
     setDownloading(true);
     try {
       const next = await api.fetchOcrModels();
@@ -177,6 +192,7 @@ export function Settings() {
         title: t("settings.ocrImportTitle"),
       });
       if (typeof picked !== "string") return;
+      if (!(await ensureSaved())) return;
       setImporting(true);
       const next = await api.importOcrModels(picked);
       setOcr(next);
@@ -190,29 +206,6 @@ export function Settings() {
 
   function chooseInterfaceLanguage(next: Lang) {
     setLang(next);
-  }
-
-  function chooseProvider(next: string) {
-    patch({
-      provider: next,
-      model: providerMeta(next).defaultModel,
-      baseUrl: next === "ollama" ? DEFAULT_OLLAMA_URL : "",
-      privacy: next === "ollama" ? "offline" : "cloud",
-    });
-  }
-
-  function choosePrivacy(next: "cloud" | "offline") {
-    if (next === "offline") {
-      patch({
-        privacy: "offline",
-        provider: "ollama",
-        model: providerMeta("ollama").defaultModel,
-        baseUrl: DEFAULT_OLLAMA_URL,
-      });
-    } else {
-      const p = provider === "ollama" ? "openai" : provider;
-      patch({ privacy: "cloud", provider: p, model: providerMeta(p).defaultModel, baseUrl: "" });
-    }
   }
 
   function addCompany() {
@@ -273,6 +266,7 @@ export function Settings() {
     { value: "on", label: t("settings.toggleOn") },
     { value: "off", label: t("settings.toggleOff") },
   ];
+  const ocrOfflineBlocked = config.privacy === "offline" || draft.privacy === "offline";
 
   return (
     <div className="view view-settings">
@@ -390,6 +384,9 @@ export function Settings() {
                         {l}
                       </option>
                     ))}
+                    {draft.outputLanguage && !OUTPUT_LANGUAGES.includes(draft.outputLanguage) && (
+                      <option value={draft.outputLanguage}>{draft.outputLanguage}</option>
+                    )}
                   </select>
                 </Field>
               </section>
@@ -447,250 +444,113 @@ export function Settings() {
               <section className="settings-section">
                 <div className="section-head">
                   <h2>{t("settings.providerSection")}</h2>
-                  <Button
-                    size="sm"
-                    icon="sparkles"
-                    onClick={handleTest}
-                    loading={testing}
-                    disabled={saving}
-                  >
-                    {testing ? t("common.testing") : t("common.test")}
-                  </Button>
                 </div>
-
-                <Field label={t("settings.privacy")}>
-                  <div className="choice-row">
-                    <button
-                      type="button"
-                      className={`choice-card ${!offline ? "is-selected" : ""}`}
-                      onClick={() => choosePrivacy("cloud")}
-                    >
-                      <Icon name="cloud" size={18} />
-                      <span>
-                        <strong>{t("settings.privacyCloud")}</strong>
-                        <small>{t("settings.privacyCloudDesc")}</small>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`choice-card ${offline ? "is-selected" : ""}`}
-                      onClick={() => choosePrivacy("offline")}
-                    >
-                      <Icon name="cpu" size={18} />
-                      <span>
-                        <strong>{t("settings.privacyOffline")}</strong>
-                        <small>{t("settings.privacyOfflineDesc")}</small>
-                      </span>
-                    </button>
-                  </div>
-                </Field>
-
-                <div className="form-grid">
-                  <Field label={t("settings.provider")} htmlFor="set-provider">
-                    <select
-                      id="set-provider"
-                      className="input select"
-                      value={provider}
-                      onChange={(e) => chooseProvider(e.target.value)}
-                    >
-                      {PROVIDERS.filter((p) =>
-                        offline ? p.id === "ollama" : p.id !== "ollama",
-                      ).map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field
-                    label={t("settings.model")}
-                    hint={t("settings.modelHint")}
-                    htmlFor="set-model"
-                  >
-                    <input
-                      id="set-model"
-                      className="input"
-                      value={draft.model ?? ""}
-                      onChange={(e) => patch({ model: e.target.value })}
-                      placeholder={meta.defaultModel}
-                      dir="ltr"
-                    />
-                  </Field>
-                </div>
-
-                {!offline ? (
-                  <Field
-                    label={
-                      <span className="label-row">
-                        {t("settings.apiKey")}
-                        {config.hasApiKey && config.provider === provider ? (
-                          <span className="field-ok">
-                            <Icon name="checkCircle" size={13} /> {t("settings.apiKeyStored")}
-                          </span>
-                        ) : (
-                          <span className="field-warn">
-                            <Icon name="alert" size={13} /> {t("settings.apiKeyMissing")}
-                          </span>
-                        )}
-                        {meta.keyUrl && (
-                          <a
-                            className="field-link"
-                            href={meta.keyUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {t("onboarding.getKey")} <Icon name="external" size={12} />
-                          </a>
-                        )}
-                      </span>
-                    }
-                    hint={t("settings.apiKeyHint")}
-                    htmlFor="set-key"
-                  >
-                    <input
-                      id="set-key"
-                      className="input"
-                      type="password"
-                      autoComplete="off"
-                      spellCheck={false}
-                      value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
-                      placeholder={t("settings.apiKeyPlaceholder")}
-                      dir="ltr"
-                    />
-                  </Field>
-                ) : (
-                  <div className="callout callout-info">
-                    <Icon name="cpu" size={18} />
-                    <p>
-                      {t("onboarding.ollamaHint", {
-                        url: (draft.baseUrl ?? "").trim() || DEFAULT_OLLAMA_URL,
-                        model: (draft.model ?? "").trim() || "gemma4",
-                      })}
-                    </p>
-                  </div>
-                )}
-
-                <Field
-                  label={t("settings.baseUrl")}
-                  hint={t("settings.baseUrlHint")}
-                  htmlFor="set-url"
-                >
-                  <input
-                    id="set-url"
-                    className="input"
-                    value={draft.baseUrl ?? ""}
-                    onChange={(e) => patch({ baseUrl: e.target.value })}
-                    placeholder={offline ? DEFAULT_OLLAMA_URL : "https://api.example.com/v1"}
-                    dir="ltr"
-                  />
-                </Field>
-
-                <div className="form-grid">
-                  <Field
-                    label={t("settings.temperature")}
-                    hint={t("settings.temperatureHint")}
-                    htmlFor="set-temperature"
-                  >
-                    <input
-                      id="set-temperature"
-                      className="input"
-                      type="number"
-                      min={0}
-                      max={2}
-                      step={0.1}
-                      value={draft.temperature ?? 0}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        if (Number.isFinite(n)) patch({ temperature: Math.min(2, Math.max(0, n)) });
-                      }}
-                    />
-                  </Field>
-                  <Field
-                    label={t("settings.maxRetries")}
-                    hint={t("settings.maxRetriesHint")}
-                    htmlFor="set-max-retries"
-                  >
-                    <input
-                      id="set-max-retries"
-                      className="input"
-                      type="number"
-                      min={0}
-                      max={10}
-                      step={1}
-                      value={draft.maxRetries ?? 2}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        if (Number.isFinite(n)) {
-                          patch({ maxRetries: Math.min(10, Math.max(0, Math.round(n))) });
-                        }
-                      }}
-                    />
-                  </Field>
-                </div>
-
-                <Field label={t("settings.decider")} htmlFor="set-decider">
-                  <select
-                    id="set-decider"
-                    className="input select"
-                    value={draft.decider ?? "ai"}
-                    onChange={(e) => patch({ decider: e.target.value })}
-                  >
-                    <option value="ai">{t("settings.deciderAi")}</option>
-                    <option value="off">{t("settings.deciderOff")}</option>
-                    {!offline && (
-                      <option value="openai-decisions">{t("settings.deciderOpenai")}</option>
-                    )}
-                    {!offline && <option value="jev">{t("settings.deciderJev")}</option>}
-                  </select>
-                </Field>
-
-                {!offline &&
-                  (draft.decider === "jev" ||
-                    (draft.decider === "openai-decisions" && provider !== "openai")) && (
+                <ProviderManager
+                  config={config}
+                  draft={draft}
+                  apiKey={apiKey}
+                  onApiKeyChange={setApiKey}
+                  catalog={providers}
+                  patch={patch}
+                  disabled={saving}
+                />
+                <div className="provider-tuning">
+                  <div className="form-grid">
                     <Field
-                      label={
-                        <span className="label-row">
-                          {t("settings.deciderKey")}
-                          {config.hasDeciderApiKey ? (
-                            <span className="field-ok">
-                              <Icon name="checkCircle" size={13} /> {t("settings.deciderKeyStored")}
-                            </span>
-                          ) : (
-                            <span className="field-warn">
-                              <Icon name="alert" size={13} /> {t("settings.deciderKeyMissing")}
-                            </span>
-                          )}
-                        </span>
-                      }
-                      hint={t("settings.deciderKeyHint")}
-                      htmlFor="set-decider-key"
+                      label={t("settings.temperature")}
+                      hint={t("settings.temperatureHint")}
+                      htmlFor="set-temperature"
                     >
                       <input
-                        id="set-decider-key"
+                        id="set-temperature"
                         className="input"
-                        type="password"
-                        autoComplete="off"
-                        spellCheck={false}
-                        value={deciderKey}
-                        onChange={(e) => setDeciderKey(e.target.value)}
-                        placeholder={t("settings.apiKeyPlaceholder")}
-                        dir="ltr"
+                        type="number"
+                        min={0}
+                        max={2}
+                        step={0.1}
+                        value={draft.temperature ?? 0}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          if (Number.isFinite(n))
+                            patch({ temperature: Math.min(2, Math.max(0, n)) });
+                        }}
                       />
                     </Field>
-                  )}
-
-                {testResult && (
-                  <div className="callout callout-success">
-                    <Icon name="checkCircle" size={18} />
-                    <p>
-                      {t("onboarding.testOk", {
-                        model: testResult.model,
-                        ms: testResult.latencyMs,
-                      })}
-                    </p>
+                    <Field
+                      label={t("settings.maxRetries")}
+                      hint={t("settings.maxRetriesHint")}
+                      htmlFor="set-max-retries"
+                    >
+                      <input
+                        id="set-max-retries"
+                        className="input"
+                        type="number"
+                        min={0}
+                        max={10}
+                        step={1}
+                        value={draft.maxRetries ?? 2}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          if (Number.isFinite(n)) {
+                            patch({ maxRetries: Math.min(10, Math.max(0, Math.round(n))) });
+                          }
+                        }}
+                      />
+                    </Field>
                   </div>
-                )}
+
+                  <Field label={t("settings.decider")} htmlFor="set-decider">
+                    <select
+                      id="set-decider"
+                      className="input select"
+                      value={draft.decider ?? "ai"}
+                      onChange={(e) => patch({ decider: e.target.value })}
+                    >
+                      <option value="ai">{t("settings.deciderAi")}</option>
+                      <option value="off">{t("settings.deciderOff")}</option>
+                      {!offline && (
+                        <option value="openai-decisions">{t("settings.deciderOpenai")}</option>
+                      )}
+                      {!offline && <option value="jev">{t("settings.deciderJev")}</option>}
+                    </select>
+                  </Field>
+
+                  {!offline &&
+                    (draft.decider === "jev" ||
+                      (draft.decider === "openai-decisions" && provider !== "openai")) && (
+                      <Field
+                        label={
+                          <span className="label-row">
+                            {t("settings.deciderKey")}
+                            {config.hasDeciderApiKey ? (
+                              <span className="field-ok">
+                                <Icon name="checkCircle" size={13} />{" "}
+                                {t("settings.deciderKeyStored")}
+                              </span>
+                            ) : (
+                              <span className="field-warn">
+                                <Icon name="alert" size={13} /> {t("settings.deciderKeyMissing")}
+                              </span>
+                            )}
+                          </span>
+                        }
+                        hint={t("settings.deciderKeyHint")}
+                        htmlFor="set-decider-key"
+                      >
+                        <input
+                          id="set-decider-key"
+                          className="input"
+                          type="password"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={deciderKey}
+                          onChange={(e) => setDeciderKey(e.target.value)}
+                          placeholder={t("settings.apiKeyPlaceholder")}
+                          dir="ltr"
+                        />
+                      </Field>
+                    )}
+                </div>
               </section>
 
               <section className="settings-section">
@@ -834,13 +694,19 @@ export function Settings() {
                       <span className="mode-icon">
                         <Icon name="cpu" size={20} />
                       </span>
-                      <div>
+                      <div className="ocr-card-title">
                         <strong>{t("settings.ocrModels")}</strong>
                         <p className="muted small">{ocr?.root ?? "—"}</p>
                       </div>
-                      {ocr && (
-                        <div className="ocr-card-action">
-                          {ocr.packs.every((p) => p.installed) ? (
+                      <div className="ocr-card-action">
+                        {ocrLoading && !ocr ? (
+                          <Spinner size={16} />
+                        ) : ocrError && !ocr ? (
+                          <Button size="sm" variant="secondary" icon="refresh" onClick={loadOcr}>
+                            {t("common.retry")}
+                          </Button>
+                        ) : ocr ? (
+                          ocr.packs.length > 0 && ocr.packs.every((p) => p.installed) ? (
                             <Badge tone="success" icon="checkCircle">
                               {t("settings.ocrInstalled")}
                             </Badge>
@@ -853,6 +719,7 @@ export function Settings() {
                                 icon="upload"
                                 onClick={importOcr}
                                 loading={importing}
+                                disabled={downloading}
                               >
                                 {importing ? t("settings.ocrImporting") : t("settings.ocrImport")}
                               </Button>
@@ -861,7 +728,7 @@ export function Settings() {
                                 icon="download"
                                 onClick={downloadOcr}
                                 loading={downloading}
-                                disabled={config.privacy === "offline"}
+                                disabled={ocrOfflineBlocked || importing}
                               >
                                 {downloading
                                   ? t("settings.ocrDownloading")
@@ -872,12 +739,22 @@ export function Settings() {
                                     })}
                               </Button>
                             </>
-                          )}
-                        </div>
-                      )}
+                          )
+                        ) : null}
+                      </div>
                     </div>
-                    {config.privacy === "offline" &&
+                    {ocrError && (
+                      <div className="callout callout-error ocr-card-note" role="alert">
+                        <Icon name="alertCircle" size={17} />
+                        <div>
+                          <p>{ocrError.message}</p>
+                          {ocrError.hint && <p className="callout-sub">{ocrError.hint}</p>}
+                        </div>
+                      </div>
+                    )}
+                    {ocrOfflineBlocked &&
                       ocr &&
+                      ocr.packs.length > 0 &&
                       !ocr.packs.every((p) => p.installed) && (
                         <p className="muted small ocr-card-note">{t("settings.ocrOfflineHint")}</p>
                       )}
@@ -1155,30 +1032,28 @@ export function Settings() {
         </div>
       </div>
 
-      {tab !== "about" && (
-        <footer className={`save-bar ${dirty ? "is-dirty" : ""}`}>
-          <span className="save-state">
-            {dirty ? (
-              <>
-                <span className="save-dot" /> {t("settings.unsaved")}
-              </>
-            ) : (
-              <>
-                <Icon name="checkCircle" size={15} /> {t("common.saved")}
-              </>
-            )}
-          </span>
-          <Button
-            variant="primary"
-            icon="check"
-            onClick={() => saveDraft(true)}
-            loading={saving}
-            disabled={!dirty || saving}
-          >
-            {saving ? t("common.saving") : t("settings.save")}
-          </Button>
-        </footer>
-      )}
+      <footer className={`save-bar ${dirty ? "is-dirty" : ""}`}>
+        <span className="save-state">
+          {dirty ? (
+            <>
+              <span className="save-dot" /> {t("settings.unsaved")}
+            </>
+          ) : (
+            <>
+              <Icon name="checkCircle" size={15} /> {t("common.saved")}
+            </>
+          )}
+        </span>
+        <Button
+          variant="primary"
+          icon="check"
+          onClick={() => saveDraft(true)}
+          loading={saving}
+          disabled={!dirty || saving}
+        >
+          {saving ? t("common.saving") : t("settings.save")}
+        </Button>
+      </footer>
     </div>
   );
 }

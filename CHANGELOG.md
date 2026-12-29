@@ -20,6 +20,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Expanded in-app Settings with temperature, retries, invoice labels, prompt extension and decider API key support, with validate-before-write persistence.
 - Improved Settings/Onboarding validation feedback, draft diffing and interface/document language independence.
 
+- Added live model discovery for OpenAI, Anthropic, Gemini, xAI and Ollama, with server-side pagination, duplicate removal, capability hints (vision) and actionable error details.
+- Added a shared provider manager used by Settings and Onboarding: draft connection tests and model discovery run before saving credentials, with automatic loading, stale-response protection, offline restrictions and manual model-ID fallback.
+- Made provider metadata (labels, default models, endpoints, key hints) come from one Rust catalog exposed to the UI.
+- Hardened performance and stability: cached pooled HTTP clients with connect timeouts, bounded image rasterization (10k px side / 40 MP), skipped no-op undo journal rewrites, local-date rendering, memoized formatters, and repair of modal focus loss, double-submit, stale progress and navigation-during-operation state bugs.
+- Unified the desktop design system: shared spacing/type/radius/control scales, consistent cards/callouts/inputs/buttons, unified provider manager and tag-input styles, responsive 100dvh layouts and touch-visible actions.
+
 ### Security
 
 - PDFium downloads now verify pinned SHA-256 checksums for every supported platform.

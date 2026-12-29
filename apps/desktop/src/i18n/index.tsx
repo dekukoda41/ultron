@@ -96,36 +96,74 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [lang],
   );
 
+  // Constructing Intl formatters is relatively expensive. Keep one date set
+  // and a small number-format cache per language instead of rebuilding them
+  // on every render in every table row.
+  const dateFormats = useMemo(() => {
+    try {
+      const base = {
+        year: "numeric" as const,
+        month: "short" as const,
+        day: "2-digit" as const,
+      };
+      return {
+        date: new Intl.DateTimeFormat(intlLocale[lang], base),
+        dateTime: new Intl.DateTimeFormat(intlLocale[lang], {
+          ...base,
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+    } catch {
+      return null;
+    }
+  }, [lang]);
+
+  const numberFormatter = useMemo(() => {
+    const cache = new Map<number, Intl.NumberFormat>();
+    return (digits: number): Intl.NumberFormat => {
+      const key = Number.isFinite(digits) ? Math.max(0, Math.trunc(digits)) : 0;
+      let formatter = cache.get(key);
+      if (!formatter) {
+        formatter = new Intl.NumberFormat(intlLocale[lang], {
+          minimumFractionDigits: key,
+          maximumFractionDigits: key,
+        });
+        cache.set(key, formatter);
+      }
+      return formatter;
+    };
+  }, [lang]);
+
   const formatDate = useCallback(
     (value: string | number | Date, withTime = false) => {
-      const date = value instanceof Date ? value : new Date(value);
-      if (Number.isNaN(date.getTime())) return String(value);
-      try {
-        return new Intl.DateTimeFormat(intlLocale[lang], {
-          year: "numeric",
-          month: "short",
-          day: "2-digit",
-          ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
-        }).format(date);
-      } catch {
-        return date.toLocaleString();
+      let date: Date;
+      if (typeof value === "string") {
+        // Date-only values (for example a document date) are calendar days,
+        // not UTC instants; parse them locally so timezones cannot shift them.
+        const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+        date = dateOnly
+          ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+          : new Date(value);
+      } else {
+        date = value instanceof Date ? value : new Date(value);
       }
+      if (Number.isNaN(date.getTime())) return String(value);
+      if (!dateFormats) return date.toLocaleString();
+      return (withTime ? dateFormats.dateTime : dateFormats.date).format(date);
     },
-    [lang],
+    [dateFormats],
   );
 
   const formatNumber = useCallback(
     (value: number, digits = 0) => {
       try {
-        return new Intl.NumberFormat(intlLocale[lang], {
-          minimumFractionDigits: digits,
-          maximumFractionDigits: digits,
-        }).format(value);
+        return numberFormatter(digits).format(value);
       } catch {
         return String(value);
       }
     },
-    [lang],
+    [numberFormatter],
   );
 
   const value = useMemo<I18nContextValue>(

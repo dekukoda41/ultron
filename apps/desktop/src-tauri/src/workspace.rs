@@ -103,7 +103,9 @@ pub async fn apply_plan(
     state.set_cancel(Some(cancel.clone()));
     let handle = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || -> CoreResult<ApplyReport> {
-        let (loc, mut settings, _tree) = load_settings(None)?;
+        // Apply with the same profile the user planned with, even if settings
+        // changed while they were reviewing the proposed names.
+        let (loc, mut settings, _tree) = load_settings(Some(&request.plan.profile))?;
         if request.no_enrich {
             settings.enrich_enabled = false;
         }

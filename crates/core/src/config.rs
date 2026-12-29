@@ -33,28 +33,82 @@ pub const PRIVACY_MODES: [&str; 2] = ["cloud", "offline"];
 pub const DECIMAL_SEPARATORS: [&str; 2] = [".", ","];
 const PLACEHOLDER_API_KEYS: [&str; 2] = ["your-api-key-here", "your-api-key"];
 
+/// Provider metadata exposed to every frontend so labels, defaults and
+/// credential hints never drift between Rust, CLI and the desktop UI.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderDescriptor {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub default_model: &'static str,
+    pub default_base_url: &'static str,
+    pub key_var: Option<&'static str>,
+    pub key_url: Option<&'static str>,
+    pub local: bool,
+}
+
+/// Single source of truth for built-in provider capabilities.
+pub const PROVIDER_CATALOG: [ProviderDescriptor; 5] = [
+    ProviderDescriptor {
+        id: "openai",
+        label: "OpenAI",
+        default_model: "gpt-6-luna",
+        default_base_url: "https://api.openai.com/v1",
+        key_var: Some("OPENAI_API_KEY"),
+        key_url: Some("https://platform.openai.com/api-keys"),
+        local: false,
+    },
+    ProviderDescriptor {
+        id: "anthropic",
+        label: "Anthropic",
+        default_model: "claude-haiku-5-5",
+        default_base_url: "https://api.anthropic.com/v1",
+        key_var: Some("ANTHROPIC_API_KEY"),
+        key_url: Some("https://console.anthropic.com/settings/keys"),
+        local: false,
+    },
+    ProviderDescriptor {
+        id: "gemini",
+        label: "Google Gemini",
+        default_model: "gemini-3.5-flash-lite",
+        default_base_url: "https://generativelanguage.googleapis.com/v1beta",
+        key_var: Some("GEMINI_API_KEY"),
+        key_url: Some("https://aistudio.google.com/apikey"),
+        local: false,
+    },
+    ProviderDescriptor {
+        id: "xai",
+        label: "xAI",
+        default_model: "grok-4.7",
+        default_base_url: "https://api.x.ai/v1",
+        key_var: Some("XAI_API_KEY"),
+        key_url: Some("https://console.x.ai/"),
+        local: false,
+    },
+    ProviderDescriptor {
+        id: "ollama",
+        label: "Ollama (local)",
+        default_model: "gemma4",
+        default_base_url: "http://localhost:11434",
+        key_var: None,
+        key_url: Some("https://ollama.com/download"),
+        local: true,
+    },
+];
+
+pub fn provider_descriptor(id: &str) -> Option<&'static ProviderDescriptor> {
+    PROVIDER_CATALOG.iter().find(|p| p.id == id)
+}
+
 /// Default model per provider. Kept in one table so updates stay consistent.
 pub fn default_model(provider: &str) -> Option<&'static str> {
-    match provider {
-        "openai" => Some("gpt-6-luna"),
-        "anthropic" => Some("claude-haiku-5-5"),
-        "gemini" => Some("gemini-3.5-flash-lite"),
-        "xai" => Some("grok-4.7"),
-        "ollama" => Some("gemma4"),
-        _ => None,
-    }
+    provider_descriptor(provider).map(|p| p.default_model)
 }
 
 /// The standard API-key variable of a provider (`None` for Ollama), used
 /// whenever the provider changes (`setup --provider`, `rename --provider`).
 pub fn default_key_var(provider: &str) -> Option<&'static str> {
-    match provider {
-        "openai" => Some("OPENAI_API_KEY"),
-        "anthropic" => Some("ANTHROPIC_API_KEY"),
-        "gemini" => Some("GEMINI_API_KEY"),
-        "xai" => Some("XAI_API_KEY"),
-        _ => None,
-    }
+    provider_descriptor(provider).and_then(|p| p.key_var)
 }
 
 /// `ai.api_key` for a newly chosen provider: `${VAR}` of its

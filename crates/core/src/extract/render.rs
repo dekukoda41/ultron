@@ -6,12 +6,27 @@ use pdfium_render::prelude::*;
 /// render at 2.0 serves both stages and keeps small glyphs legible.
 pub const RENDER_SCALE: f32 = 2.0;
 
-/// Target pixel size for a page: `ceil(points · scale)` per axis.
+/// Hard caps for rasterization so a malformed or huge MediaBox cannot
+/// allocate hundreds of megabytes per page.
+const MAX_RENDER_SIDE: f32 = 10_000.0;
+const MAX_RENDER_PIXELS: f32 = 40_000_000.0;
+
+/// Target pixel size for a page: `ceil(points · scale)` per axis, scaled
+/// down proportionally only when it would exceed the safety caps.
 pub fn target_size(width_pt: f32, height_pt: f32, scale: f32) -> (u32, u32) {
-    (
-        (width_pt * scale).ceil() as u32,
-        (height_pt * scale).ceil() as u32,
-    )
+    let mut w = (width_pt * scale).max(1.0);
+    let mut h = (height_pt * scale).max(1.0);
+    if !w.is_finite() || !h.is_finite() {
+        return (1, 1);
+    }
+    let side = (MAX_RENDER_SIDE / w).min(MAX_RENDER_SIDE / h).min(1.0);
+    let area = (MAX_RENDER_PIXELS / (w * h)).sqrt().min(1.0);
+    let factor = side.min(area);
+    if factor < 1.0 {
+        w = (w * factor).floor().max(1.0);
+        h = (h * factor).floor().max(1.0);
+    }
+    (w.ceil() as u32, h.ceil() as u32)
 }
 
 /// Render to RGB8 on white with annotations and form fields drawn.

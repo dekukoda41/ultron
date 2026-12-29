@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AppContext,
   type AppContextValue,
@@ -13,7 +13,8 @@ import { Modal, Spinner, type ToastItem, Toasts } from "./components/ui";
 import { useI18n } from "./i18n";
 import { api } from "./lib/api";
 import { errorText } from "./lib/errors";
-import type { AppInfo, ConfigView } from "./types";
+import { FALLBACK_PROVIDERS } from "./lib/providers";
+import type { AppInfo, ConfigView, ProviderInfo } from "./types";
 import { Companies } from "./views/Companies";
 import { History } from "./views/History";
 import { Settings } from "./views/Settings";
@@ -35,6 +36,8 @@ export default function App() {
   const { t } = useI18n();
   const [config, setConfigState] = useState<ConfigView | null>(null);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  const [providers, setProviders] = useState<ProviderInfo[]>(FALLBACK_PROVIDERS);
+  const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View>("workspace");
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -46,6 +49,9 @@ export default function App() {
   const [bootError, setBootError] = useState<string | null>(null);
   const toastId = useRef(0);
   const autoOpened = useRef(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const busyRef = useRef(false);
+  busyRef.current = busy;
 
   const setConfig = useCallback((next: ConfigView) => {
     setConfigState(next);
@@ -77,10 +83,15 @@ export default function App() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: boot runs once; the error is translated in the boot language.
   useEffect(() => {
     let alive = true;
-    Promise.all([api.appInfo(), api.getConfig()])
-      .then(([info, cfg]) => {
+    Promise.all([
+      api.appInfo(),
+      api.getConfig(),
+      api.providerCatalog().catch(() => FALLBACK_PROVIDERS),
+    ])
+      .then(([info, cfg, catalog]) => {
         if (!alive) return;
         setAppInfo(info);
+        if (catalog.length > 0) setProviders(catalog);
         setConfigState(cfg);
         setBooted(true);
         if (!cfg.ready && !autoOpened.current) {
@@ -98,8 +109,8 @@ export default function App() {
     };
   }, []);
 
-  // Theme application.
-  useEffect(() => {
+  // Theme application (layout effect avoids a flash of the previous theme).
+  useLayoutEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
       const resolved = theme === "system" ? (media.matches ? "dark" : "light") : theme;
@@ -118,14 +129,19 @@ export default function App() {
     }
   }, [theme]);
 
-  // Global shortcut: ? opens the shortcut guide.
+  // Global shortcut: ? opens the shortcut guide unless the user is typing or
+  // another dialog already owns the keyboard.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const typing =
         target &&
-        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable);
-      if (e.key === "?" && !typing) {
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          target.isContentEditable ||
+          Boolean(target.closest("[contenteditable='true']")));
+      const modalOpen = Boolean(document.querySelector('[aria-modal="true"]'));
+      if (!typing && !modalOpen) {
         e.preventDefault();
         setShortcutsOpen(true);
       }
@@ -134,20 +150,62 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Close the mobile drawer when navigating or returning to desktop width.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the active view triggers the scroll reset.
+  useEffect(() => {
+    setMobileOpen(false);
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [view]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 981px)");
+    const onChange = () => {
+      if (media.matches) setMobileOpen(false);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  // Navigation is paused while a planning/applying operation owns the active
+  // Workspace view, so progress and results are never silently discarded.
+  const navigate = useCallback((next: View) => {
+    if (busyRef.current) return;
+    setView(next);
+  }, []);
+  const openOnboarding = useCallback(() => {
+    if (busyRef.current) return;
+    setOnboardingOpen(true);
+  }, []);
+
   const contextValue = useMemo<AppContextValue>(
     () => ({
       view,
       config,
       appInfo,
+      providers,
+      busy,
+      setBusy,
       setConfig,
       refreshConfig,
       toast,
-      openOnboarding: () => setOnboardingOpen(true),
-      navigate: (next: View) => setView(next),
+      openOnboarding,
+      navigate,
       theme,
       setTheme: (next: Theme) => setThemeState(next),
     }),
-    [view, config, appInfo, setConfig, refreshConfig, toast, theme],
+    [
+      view,
+      config,
+      appInfo,
+      providers,
+      busy,
+      setConfig,
+      refreshConfig,
+      toast,
+      openOnboarding,
+      navigate,
+      theme,
+    ],
   );
 
   const closeOnboarding = useCallback(() => {
@@ -172,7 +230,7 @@ export default function App() {
             onOpenMobileNav={() => setMobileOpen(true)}
             onShowShortcuts={() => setShortcutsOpen(true)}
           />
-          <main className="app-content" id="main-content" tabIndex={-1}>
+          <main ref={mainRef} className="app-content" id="main-content" tabIndex={-1}>
             {!booted ? (
               <div className="boot-screen">
                 <Spinner size={24} />

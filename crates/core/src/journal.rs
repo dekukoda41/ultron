@@ -225,6 +225,11 @@ fn write_locked(path: &Path, journal: &mut Journal, now: DateTime<Utc>) -> Resul
 /// Persist the batches `journal` changed (see module docs) into the current
 /// on-disk journal under the lock; `journal` becomes the merged result.
 pub fn write_journal(path: &Path, journal: &mut Journal, now: DateTime<Utc>) -> Result<()> {
+    // Nothing changed for this batch (unchanged/failed/disabled item): skip
+    // the lock, full-journal read, serialization and fsync entirely.
+    if journal.dirty.is_empty() {
+        return Ok(());
+    }
     let _lock = lock(path)?;
     let mut disk = read_journal(path)?;
     for id in &journal.dirty {

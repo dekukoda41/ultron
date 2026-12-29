@@ -1,17 +1,20 @@
 // biome-ignore-all lint/a11y/useSemanticElements: custom styled radio/button groups use ARIA roles.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useApp } from "../app-context";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
 import { errorDetail, errorText } from "../lib/errors";
-import { DEFAULT_OLLAMA_URL, PROVIDERS, providerMeta } from "../lib/providers";
-import type { ConfigUpdate, TestResult } from "../types";
+import { providerMeta } from "../lib/providers";
+import type { ConfigUpdate } from "../types";
 import { BrandMark, Icon } from "./Icons";
-import { Button, Field, Spinner } from "./ui";
+import { ProviderManager } from "./ProviderManager";
+import { Button, Spinner, useDialogLifecycle } from "./ui";
 
 export function Onboarding({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
-  const { config, setConfig, toast } = useApp();
+  const { config, providers, setConfig, toast } = useApp();
+  const shellRef = useRef<HTMLDivElement>(null);
+  useDialogLifecycle(true, onClose, shellRef);
   const cloudProvider = config && config.provider !== "ollama" ? config.provider : "openai";
 
   const [step, setStep] = useState(0);
@@ -27,10 +30,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   );
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState(config?.baseUrl ?? "");
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorHint, setErrorHint] = useState<string | null>(null);
 
@@ -38,35 +38,40 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   const [companyDraft, setCompanyDraft] = useState("");
   const [profile, setProfile] = useState(config?.profile ?? "business");
 
-  const meta = providerMeta(provider);
   const hasSavedKey = Boolean(config?.hasApiKey) && config?.provider === provider;
   const isOffline = mode === "offline";
 
+  function resetFeedback() {
+    setError(null);
+    setErrorHint(null);
+  }
+
   function chooseMode(next: "cloud" | "offline") {
     setMode(next);
-    setError(null);
-    setTestResult(null);
+    resetFeedback();
     if (next === "offline") {
       setProvider("ollama");
-      setModel("gemma4");
+      setModel(providerMeta("ollama", providers).defaultModel);
+      setBaseUrl("");
     } else {
       const p = provider === "ollama" ? cloudProvider : provider;
       setProvider(p);
-      setModel(providerMeta(p).defaultModel);
+      setModel(providerMeta(p, providers).defaultModel);
+      setBaseUrl("");
     }
   }
 
-  function chooseProvider(next: string) {
-    setProvider(next);
-    setModel(providerMeta(next).defaultModel);
-    setError(null);
-    setTestResult(null);
+  function patchProvider(partial: Partial<ConfigUpdate>) {
+    resetFeedback();
+    if (partial.provider !== undefined) setProvider(partial.provider);
+    if (partial.model !== undefined) setModel(partial.model);
+    if (partial.baseUrl !== undefined) setBaseUrl(partial.baseUrl);
   }
 
   function providerUpdate(): ConfigUpdate {
     const update: ConfigUpdate = {
       provider,
-      model: model.trim() || providerMeta(provider).defaultModel,
+      model: model.trim() || providerMeta(provider, providers).defaultModel,
       baseUrl: baseUrl.trim(),
       privacy: isOffline ? "offline" : "cloud",
     };
@@ -75,7 +80,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   }
 
   async function saveProvider(): Promise<boolean> {
-    if (!isOffline && !hasSavedKey && !apiKey.trim()) {
+    if (!isOffline && provider !== "ollama" && !hasSavedKey && !apiKey.trim()) {
       setError(t("onboarding.keyRequired"));
       setErrorHint(null);
       return false;
@@ -103,26 +108,13 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
     }
   }
 
-  async function handleTest() {
-    setTestResult(null);
-    setTesting(true);
-    try {
-      const saved = await saveProvider();
-      if (!saved) return;
-      const result = await api.testConnection();
-      setTestResult(result);
-      toast(t("onboarding.testOk", { model: result.model, ms: result.latencyMs }), "success");
-    } catch (e) {
-      setError(errorText(t, e));
-      setErrorHint(errorDetail(e));
-    } finally {
-      setTesting(false);
-    }
-  }
-
   async function handleProviderNext() {
+    if (saving) return;
     const saved = await saveProvider();
-    if (saved) setStep(2);
+    if (saved) {
+      resetFeedback();
+      setStep(2);
+    }
   }
 
   function addCompany(raw?: string) {
@@ -135,11 +127,16 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   }
 
   async function handleFinish() {
+    if (saving) return;
     setSaving(true);
     setError(null);
     setErrorHint(null);
     try {
-      const pending = companyDraft.trim() ? [...companies, companyDraft.trim()] : companies;
+      const pending = [...companies];
+      const typed = companyDraft.trim();
+      if (typed && !pending.some((name) => name.toLowerCase() === typed.toLowerCase())) {
+        pending.push(typed);
+      }
       const update: ConfigUpdate = {
         ...providerUpdate(),
         profile,
@@ -172,10 +169,12 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   return (
     <div className="onboarding-backdrop">
       <div
+        ref={shellRef}
         className="onboarding-shell"
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
+        tabIndex={-1}
       >
         <aside className="onboarding-aside">
           <div className="onboarding-brand">
@@ -261,161 +260,28 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             {step === 1 && (
               <div className="onboarding-step">
                 <h2>{t("onboarding.stepProvider")}</h2>
-                {isOffline ? (
-                  <>
-                    <div className="callout callout-info">
-                      <Icon name="cpu" size={18} />
-                      <p>
-                        {t("onboarding.ollamaHint", {
-                          url: baseUrl.trim() || DEFAULT_OLLAMA_URL,
-                          model: model.trim() || "gemma4",
-                        })}
-                      </p>
-                    </div>
-                    <div className="form-grid">
-                      <Field
-                        label={t("onboarding.model")}
-                        hint={t("onboarding.modelHint")}
-                        htmlFor="ob-model"
-                      >
-                        <input
-                          id="ob-model"
-                          className="input"
-                          value={model}
-                          onChange={(e) => setModel(e.target.value)}
-                          placeholder="gemma4"
-                        />
-                      </Field>
-                      <Field
-                        label={t("onboarding.baseUrl")}
-                        hint={t("onboarding.baseUrlHint")}
-                        htmlFor="ob-url"
-                      >
-                        <input
-                          id="ob-url"
-                          className="input"
-                          value={baseUrl}
-                          onChange={(e) => setBaseUrl(e.target.value)}
-                          placeholder={DEFAULT_OLLAMA_URL}
-                          dir="ltr"
-                        />
-                      </Field>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <Field label={t("onboarding.provider")}>
-                      <div
-                        className="provider-grid"
-                        role="radiogroup"
-                        aria-label={t("onboarding.provider")}
-                      >
-                        {PROVIDERS.filter((p) => p.id !== "ollama").map((p) => (
-                          <button
-                            key={p.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={provider === p.id}
-                            className={`provider-chip ${provider === p.id ? "is-selected" : ""}`}
-                            onClick={() => chooseProvider(p.id)}
-                          >
-                            <span className="provider-dot" data-provider={p.id} />
-                            {p.label}
-                          </button>
-                        ))}
-                      </div>
-                    </Field>
-                    <div className="form-grid">
-                      <Field
-                        label={t("onboarding.model")}
-                        hint={t("onboarding.modelHint")}
-                        htmlFor="ob-model"
-                      >
-                        <input
-                          id="ob-model"
-                          className="input"
-                          value={model}
-                          onChange={(e) => setModel(e.target.value)}
-                          placeholder={meta.defaultModel}
-                          dir="ltr"
-                        />
-                      </Field>
-                      <Field
-                        label={
-                          <span className="label-row">
-                            {t("onboarding.apiKey")}
-                            {hasSavedKey && (
-                              <span className="field-ok">
-                                <Icon name="checkCircle" size={13} /> {t("onboarding.apiKeyStored")}
-                              </span>
-                            )}
-                            {meta.keyUrl && (
-                              <a
-                                className="field-link"
-                                href={meta.keyUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                {t("onboarding.getKey")} <Icon name="external" size={12} />
-                              </a>
-                            )}
-                          </span>
-                        }
-                        hint={t("onboarding.apiKeyHint")}
-                        htmlFor="ob-key"
-                      >
-                        <input
-                          id="ob-key"
-                          className="input"
-                          type="password"
-                          autoComplete="off"
-                          spellCheck={false}
-                          value={apiKey}
-                          onChange={(e) => setApiKey(e.target.value)}
-                          placeholder={
-                            hasSavedKey ? "••••••••••••••••" : t("onboarding.apiKeyPlaceholder")
-                          }
-                          dir="ltr"
-                        />
-                      </Field>
-                    </div>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => setShowAdvanced((v) => !v)}
-                    >
-                      <Icon name={showAdvanced ? "chevronDown" : "chevronRight"} size={14} />
-                      {t("onboarding.baseUrl")}
-                    </button>
-                    {showAdvanced && (
-                      <Field
-                        label={t("onboarding.baseUrl")}
-                        hint={t("onboarding.baseUrlHint")}
-                        htmlFor="ob-url"
-                      >
-                        <input
-                          id="ob-url"
-                          className="input"
-                          value={baseUrl}
-                          onChange={(e) => setBaseUrl(e.target.value)}
-                          placeholder="https://api.example.com/v1"
-                          dir="ltr"
-                        />
-                      </Field>
-                    )}
-                  </>
-                )}
-
-                {testResult && (
-                  <div className="callout callout-success">
-                    <Icon name="checkCircle" size={18} />
-                    <p>
-                      {t("onboarding.testOk", {
-                        model: testResult.model,
-                        ms: testResult.latencyMs,
-                      })}
-                    </p>
-                  </div>
+                {config && (
+                  <ProviderManager
+                    config={config}
+                    draft={{
+                      provider,
+                      model,
+                      baseUrl,
+                      privacy: isOffline ? "offline" : "cloud",
+                      temperature: config.temperature,
+                      maxRetries: config.maxRetries,
+                    }}
+                    apiKey={apiKey}
+                    onApiKeyChange={(value) => {
+                      setApiKey(value);
+                      resetFeedback();
+                    }}
+                    catalog={providers}
+                    patch={patchProvider}
+                    showPrivacy={false}
+                    disabled={saving}
+                    idPrefix="ob"
+                  />
                 )}
                 {error && (
                   <div className="callout callout-error" role="alert">
@@ -519,7 +385,13 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             <span className="onboarding-foot-hint">{t("onboarding.skipHint")}</span>
             <div className="onboarding-actions">
               {step > 0 && (
-                <Button onClick={() => setStep((s) => s - 1)} disabled={saving || testing}>
+                <Button
+                  onClick={() => {
+                    resetFeedback();
+                    setStep((s) => s - 1);
+                  }}
+                  disabled={saving}
+                >
                   {t("common.back")}
                 </Button>
               )}
@@ -529,19 +401,15 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                 </Button>
               )}
               {step === 1 && (
-                <>
-                  <Button variant="ghost" onClick={handleTest} loading={testing} disabled={saving}>
-                    {testing ? t("onboarding.testing") : t("onboarding.testConnection")}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    iconAfter="arrowRight"
-                    onClick={handleProviderNext}
-                    loading={saving && !testing}
-                  >
-                    {t("onboarding.saveAndContinue")}
-                  </Button>
-                </>
+                <Button
+                  variant="primary"
+                  iconAfter="arrowRight"
+                  onClick={handleProviderNext}
+                  loading={saving}
+                  disabled={saving}
+                >
+                  {t("onboarding.saveAndContinue")}
+                </Button>
               )}
               {step === 2 && (
                 <Button variant="primary" icon="sparkles" onClick={handleFinish} loading={saving}>

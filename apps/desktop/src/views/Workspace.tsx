@@ -73,7 +73,7 @@ function statusTone(status: PlanStatus): "success" | "warning" | "danger" | "neu
 export function Workspace() {
   const { t, formatDate } = useI18n();
   const app = useApp();
-  const { config, toast, refreshConfig } = app;
+  const { config, toast, refreshConfig, setBusy } = app;
 
   const [phase, setPhase] = useState<Phase>("select");
   const [paths, setPaths] = useState<string[]>([]);
@@ -95,8 +95,19 @@ export function Workspace() {
   const [undoing, setUndoing] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
   const pathsRef = useRef(paths);
   pathsRef.current = paths;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+
+  // Tell the shell that an operation is running so navigation cannot unmount
+  // this view and lose its progress while the backend is still working.
+  const operationActive = phase === "planning" || phase === "applying";
+  useEffect(() => {
+    setBusy(operationActive);
+    return () => setBusy(false);
+  }, [operationActive, setBusy]);
 
   useEffect(() => {
     if (editingSource) editInputRef.current?.focus();
@@ -116,7 +127,9 @@ export function Workspace() {
           setProgress((p) => ({ ...p, current: basename(event.source) }));
           break;
         case "file_analyzed":
-          setProgress((p) => ({ ...p, done: Math.max(p.done, event.index) }));
+          // Workers finish out of order, so count completed files instead of
+          // trusting the event index (which would stall progress).
+          setProgress((p) => ({ ...p, done: Math.min(p.total, p.done + 1) }));
           break;
         case "apply_started":
           setProgress({ total: event.total, done: 0, current: "" });
@@ -124,15 +137,17 @@ export function Workspace() {
         case "file_applied":
           setProgress((p) => ({
             ...p,
-            done: Math.max(p.done, event.index),
+            done: Math.min(p.total, p.done + 1),
             current: basename(event.source),
           }));
           break;
       }
-    }).then((fn) => {
-      if (disposed) fn();
-      else unlisten = fn;
-    });
+    })
+      .then((fn) => {
+        if (disposed) fn();
+        else unlisten = fn;
+      })
+      .catch(() => {});
     return () => {
       disposed = true;
       unlisten?.();
@@ -157,11 +172,14 @@ export function Workspace() {
       .then(({ getCurrentWebview }) =>
         getCurrentWebview().onDragDropEvent((event) => {
           const payload = event.payload as { type: string; paths?: string[] };
-          if (payload.type === "enter" || payload.type === "over") setDragOver(true);
+          const selecting = phaseRef.current === "select";
+          if (payload.type === "enter" || payload.type === "over") {
+            if (selecting) setDragOver(true);
+          }
           if (payload.type === "leave") setDragOver(false);
           if (payload.type === "drop") {
             setDragOver(false);
-            if (payload.paths?.length) addPaths(payload.paths);
+            if (selecting && payload.paths?.length) addPaths(payload.paths);
           }
         }),
       )
@@ -235,6 +253,7 @@ export function Workspace() {
       app.openOnboarding();
       return;
     }
+    const hadPlan = plan !== null;
     setPhase("planning");
     setCancelling(false);
     setProgress({ total: list.length, done: 0, current: "" });
@@ -263,7 +282,8 @@ export function Workspace() {
       }
     } catch (e) {
       toast(errorText(t, e), "error");
-      setPhase("select");
+      // Keep the previous review available if re-analysis fails.
+      setPhase(hadPlan ? "review" : "select");
     }
   }
 
@@ -290,7 +310,10 @@ export function Workspace() {
 
   function cancelCurrent() {
     setCancelling(true);
-    api.cancelOperation().catch(() => {});
+    api.cancelOperation().catch((e) => {
+      setCancelling(false);
+      toast(errorText(t, e), "error");
+    });
   }
 
   function startOver() {
@@ -442,28 +465,30 @@ export function Workspace() {
   const applySelectedRef = useRef(applySelected);
   applySelectedRef.current = applySelected;
 
-  // Keyboard shortcuts in review mode.
+  // Keyboard shortcuts in review mode. Only Ctrl/Cmd+Enter applies; plain
+  // Enter stays with whatever control is focused, and shortcuts never fire
+  // while a dialog/drawer or inline editor is open.
   useEffect(() => {
     if (phase !== "review") return;
     const onKey = (e: KeyboardEvent) => {
+      if (detailsSource || previewPath || editingSource) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
       const target = e.target as HTMLElement | null;
-      const typing = target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
-      if (e.key === "/" && !typing) {
+      const interactive = target?.closest(
+        "input, textarea, select, button, a, [contenteditable='true'], [role='button'], [role='radio'], [role='switch'], [role='textbox'], [role='option']",
+      );
+      if (interactive) return;
+      if (e.key === "/") {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (
-        (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ||
-        (e.key === "Enter" && !typing)
-      ) {
-        if (!typing) {
-          e.preventDefault();
-          applySelectedRef.current();
-        }
+      } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        applySelectedRef.current();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase]);
+  }, [phase, detailsSource, previewPath, editingSource]);
 
   // -------------------------------------------------------------------------
   // Render: selecting files
@@ -491,13 +516,19 @@ export function Workspace() {
         {/* biome-ignore lint/a11y/noStaticElementInteractions: drag-and-drop target for files. */}
         <section
           className={`dropzone ${dragOver ? "is-dragover" : ""}`}
-          onDragOver={(e) => {
+          onDragEnter={(e) => {
             e.preventDefault();
+            dragDepth.current += 1;
             setDragOver(true);
           }}
-          onDragLeave={() => setDragOver(false)}
+          onDragOver={(e) => e.preventDefault()}
+          onDragLeave={() => {
+            dragDepth.current = Math.max(0, dragDepth.current - 1);
+            if (dragDepth.current === 0) setDragOver(false);
+          }}
           onDrop={(e) => {
             e.preventDefault();
+            dragDepth.current = 0;
             setDragOver(false);
             if (!isTauri()) {
               addPaths(["/home/demo/Scans"]);
@@ -648,17 +679,19 @@ export function Workspace() {
   // -------------------------------------------------------------------------
   if (phase === "result" && report) {
     const s = report.summary;
-    const failedFiles = report.files.filter((f) => f.error);
+    const incomplete = s.failed > 0 || s.cancelled > 0;
+    const failedFiles = report.files.filter((f) => f.error && f.rename_status !== "cancelled");
+    const cancelledFiles = report.files.filter((f) => f.rename_status === "cancelled");
     const changedFiles = report.files.filter((f) => f.rename_status === "renamed");
     return (
       <div className="view view-result">
         <header className="result-hero">
-          <div className={`result-mark ${s.failed > 0 ? "has-warnings" : ""}`}>
-            <Icon name={s.failed > 0 ? "check" : "checkCircle"} size={34} />
+          <div className={`result-mark ${incomplete ? "has-warnings" : ""}`}>
+            <Icon name={incomplete ? "check" : "checkCircle"} size={34} />
           </div>
           <div className="result-heading">
             <p className="eyebrow">{t("workspace.title")}</p>
-            <h1>{s.failed > 0 ? t("result.titlePartial") : t("result.title")}</h1>
+            <h1>{incomplete ? t("result.titlePartial") : t("result.title")}</h1>
             <p className="view-subtitle">{t("result.subtitle")}</p>
           </div>
           <div className="result-actions">
@@ -690,6 +723,12 @@ export function Workspace() {
             <span className="stat-label">{t("result.failed")}</span>
             <span className="stat-value">{s.failed}</span>
           </div>
+          {s.cancelled > 0 && (
+            <div className="stat-card">
+              <span className="stat-label">{t("result.cancelled")}</span>
+              <span className="stat-value">{s.cancelled}</span>
+            </div>
+          )}
           <div className="stat-card">
             <span className="stat-label">{t("result.enriched")}</span>
             <span className="stat-value">{s.enriched}</span>
@@ -724,6 +763,17 @@ export function Workspace() {
             <ul className="result-files">
               {changedFiles.map((file) => (
                 <ResultFile key={file.source} file={file} showReveal />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {cancelledFiles.length > 0 && (
+          <section className="result-section">
+            <h2>{t("result.cancelled")}</h2>
+            <ul className="result-files">
+              {cancelledFiles.map((file) => (
+                <ResultFile key={file.source} file={file} />
               ))}
             </ul>
           </section>
@@ -788,9 +838,9 @@ export function Workspace() {
             variant="primary"
             icon="check"
             onClick={applySelected}
-            disabled={selectedItems.length === 0}
+            disabled={selectedRenameCount === 0}
           >
-            {selectedRenameCount > 0
+            {selectedItems.length > 0
               ? t("workspace.renameSelected", { count: selectedItems.length })
               : t("workspace.renameAll")}
           </Button>
@@ -935,7 +985,6 @@ export function Workspace() {
                         dir="auto"
                         title={item.proposed_name}
                         onDoubleClick={() => beginEdit(item)}
-                        onClick={() => setDetailsSource(item.source)}
                       >
                         {item.proposed_name}
                       </button>
@@ -1051,6 +1100,9 @@ function ResultFile({ file, showReveal }: { file: FileReport; showReveal?: boole
             <Badge tone="success">{t("result.enriched")}</Badge>
           )}
           {file.learn_status === "entry_added" && <Badge tone="info">{t("result.learned")}</Badge>}
+          {file.rename_status === "cancelled" && (
+            <Badge tone="neutral">{t("workspace.statusCancelled")}</Badge>
+          )}
           {file.error && <span className="row-error">{file.error.message}</span>}
         </div>
       </div>

@@ -1,8 +1,9 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: warnings and page texts are static ordered lists.
+import { useRef } from "react";
 import { type Translate, type TranslationKey, useI18n } from "../i18n";
 import type { PlanItem } from "../types";
 import { formatIcon, Icon } from "./Icons";
-import { Badge, Button, IconButton } from "./ui";
+import { Badge, Button, IconButton, useDialogLifecycle } from "./ui";
 
 function skipReason(t: Translate, reason: string): string {
   const key = `details.skip.${reason}` as TranslationKey;
@@ -47,6 +48,8 @@ export function DetailsDrawer({
   onPreview: (item: PlanItem) => void;
 }) {
   const { t } = useI18n();
+  const drawerRef = useRef<HTMLElement>(null);
+  useDialogLifecycle(Boolean(item), onClose, drawerRef);
   if (!item) return null;
   const fields = item.fields ?? {};
   const keys = [
@@ -59,7 +62,14 @@ export function DetailsDrawer({
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the scrim closes the drawer. */}
       <div className="drawer-scrim" onClick={onClose} role="presentation" />
-      <aside className="drawer" role="dialog" aria-modal="false" aria-label={t("details.title")}>
+      <aside
+        ref={drawerRef}
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("details.title")}
+        tabIndex={-1}
+      >
         <header className="drawer-head">
           <div className="drawer-title-wrap">
             <span className={`file-badge file-badge-${item.format ?? "file"}`}>

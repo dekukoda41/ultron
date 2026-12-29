@@ -21,7 +21,7 @@
 - **Four document families**: PDF, raster images (PNG, JPG, WebP, TIFF, BMP, GIF), Word documents (`.docx`) and Excel workbooks (`.xlsx`).
 - **Native desktop app** built with Rust, Tauri v2 and React: drag and drop, side-by-side preview, editable proposed names, a "why this name" panel, history, company name management and a first-run setup wizard.
 - **Complete localization**: English, French and Arabic (with full right-to-left layout), switchable at any time from the header or Settings. Light and dark themes follow the system by default.
-- **AI providers**: OpenAI, Anthropic, Google Gemini, xAI or a local Ollama model. Offline mode restricts every request to local or LAN Ollama.
+- **AI providers**: OpenAI, Anthropic, Google Gemini, xAI or a local Ollama model. The Settings and Onboarding provider manager tests unsaved connections and discovers available models live; offline mode restricts every request to local or LAN Ollama.
 - **Local-first reading**: PDF text layers, DOCX/XLSX content and local OCR run on your computer. Vision models are only used for pages that remain unreadable.
 - **Safe by design**: existing files are never overwritten, source files are hash-checked before renaming, and all changes (renames, PDF metadata, learned company names) are reversible from the History screen or `ultron undo`.
 - **Powerful CLI**: the same engine is available as `ultron` for scripts and agents, with JSON/NDJSON output, plans, and JSON Schemas.

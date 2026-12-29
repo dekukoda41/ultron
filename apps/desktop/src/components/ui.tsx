@@ -1,5 +1,12 @@
 // biome-ignore-all lint/a11y/useSemanticElements: custom styled radio/button groups use ARIA roles.
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef } from "react";
+import {
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import type { ToastTone } from "../app-context";
 import { useI18n } from "../i18n";
 import { Icon, type IconName } from "./Icons";
@@ -190,6 +197,67 @@ export function Switch({
 // Modal / dialog
 // ---------------------------------------------------------------------------
 
+/**
+ * Shared dialog lifecycle: traps focus, closes on Escape, locks background
+ * scroll and restores focus on close. Callbacks live in a ref so re-renders
+ * (for example typing in a field) never restart the lifecycle or steal focus.
+ */
+export function useDialogLifecycle(
+  open: boolean,
+  onClose: () => void,
+  dialogRef: RefObject<HTMLElement | null>,
+) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onCloseRef.current();
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const nodes = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (nodes.length === 0) {
+          e.preventDefault();
+          dialogRef.current.focus();
+          return;
+        }
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (
+          e.shiftKey &&
+          (document.activeElement === first || document.activeElement === dialogRef.current)
+        ) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const timer = window.setTimeout(() => {
+      const target =
+        dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? dialogRef.current;
+      target?.focus();
+    }, 30);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.clearTimeout(timer);
+      document.body.style.overflow = previousOverflow;
+      previous?.focus?.();
+    };
+  }, [open, dialogRef]);
+}
+
 export function Modal({
   open,
   onClose,
@@ -211,43 +279,7 @@ export function Modal({
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-      if (e.key === "Tab" && dialogRef.current) {
-        const nodes = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        );
-        if (nodes.length === 0) return;
-        const first = nodes[0];
-        const last = nodes[nodes.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    const timer = window.setTimeout(() => {
-      const target =
-        dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? dialogRef.current;
-      target?.focus();
-    }, 30);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      window.clearTimeout(timer);
-      previous?.focus?.();
-    };
-  }, [open, onClose]);
+  useDialogLifecycle(open, onClose, dialogRef);
 
   if (!open) return null;
   return (
@@ -307,7 +339,9 @@ export function ConfirmDialog({
   return (
     <Modal
       open={open}
-      onClose={onCancel}
+      onClose={() => {
+        if (!busy) onCancel();
+      }}
       title={title}
       size="sm"
       icon={icon}

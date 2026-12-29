@@ -6,7 +6,7 @@ use ultron_core::harmonize::{self, Entry, NameDb};
 use ultron_core::{Error, Result as CoreResult};
 
 use crate::error::ApiError;
-use crate::settings::{config_location, load_config_view};
+use crate::settings::config_location;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,14 +18,11 @@ pub struct NamesView {
 }
 
 fn default_field() -> String {
-    load_config_view()
+    let loc = config_location();
+    config::load(&loc.path)
         .ok()
-        .and_then(|_| {
-            let loc = config_location();
-            let loaded = config::load(&loc.path).ok()?;
-            let settings = config::settings(&loaded.tree, None).ok()?;
-            settings.profile.harmonize_field
-        })
+        .and_then(|loaded| config::settings(&loaded.tree, None).ok())
+        .and_then(|settings| settings.profile.harmonize_field)
         .unwrap_or_else(|| "company_name".to_string())
 }
 

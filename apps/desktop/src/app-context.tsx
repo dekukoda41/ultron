@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { AppInfo, ConfigView } from "./types";
+import type { AppInfo, ConfigView, ProviderInfo } from "./types";
 
 export type View = "workspace" | "history" | "companies" | "settings";
 export type ToastTone = "success" | "error" | "info";
@@ -9,6 +9,9 @@ export interface AppContextValue {
   view: View;
   config: ConfigView | null;
   appInfo: AppInfo | null;
+  providers: ProviderInfo[];
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
   setConfig: (config: ConfigView) => void;
   refreshConfig: () => Promise<ConfigView | null>;
   toast: (message: string, tone?: ToastTone) => void;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../app-context";
 import { Icon } from "../components/Icons";
 import { Badge, Button, EmptyState, Field, Modal, Spinner } from "../components/ui";
@@ -9,7 +9,8 @@ import type { NameEntry, NamesView } from "../types";
 
 export function Companies() {
   const { t, formatDate } = useI18n();
-  const { toast } = useApp();
+  const { toast, refreshConfig } = useApp();
+  const request = useRef(0);
   const [view, setView] = useState<NamesView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,14 +26,16 @@ export function Companies() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    const id = ++request.current;
     setLoading(true);
     setError(null);
     try {
-      setView(await api.listNames(null));
+      const next = await api.listNames(null);
+      if (id === request.current) setView(next);
     } catch (e) {
-      setError(errorText(t, e));
+      if (id === request.current) setError(errorText(t, e));
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   }, [t]);
 
@@ -45,11 +48,14 @@ export function Companies() {
   const confirmed = useMemo(() => entries.filter((e) => !e.review), [entries]);
 
   async function run(action: () => Promise<NamesView>, successMessage: string) {
+    if (busy) return;
     setBusy(true);
+    setFormError(null);
     try {
       const next = await action();
       setView(next);
       toast(successMessage, "success");
+      void refreshConfig();
       setAddOpen(false);
       setRenameEntry(null);
       setMergeEntry(null);
@@ -65,6 +71,7 @@ export function Companies() {
   }
 
   function submitAdd() {
+    if (busy) return;
     const name = newName.trim();
     if (!name) return;
     const aliases = newAliases
@@ -75,18 +82,20 @@ export function Companies() {
   }
 
   function submitRename() {
-    if (!renameEntry) return;
+    if (busy || !renameEntry) return;
     const next = renameValue.trim();
     if (!next) return;
     run(() => api.renameName(renameEntry.canonical, next, view?.field), t("companies.renamed"));
   }
 
   function submitMerge() {
-    if (!mergeEntry || !mergeTarget) return;
-    run(() => api.mergeName(mergeEntry.canonical, mergeTarget, view?.field), t("companies.merged"));
+    const target = mergeTarget.trim();
+    if (busy || !mergeEntry || !target) return;
+    run(() => api.mergeName(mergeEntry.canonical, target, view?.field), t("companies.merged"));
   }
 
   function accept(entry: NameEntry) {
+    if (busy) return;
     run(
       () => api.acceptReview([entry.canonical], false, view?.field),
       t("companies.reviewAccepted"),
@@ -94,6 +103,7 @@ export function Companies() {
   }
 
   function acceptAll() {
+    if (busy) return;
     run(() => api.acceptReview([], true, view?.field), t("companies.reviewAccepted"));
   }
 
@@ -118,6 +128,13 @@ export function Companies() {
           {t("companies.addCompany")}
         </Button>
       </header>
+
+      {formError && !addOpen && !renameEntry && !mergeEntry && (
+        <div className="callout callout-error" role="alert">
+          <Icon name="alertCircle" size={18} />
+          <p>{formError}</p>
+        </div>
+      )}
 
       {loading ? (
         <div className="center-loading">
@@ -202,12 +219,12 @@ export function Companies() {
                       {(entry.aliases.length > 0 || entry.learned.length > 0) && (
                         <div className="alias-row">
                           {entry.aliases.map((a) => (
-                            <span key={a} className="alias-chip">
+                            <span key={`alias:${a}`} className="alias-chip">
                               {a}
                             </span>
                           ))}
                           {entry.learned.map((a) => (
-                            <span key={a} className="alias-chip alias-chip-learned">
+                            <span key={`learned:${a}`} className="alias-chip alias-chip-learned">
                               {a}
                             </span>
                           ))}
@@ -228,6 +245,7 @@ export function Companies() {
                         size="sm"
                         icon="edit"
                         onClick={() => {
+                          setFormError(null);
                           setRenameValue(entry.canonical);
                           setRenameEntry(entry);
                         }}
@@ -238,6 +256,7 @@ export function Companies() {
                         size="sm"
                         icon="merge"
                         onClick={() => {
+                          setFormError(null);
                           setMergeTarget("");
                           setMergeEntry(entry);
                         }}
@@ -282,6 +301,7 @@ export function Companies() {
                         type="button"
                         className="mini-action"
                         onClick={() => {
+                          setFormError(null);
                           setRenameValue(entry.canonical);
                           setRenameEntry(entry);
                         }}
@@ -294,6 +314,7 @@ export function Companies() {
                         type="button"
                         className="mini-action"
                         onClick={() => {
+                          setFormError(null);
                           setMergeTarget("");
                           setMergeEntry(entry);
                         }}
@@ -311,7 +332,7 @@ export function Companies() {
                           <span className="alias-label">{t("companies.aliases")}</span>
                           <div className="alias-row">
                             {entry.aliases.map((a) => (
-                              <span key={a} className="alias-chip">
+                              <span key={`alias:${a}`} className="alias-chip">
                                 {a}
                               </span>
                             ))}
@@ -323,7 +344,7 @@ export function Companies() {
                           <span className="alias-label">{t("companies.learnedAliases")}</span>
                           <div className="alias-row">
                             {entry.learned.map((a) => (
-                              <span key={a} className="alias-chip alias-chip-learned">
+                              <span key={`learned:${a}`} className="alias-chip alias-chip-learned">
                                 {a}
                               </span>
                             ))}
@@ -342,12 +363,22 @@ export function Companies() {
       {/* Add name */}
       <Modal
         open={addOpen}
-        onClose={() => setAddOpen(false)}
+        onClose={() => {
+          if (busy) return;
+          setFormError(null);
+          setAddOpen(false);
+        }}
         title={t("companies.addCompany")}
         icon="plus"
         footer={
           <>
-            <Button onClick={() => setAddOpen(false)} disabled={busy}>
+            <Button
+              onClick={() => {
+                setFormError(null);
+                setAddOpen(false);
+              }}
+              disabled={busy}
+            >
               {t("common.cancel")}
             </Button>
             <Button
@@ -399,13 +430,23 @@ export function Companies() {
       {/* Rename */}
       <Modal
         open={renameEntry !== null}
-        onClose={() => setRenameEntry(null)}
+        onClose={() => {
+          if (busy) return;
+          setFormError(null);
+          setRenameEntry(null);
+        }}
         title={t("companies.renameTitle", { name: renameEntry?.canonical ?? "" })}
         icon="edit"
         tone="accent"
         footer={
           <>
-            <Button onClick={() => setRenameEntry(null)} disabled={busy}>
+            <Button
+              onClick={() => {
+                setFormError(null);
+                setRenameEntry(null);
+              }}
+              disabled={busy}
+            >
               {t("common.cancel")}
             </Button>
             <Button
@@ -436,16 +477,31 @@ export function Companies() {
       {/* Merge */}
       <Modal
         open={mergeEntry !== null}
-        onClose={() => setMergeEntry(null)}
+        onClose={() => {
+          if (busy) return;
+          setFormError(null);
+          setMergeEntry(null);
+        }}
         title={t("companies.mergeTitle", { name: mergeEntry?.canonical ?? "" })}
         icon="merge"
         tone="accent"
         footer={
           <>
-            <Button onClick={() => setMergeEntry(null)} disabled={busy}>
+            <Button
+              onClick={() => {
+                setFormError(null);
+                setMergeEntry(null);
+              }}
+              disabled={busy}
+            >
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" onClick={submitMerge} loading={busy} disabled={!mergeTarget}>
+            <Button
+              variant="primary"
+              onClick={submitMerge}
+              loading={busy}
+              disabled={!mergeTarget.trim()}
+            >
               {t("companies.mergeAction")}
             </Button>
           </>

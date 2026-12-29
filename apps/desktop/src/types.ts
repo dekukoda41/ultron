@@ -101,10 +101,37 @@ export interface ConfigUpdate {
   ocrThreads?: number;
 }
 
+export interface ProviderProbe {
+  provider?: string;
+  model?: string;
+  baseUrl?: string;
+  apiKey?: string;
+  privacy?: string;
+  temperature?: number;
+  maxRetries?: number;
+}
+
 export interface TestResult {
   ok: boolean;
   model: string;
   latencyMs: number;
+}
+
+export interface ProviderInfo {
+  id: string;
+  label: string;
+  defaultModel: string;
+  defaultBaseUrl: string;
+  keyVar: string | null;
+  keyUrl: string | null;
+  local: boolean;
+}
+
+export interface ModelInfo {
+  id: string;
+  label: string;
+  provider: string;
+  vision: boolean | null;
 }
 
 export interface OcrFileStatus {

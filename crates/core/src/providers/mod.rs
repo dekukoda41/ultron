@@ -18,6 +18,8 @@ mod ollama;
 mod openai;
 pub mod schema;
 
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -334,39 +336,369 @@ pub fn extract_detailed(
     }
 }
 
+/// One model returned by a provider's model-discovery endpoint.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelInfo {
+    /// Identifier accepted by the provider's generation endpoint.
+    pub id: String,
+    /// Human-friendly label when the provider supplies one (falls back to id).
+    pub label: String,
+    /// Originating provider id, so the UI can reject stale async results.
+    pub provider: String,
+    /// Whether the model advertises image input support, when known.
+    pub vision: Option<bool>,
+}
+
+/// Query the configured provider for its currently available models.
+///
+/// Discovery is read-only, never persists credentials, and uses the same
+/// offline guard and error classification as extraction. OpenAI-compatible
+/// providers use `GET /models`, Anthropic uses its paginated `/models`,
+/// Gemini filters to models that support `generateContent`, and Ollama reads
+/// installed tags from `/api/tags`.
+pub fn discover_models(cfg: &ProviderSettings) -> Result<Vec<ModelInfo>, ProviderError> {
+    let label = cfg.provider.id();
+    let base = cfg.base();
+    guard_offline(cfg.privacy, &base, label)?;
+    if cfg.provider != Provider::Ollama && cfg.api_key.trim().is_empty() {
+        return Err(ProviderError::new(
+            ErrorKind::Auth,
+            label,
+            format!("API key required to list models for provider '{label}'."),
+        ));
+    }
+    let client = http_client(Duration::from_secs(15), cfg.privacy, label)?;
+    let kind = Kind::Provider(cfg.provider);
+    let mut models = match cfg.provider {
+        Provider::OpenAi => {
+            let headers = vec![("authorization", format!("Bearer {}", cfg.api_key.trim()))];
+            let url = format!("{base}/models");
+            let mut out = Vec::new();
+            let mut after: Option<String> = None;
+            for _ in 0..10 {
+                let mut query = vec![("limit", "1000")];
+                if let Some(cursor) = after.as_deref() {
+                    query.push(("after", cursor));
+                }
+                let body = get_json(&client, &url, &headers, &query, kind)?;
+                out.extend(parse_model_list(cfg.provider, &body));
+                let has_more = body
+                    .get("has_more")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let next = body
+                    .get("last_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                    .or_else(|| {
+                        body.get("data")
+                            .and_then(Value::as_array)
+                            .and_then(|items| items.last())
+                            .and_then(|item| item.get("id"))
+                            .and_then(Value::as_str)
+                            .map(str::to_string)
+                    });
+                match (has_more, next) {
+                    (true, Some(cursor))
+                        if !cursor.is_empty() && after.as_deref() != Some(cursor.as_str()) =>
+                    {
+                        after = Some(cursor);
+                    }
+                    _ => break,
+                }
+            }
+            out
+        }
+        Provider::Xai => {
+            let headers = vec![("authorization", format!("Bearer {}", cfg.api_key.trim()))];
+            // xAI's current language-models endpoint exposes modalities and
+            // reasoning metadata; older gateways only implement /models.
+            match get_json(
+                &client,
+                &format!("{base}/language-models"),
+                &headers,
+                &[],
+                kind,
+            ) {
+                Ok(body) => parse_model_list(cfg.provider, &body),
+                Err(err) if matches!(err.status, Some(404) | Some(405)) => {
+                    let body = get_json(&client, &format!("{base}/models"), &headers, &[], kind)?;
+                    parse_model_list(cfg.provider, &body)
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        Provider::Anthropic => {
+            let headers = vec![
+                ("x-api-key", cfg.api_key.trim().to_string()),
+                (
+                    "anthropic-version",
+                    anthropic::ANTHROPIC_VERSION.to_string(),
+                ),
+            ];
+            let url = format!("{base}/models");
+            let mut out = Vec::new();
+            let mut after: Option<String> = None;
+            for _ in 0..10 {
+                let mut query = vec![("limit", "1000")];
+                if let Some(cursor) = after.as_deref() {
+                    query.push(("after_id", cursor));
+                }
+                let body = get_json(&client, &url, &headers, &query, kind)?;
+                out.extend(parse_model_list(cfg.provider, &body));
+                let has_more = body
+                    .get("has_more")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let next = body
+                    .get("last_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                match (has_more, next) {
+                    (true, Some(cursor)) if after.as_deref() != Some(cursor.as_str()) => {
+                        after = Some(cursor);
+                    }
+                    _ => break,
+                }
+            }
+            out
+        }
+        Provider::Gemini => {
+            let headers = vec![("x-goog-api-key", cfg.api_key.trim().to_string())];
+            let url = format!("{base}/models");
+            let mut out = Vec::new();
+            let mut page: Option<String> = None;
+            for _ in 0..10 {
+                let mut query = vec![("pageSize", "1000")];
+                if let Some(token) = page.as_deref() {
+                    query.push(("pageToken", token));
+                }
+                let body = get_json(&client, &url, &headers, &query, kind)?;
+                out.extend(parse_model_list(cfg.provider, &body));
+                let next = body
+                    .get("nextPageToken")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                    .filter(|token| !token.is_empty());
+                match next {
+                    Some(token) if page.as_deref() != Some(token.as_str()) => page = Some(token),
+                    _ => break,
+                }
+            }
+            out
+        }
+        Provider::Ollama => {
+            let mut headers = Vec::new();
+            if !cfg.api_key.trim().is_empty() {
+                headers.push(("authorization", format!("Bearer {}", cfg.api_key.trim())));
+            }
+            let body = get_json(&client, &format!("{base}/api/tags"), &headers, &[], kind)?;
+            parse_model_list(cfg.provider, &body)
+        }
+    };
+    // Preserve provider order (typically newest/useful first) while removing duplicates.
+    let mut seen = std::collections::HashSet::new();
+    models.retain(|m| seen.insert(m.id.clone()));
+    Ok(models)
+}
+
 /// Models installed in the local/LAN Ollama at `base` (`GET /api/tags`).
 /// Only local URLs are contacted (offline client: no proxy, no redirects).
 pub fn ollama_models(base: &str) -> Result<Vec<String>, ProviderError> {
-    let base = base.trim().trim_end_matches('/');
-    let base = if base.is_empty() {
-        default_base(Provider::Ollama)
-    } else {
-        base
+    let cfg = ProviderSettings {
+        provider: Provider::Ollama,
+        model: String::new(),
+        api_key: String::new(),
+        base_url: base.trim().to_string(),
+        temperature: 0.0,
+        privacy: Privacy::Offline,
+        timeout: Duration::from_secs(15),
+        retry: RetryPolicy::default(),
     };
-    guard_offline(Privacy::Offline, base, "ollama")?;
-    let client = http_client(Duration::from_secs(3), Privacy::Offline, "ollama")?;
-    let resp = client.get(format!("{base}/api/tags")).send().map_err(|e| {
+    Ok(discover_models(&cfg)?.into_iter().map(|m| m.id).collect())
+}
+
+fn get_json(
+    client: &reqwest::blocking::Client,
+    url: &str,
+    headers: &[(&str, String)],
+    query: &[(&str, &str)],
+    kind: Kind,
+) -> Result<Value, ProviderError> {
+    let label = kind.label();
+    let mut rb = client.get(url).query(query);
+    for (k, v) in headers {
+        rb = rb.header(*k, v);
+    }
+    let resp = rb.send().map_err(|e| {
+        let what = if e.is_timeout() {
+            "request timed out"
+        } else if e.is_connect() {
+            "connection failed"
+        } else {
+            "request failed"
+        };
+        let hint = if kind == Kind::Provider(Provider::Ollama) {
+            "Is Ollama running and reachable at ai.base_url? Start it with `ollama serve`."
+        } else {
+            "Check the network connection, proxy (HTTPS_PROXY) and firewall. Working offline? Use --offline with a local Ollama model."
+        };
         let mut err = ProviderError::new(
             ErrorKind::Unavailable,
-            "ollama",
-            format!("Ollama not reachable at {base}: {}", transport_chain(&e)),
+            label,
+            format!("{what}: {}", transport_chain(&e)),
         );
-        err.hint = Some("Start it with `ollama serve` (or set --ollama-url).".into());
+        err.hint = Some(hint.into());
         err
     })?;
-    let body: Value = resp.json().map_err(|e| {
-        ProviderError::new(
-            ErrorKind::Unavailable,
-            "ollama",
-            format!("bad /api/tags reply: {e}"),
-        )
+    let status = resp.status().as_u16();
+    let resp_headers = resp.headers().clone();
+    let request_id = ["x-request-id", "request-id"]
+        .iter()
+        .find_map(|h| resp_headers.get(*h).and_then(|v| v.to_str().ok()))
+        .map(str::to_string);
+    let retry_after = parse_retry_after(&resp_headers);
+    let text = resp.text().map_err(|e| {
+        ProviderError::new(ErrorKind::Unavailable, label, format!("reading body: {e}"))
+            .with_request_id(request_id.clone())
     })?;
-    Ok(body["models"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|m| m["name"].as_str().map(str::to_string))
-        .collect())
+    let body: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
+    if (200..300).contains(&status) {
+        if !body.is_object() {
+            return Err(ProviderError::new(
+                ErrorKind::Unavailable,
+                label,
+                "non-JSON response body",
+            )
+            .with_request_id(request_id));
+        }
+        return Ok(body);
+    }
+    let request_id = request_id.or_else(|| {
+        body.get("request_id")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    });
+    let mut err = classify(kind, status, retry_after, &body).with_request_id(request_id);
+    if err.status == Some(404) {
+        err.hint.get_or_insert_with(|| {
+            "Model discovery returned 404. Use the API root only (OpenAI/xAI/Anthropic end in /v1, Gemini in /v1beta) without /models, /chat/completions or /responses.".into()
+        });
+    }
+    Err(err)
+}
+
+fn parse_model_list(provider: Provider, body: &Value) -> Vec<ModelInfo> {
+    fn text<'a>(item: &'a Value, key: &str) -> Option<&'a str> {
+        item.get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    }
+    let mut out = Vec::new();
+    match provider {
+        Provider::Xai => {
+            let items = body
+                .get("models")
+                .and_then(Value::as_array)
+                .or_else(|| body.get("data").and_then(Value::as_array));
+            for item in items.into_iter().flatten() {
+                let Some(id) = text(item, "id") else {
+                    continue;
+                };
+                let vision =
+                    item.get("input_modalities")
+                        .and_then(Value::as_array)
+                        .map(|modalities| {
+                            modalities
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .any(|m| m == "image")
+                        });
+                let label = text(item, "display_name")
+                    .or_else(|| text(item, "name"))
+                    .unwrap_or(id);
+                out.push(ModelInfo {
+                    id: id.to_string(),
+                    label: label.to_string(),
+                    provider: provider.id().to_string(),
+                    vision,
+                });
+            }
+        }
+        Provider::OpenAi | Provider::Anthropic => {
+            for item in body
+                .get("data")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                let Some(id) = text(item, "id") else {
+                    continue;
+                };
+                let label = text(item, "display_name").unwrap_or(id);
+                let vision = item
+                    .pointer("/capabilities/image_input")
+                    .and_then(Value::as_bool);
+                out.push(ModelInfo {
+                    id: id.to_string(),
+                    label: label.to_string(),
+                    provider: provider.id().to_string(),
+                    vision,
+                });
+            }
+        }
+        Provider::Gemini => {
+            for item in body
+                .get("models")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                let Some(raw) = text(item, "name") else {
+                    continue;
+                };
+                let id = raw.strip_prefix("models/").unwrap_or(raw);
+                if let Some(methods) = item
+                    .get("supportedGenerationMethods")
+                    .and_then(Value::as_array)
+                    && !methods
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .any(|m| m == "generateContent")
+                {
+                    continue;
+                }
+                let label = text(item, "displayName").unwrap_or(id);
+                out.push(ModelInfo {
+                    id: id.to_string(),
+                    label: label.to_string(),
+                    provider: provider.id().to_string(),
+                    vision: None,
+                });
+            }
+        }
+        Provider::Ollama => {
+            for item in body
+                .get("models")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                let Some(id) = text(item, "name") else {
+                    continue;
+                };
+                out.push(ModelInfo {
+                    id: id.to_string(),
+                    label: id.to_string(),
+                    provider: provider.id().to_string(),
+                    vision: None,
+                });
+            }
+        }
+    }
+    out
 }
 
 /// `model` is installed (`gemma4` also matches `gemma4:latest`).
@@ -522,6 +854,11 @@ impl reqwest::dns::Resolve for LocalOnlyResolver {
     }
 }
 
+/// HTTP clients are expensive to build (TLS setup) and cheap to clone
+/// (shared connection pool), so reuse one per timeout/offline mode across
+/// extraction, discovery and decider calls.
+static CLIENTS: OnceLock<Mutex<HashMap<(u64, bool), reqwest::blocking::Client>>> = OnceLock::new();
+
 /// HTTP client. Offline: no proxies (env/system), no redirects, and DNS
 /// answers restricted to local addresses ([`guard_offline`] covers IP-literal
 /// hosts before any request).
@@ -530,8 +867,16 @@ pub(crate) fn http_client(
     privacy: Privacy,
     label: &'static str,
 ) -> Result<reqwest::blocking::Client, ProviderError> {
+    let key = (timeout.as_millis() as u64, privacy == Privacy::Offline);
+    let cache = CLIENTS.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(map) = cache.lock()
+        && let Some(client) = map.get(&key)
+    {
+        return Ok(client.clone());
+    }
     let mut b = reqwest::blocking::Client::builder()
         .timeout(timeout)
+        .connect_timeout(Duration::from_secs(10))
         .user_agent(concat!("ultron/", env!("CARGO_PKG_VERSION")));
     if privacy == Privacy::Offline {
         b = b
@@ -539,8 +884,13 @@ pub(crate) fn http_client(
             .redirect(reqwest::redirect::Policy::none())
             .dns_resolver(std::sync::Arc::new(LocalOnlyResolver));
     }
-    b.build()
-        .map_err(|e| ProviderError::new(ErrorKind::Unavailable, label, format!("HTTP client: {e}")))
+    let client = b.build().map_err(|e| {
+        ProviderError::new(ErrorKind::Unavailable, label, format!("HTTP client: {e}"))
+    })?;
+    if let Ok(mut map) = cache.lock() {
+        return Ok(map.entry(key).or_insert(client).clone());
+    }
+    Ok(client)
 }
 
 /// POST with bounded retries. Returns the 2xx body and the number of requests made.
@@ -890,6 +1240,72 @@ mod tests {
         assert!(guard_offline(Privacy::Offline, "http://localhost:11434", "ollama").is_ok());
         assert!(guard_offline(Privacy::Offline, "https://api.openai.com/v1", "openai").is_err());
         assert!(guard_offline(Privacy::Cloud, "https://api.openai.com/v1", "openai").is_ok());
+    }
+
+    #[test]
+    fn model_discovery_parses_provider_shapes() {
+        let openai = parse_model_list(
+            Provider::OpenAi,
+            &json!({"data": [{"id": "gpt-b"}, {"id": "gpt-a"}, {"nope": 1}]}),
+        );
+        assert_eq!(
+            openai.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(),
+            ["gpt-b", "gpt-a"]
+        );
+        let anthropic = parse_model_list(
+            Provider::Anthropic,
+            &json!({"data": [{"id": "claude-x", "display_name": "Claude X", "capabilities": {"image_input": true}}]}),
+        );
+        assert_eq!(anthropic[0].label, "Claude X");
+        assert_eq!(anthropic[0].vision, Some(true));
+        let xai = parse_model_list(
+            Provider::Xai,
+            &json!({"models": [
+                {"id": "grok-x", "input_modalities": ["text", "image"]},
+                {"id": "grok-text", "input_modalities": ["text"]}
+            ]}),
+        );
+        assert_eq!(xai.len(), 2);
+        assert_eq!(xai[0].vision, Some(true));
+        assert_eq!(xai[1].vision, Some(false));
+        let gemini = parse_model_list(
+            Provider::Gemini,
+            &json!({"models": [
+                {"name": "models/gemini-a", "displayName": "Gemini A", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/embedding-b", "supportedGenerationMethods": ["embedContent"]},
+                {"name": "models/gemini-c"}
+            ]}),
+        );
+        assert_eq!(
+            gemini.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(),
+            ["gemini-a", "gemini-c"]
+        );
+        let ollama = parse_model_list(
+            Provider::Ollama,
+            &json!({"models": [{"name": "llama3:latest"}, {"name": "qwen3"}]}),
+        );
+        assert_eq!(ollama.len(), 2);
+        assert_eq!(ollama[0].provider, "ollama");
+    }
+
+    #[test]
+    fn model_discovery_rejects_missing_keys_and_offline_remote() {
+        let mut cfg = ProviderSettings {
+            provider: Provider::OpenAi,
+            model: String::new(),
+            api_key: String::new(),
+            base_url: String::new(),
+            temperature: 0.0,
+            privacy: Privacy::Cloud,
+            timeout: Duration::from_secs(1),
+            retry: RetryPolicy::default(),
+        };
+        assert_eq!(discover_models(&cfg).unwrap_err().kind, ErrorKind::Auth);
+        cfg.privacy = Privacy::Offline;
+        assert_eq!(
+            discover_models(&cfg).unwrap_err().kind,
+            ErrorKind::OfflineBlocked
+        );
     }
 
     #[test]

@@ -10,6 +10,7 @@ import type {
   ConfigUpdate,
   ConfigView,
   FileReport,
+  ModelInfo,
   NamesView,
   OcrStatus,
   Plan,
@@ -17,9 +18,12 @@ import type {
   PlanItem,
   PlanRequest,
   PreviewData,
+  ProviderInfo,
+  ProviderProbe,
   TestResult,
   UndoReport,
 } from "../types";
+import { FALLBACK_PROVIDERS } from "./providers";
 
 export const isTauri = (): boolean =>
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -33,7 +37,11 @@ export const api = {
   appInfo: () => call<AppInfo>("app_info"),
   getConfig: () => call<ConfigView>("get_config"),
   saveConfig: (update: ConfigUpdate) => call<ConfigView>("save_config", { update }),
-  testConnection: () => call<TestResult>("test_connection"),
+  providerCatalog: () => call<ProviderInfo[]>("provider_catalog"),
+  discoverModels: (probe?: ProviderProbe | null) =>
+    call<ModelInfo[]>("discover_models", { probe: probe ?? null }),
+  testConnection: (probe?: ProviderProbe | null) =>
+    call<TestResult>("test_connection", { probe: probe ?? null }),
   ocrStatus: () => call<OcrStatus>("ocr_status"),
   fetchOcrModels: (pack?: string) => call<OcrStatus>("fetch_ocr_models", { pack }),
   importOcrModels: (source: string, pack?: string) =>
@@ -339,11 +347,16 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
     case "save_config": {
       const u = (args?.update ?? {}) as ConfigUpdate;
       const { apiKey, deciderApiKey, ...patch } = u;
+      const nextProvider = patch.provider ?? mock.config.provider;
+      const meta = FALLBACK_PROVIDERS.find((p) => p.id === nextProvider) ?? FALLBACK_PROVIDERS[0];
+      const switched = nextProvider !== mock.config.provider;
       mock.config = {
         ...mock.config,
         ...patch,
-        model: u.model || mock.config.model,
-        hasApiKey: apiKey ? true : mock.config.hasApiKey,
+        model: u.model?.trim() ? u.model.trim() : switched ? meta.defaultModel : mock.config.model,
+        baseUrl: switched ? (patch.baseUrl ?? "") : (patch.baseUrl ?? mock.config.baseUrl),
+        apiKeyVar: switched ? (meta.keyVar ?? null) : mock.config.apiKeyVar,
+        hasApiKey: switched ? Boolean(apiKey) || meta.local : apiKey ? true : mock.config.hasApiKey,
         hasDeciderApiKey: deciderApiKey ? true : mock.config.hasDeciderApiKey,
         valid: true,
         ready: true,
@@ -352,8 +365,41 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
       } as ConfigView;
       return out(mock.config);
     }
-    case "test_connection":
-      return out({ ok: true, model: mock.config.model, latencyMs: 640 } satisfies TestResult);
+    case "provider_catalog":
+      return out(FALLBACK_PROVIDERS satisfies ProviderInfo[]);
+    case "discover_models": {
+      const probe = (args?.probe ?? null) as ProviderProbe | null;
+      const provider = probe?.provider ?? mock.config.provider;
+      const models: Record<string, string[]> = {
+        openai: ["gpt-6-luna", "gpt-6-nova", "gpt-5.6-mini"],
+        anthropic: ["claude-haiku-5-5", "claude-sonnet-5-5"],
+        gemini: ["gemini-3.5-flash-lite", "gemini-3.5-pro"],
+        xai: ["grok-4.7", "grok-4.7-fast"],
+        ollama: ["gemma4:latest", "llama4:latest", "qwen3:8b"],
+      };
+      if (mock.config.privacy === "offline" && provider !== "ollama") {
+        throw { code: "offline_blocked", message: "Offline mode only allows local Ollama." };
+      }
+      return out(
+        (models[provider] ?? []).map(
+          (id) =>
+            ({
+              id,
+              label: id,
+              provider,
+              vision: provider === "openai" || provider === "anthropic" ? true : null,
+            }) satisfies ModelInfo,
+        ),
+      );
+    }
+    case "test_connection": {
+      const probe = (args?.probe ?? null) as ProviderProbe | null;
+      return out({
+        ok: true,
+        model: probe?.model?.trim() || mock.config.model,
+        latencyMs: 640,
+      } satisfies TestResult);
+    }
     case "ocr_status":
     case "fetch_ocr_models":
     case "import_ocr_models":

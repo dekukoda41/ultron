@@ -24,6 +24,8 @@ pub fn run() {
             settings::app_info,
             settings::get_config,
             settings::save_config,
+            settings::provider_catalog,
+            settings::discover_models,
             settings::test_connection,
             settings::ocr_status,
             settings::fetch_ocr_models,

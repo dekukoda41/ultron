@@ -22,7 +22,7 @@ crates/cli                   ultron-cli / ultron binary
 | `crates/core/src/config.rs` | Configuration defaults, discovery, YAML loading, validation, redaction and typed `Settings`. |
 | `crates/core/src/config_edit.rs` | Comment-preserving YAML edits and private `.env` helpers shared by CLI setup and desktop Settings. |
 | `crates/core/src/extract/` | PDFium text rendering, local OCR routing, vision preparation, DOCX/XLSX readers and quality scoring. |
-| `crates/core/src/providers/` | Blocking provider adapters (OpenAI, Anthropic, Gemini, xAI, Ollama), retries, schema validation and decider requests. |
+| `crates/core/src/providers/` | Blocking provider adapters (OpenAI, Anthropic, Gemini, xAI, Ollama), model discovery with pagination, retries, schema validation and decider requests. |
 | `crates/core/src/naming.rs`, `harmonize.rs`, `enrich/` | Filename rendering and collision handling, name-list matching/learning and PDF metadata enrichment. |
 | `crates/core/src/journal.rs`, `fsx.rs` | Reversible undo journal, safe filesystem primitives and locking. |
 | `crates/core/src/pipeline/` | `plan` (collection + deterministic analysis), `apply` (validation, renames, enrichment, learning) and `inspect` (read-only diagnostics). |

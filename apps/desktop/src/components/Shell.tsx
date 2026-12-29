@@ -30,7 +30,7 @@ export function Sidebar({
   onCloseMobile: () => void;
 }) {
   const { t } = useI18n();
-  const { view, navigate, config, appInfo, openOnboarding } = useApp();
+  const { view, navigate, config, appInfo, openOnboarding, busy } = useApp();
   const ready = Boolean(config?.ready);
 
   return (
@@ -48,7 +48,7 @@ export function Sidebar({
           {!collapsed && (
             <div className="sidebar-brand-text">
               <span className="brand-name">{t("app.name")}</span>
-              <span className="brand-tagline">Document intelligence</span>
+              <span className="brand-tagline">{t("app.tagline")}</span>
               <span className="brand-version">v{appInfo?.version ?? "0.0.1"}</span>
             </div>
           )}
@@ -66,6 +66,7 @@ export function Sidebar({
               key={item.id}
               type="button"
               className={`nav-item ${view === item.id ? "is-active" : ""}`}
+              disabled={busy}
               onClick={() => {
                 navigate(item.id);
                 onCloseMobile();
@@ -86,6 +87,7 @@ export function Sidebar({
             <button
               type="button"
               className={`ai-card ${ready ? "is-ready" : "is-warning"}`}
+              disabled={busy}
               onClick={() => (ready ? navigate("settings") : openOnboarding())}
             >
               <span className="ai-card-icon">
@@ -103,6 +105,7 @@ export function Sidebar({
             <button
               type="button"
               className={`ai-dot ${ready ? "is-ready" : "is-warning"}`}
+              disabled={busy}
               onClick={() => (ready ? navigate("settings") : openOnboarding())}
               aria-label={ready ? t("header.aiReady") : t("header.aiNotReady")}
               title={ready ? t("header.aiReady") : t("header.aiNotReady")}
@@ -124,7 +127,7 @@ export function Header({
   onShowShortcuts: () => void;
 }) {
   const { t, lang, setLang } = useI18n();
-  const { view, theme, setTheme, config, navigate, openOnboarding } = useApp();
+  const { view, theme, setTheme, config, navigate, openOnboarding, busy } = useApp();
 
   const nextTheme = () => {
     const order: ("light" | "dark" | "system")[] = ["light", "dark", "system"];
@@ -155,6 +158,7 @@ export function Header({
         <button
           type="button"
           className={`status-pill ${ready ? "is-ready" : "is-warning"}`}
+          disabled={busy}
           onClick={() => (ready ? navigate("settings") : openOnboarding())}
           title={ready ? t("header.openSettings") : t("workspace.openSetup")}
         >

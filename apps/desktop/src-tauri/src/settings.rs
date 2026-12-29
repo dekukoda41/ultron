@@ -462,9 +462,22 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
             format!("config.yaml is not valid YAML: {e}"),
         )
     })?;
-    let current_provider = str_at(&parsed_tree, "ai", "provider").to_string();
+    // Use documented defaults when a minimal config omits these keys, so a
+    // save does not look like a provider/decider change.
+    let defaults = config::defaults();
+    let raw_provider = str_at(&parsed_tree, "ai", "provider");
+    let current_provider = if raw_provider.is_empty() {
+        str_at(&defaults, "ai", "provider").to_string()
+    } else {
+        raw_provider.to_string()
+    };
+    let raw_decider = str_at(&parsed_tree, "harmonization", "decider");
     let mut provider_now = current_provider.clone();
-    let mut decider_now = str_at(&parsed_tree, "harmonization", "decider").to_string();
+    let mut decider_now = if raw_decider.is_empty() {
+        str_at(&defaults, "harmonization", "decider").to_string()
+    } else {
+        raw_decider.to_string()
+    };
 
     if let Some(provider) = update.provider.as_deref() {
         if !config::PROVIDERS.contains(&provider) {
@@ -770,10 +783,135 @@ pub struct TestResult {
 }
 
 #[tauri::command]
-pub async fn test_connection() -> std::result::Result<TestResult, ApiError> {
-    tauri::async_runtime::spawn_blocking(|| -> CoreResult<TestResult> {
-        let (_loc, settings, _tree) = load_settings(None)?;
-        settings.require_provider()?;
+pub fn provider_catalog() -> Vec<config::ProviderDescriptor> {
+    config::PROVIDER_CATALOG.to_vec()
+}
+
+/// Optional unsaved provider draft sent by the Settings screen so a key,
+/// endpoint or model can be verified before writing it to disk. Omitted
+/// fields fall back to the saved configuration; a newly typed API key is
+/// kept only in memory for the duration of the command.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderProbe {
+    pub provider: Option<String>,
+    pub model: Option<String>,
+    pub base_url: Option<String>,
+    pub api_key: Option<String>,
+    pub privacy: Option<String>,
+    pub temperature: Option<f64>,
+    pub max_retries: Option<u32>,
+}
+
+fn probe_settings(
+    probe: Option<&ProviderProbe>,
+) -> CoreResult<(
+    ultron_core::config::Settings,
+    ultron_core::providers::ProviderSettings,
+)> {
+    let loc = config_location();
+    // Testing a provider must also work before the first save, so missing
+    // config.yaml falls back to documented defaults instead of failing.
+    let tree = if loc.path.is_file() {
+        config::load_with_overrides(&loc.path, &Overrides::default())?.tree
+    } else {
+        config::defaults()
+    };
+    let mut settings = config::settings(&tree, None)?;
+    if let Some(p) = probe {
+        let mut switching = false;
+        if let Some(id) = p
+            .provider
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let parsed = config::Provider::parse(id)
+                .ok_or_else(|| Error::General(format!("Unknown provider: {id}")))?;
+            if parsed != settings.ai.provider {
+                switching = true;
+                settings.ai.provider = parsed;
+            }
+        }
+        if switching {
+            settings.ai.model = config::default_model(settings.ai.provider.id())
+                .unwrap_or("")
+                .to_string();
+            settings.ai.base_url.clear();
+            settings.ai.api_key.clear();
+        }
+        if let Some(model) = p.model.as_deref() {
+            let trimmed = model.trim();
+            settings.ai.model = if trimmed.is_empty() {
+                config::default_model(settings.ai.provider.id())
+                    .unwrap_or("")
+                    .to_string()
+            } else {
+                trimmed.to_string()
+            };
+        }
+        if let Some(url) = p.base_url.as_deref() {
+            settings.ai.base_url = url.trim().to_string();
+        }
+        if let Some(key) = p
+            .api_key
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            settings.ai.api_key = key.to_string();
+        }
+        if let Some(privacy) = p.privacy.as_deref() {
+            settings.privacy = match privacy {
+                "cloud" => config::Privacy::Cloud,
+                "offline" => config::Privacy::Offline,
+                other => {
+                    return Err(Error::General(format!("Unknown privacy mode: {other}")));
+                }
+            };
+        }
+        if let Some(temp) = p.temperature {
+            if !temp.is_finite() || !(0.0..=2.0).contains(&temp) {
+                return Err(Error::General(
+                    "ai.temperature must be between 0 and 2.".into(),
+                ));
+            }
+            settings.ai.temperature = temp;
+        }
+        if let Some(retries) = p.max_retries {
+            if retries > 10 {
+                return Err(Error::General(
+                    "ai.max_retries must be between 0 and 10.".into(),
+                ));
+            }
+            settings.ai.max_retries = retries;
+        }
+    }
+    let provider_settings = ultron_core::providers::ProviderSettings::from_settings(&settings);
+    Ok((settings, provider_settings))
+}
+
+#[tauri::command]
+pub async fn discover_models(
+    probe: Option<ProviderProbe>,
+) -> std::result::Result<Vec<ultron_core::providers::ModelInfo>, ApiError> {
+    tauri::async_runtime::spawn_blocking(
+        move || -> CoreResult<Vec<ultron_core::providers::ModelInfo>> {
+            let (_settings, provider_settings) = probe_settings(probe.as_ref())?;
+            ultron_core::providers::discover_models(&provider_settings).map_err(Error::from)
+        },
+    )
+    .await
+    .map_err(|e| ApiError::new("task_error", e.to_string()))?
+    .map_err(ApiError::from)
+}
+
+#[tauri::command]
+pub async fn test_connection(
+    probe: Option<ProviderProbe>,
+) -> std::result::Result<TestResult, ApiError> {
+    tauri::async_runtime::spawn_blocking(move || -> CoreResult<TestResult> {
+        let (settings, mut provider_settings) = probe_settings(probe.as_ref())?;
         let req = ultron_core::providers::ExtractRequest::document(
             &settings.profile,
             &settings.prompt_extension,
@@ -782,7 +920,9 @@ pub async fn test_connection() -> std::result::Result<TestResult, ApiError> {
         )
         .ok_or_else(|| Error::General("Could not build the test request".into()))?;
         let started = Instant::now();
-        let provider_settings = ultron_core::providers::ProviderSettings::from_settings(&settings);
+        // Connection tests should fail fast instead of waiting the full
+        // extraction timeout when an endpoint is unreachable.
+        provider_settings.timeout = std::time::Duration::from_secs(45);
         let resp = ultron_core::providers::extract(&req, &provider_settings)?;
         Ok(TestResult {
             ok: true,

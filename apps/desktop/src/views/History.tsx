@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/useSemanticElements: CSS-grid table keeps the existing layout.
 // biome-ignore-all lint/a11y/useFocusableInteractive: static history table, not an interactive grid widget.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "../app-context";
 import { Icon } from "../components/Icons";
 import { Badge, Button, ConfirmDialog, EmptyState, IconButton, Spinner } from "../components/ui";
@@ -11,7 +11,8 @@ import type { BatchSummary } from "../types";
 
 export function History() {
   const { t, formatDate, formatNumber } = useI18n();
-  const { toast } = useApp();
+  const { toast, refreshConfig } = useApp();
+  const request = useRef(0);
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -19,14 +20,16 @@ export function History() {
   const [undoing, setUndoing] = useState(false);
 
   const load = useCallback(async () => {
+    const id = ++request.current;
     setLoading(true);
     setError(null);
     try {
-      setBatches(await api.listHistory());
+      const next = await api.listHistory();
+      if (id === request.current) setBatches(next);
     } catch (e) {
-      setError(errorText(t, e));
+      if (id === request.current) setError(errorText(t, e));
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   }, [t]);
 
@@ -37,7 +40,7 @@ export function History() {
   const activeCount = batches.filter((b) => !b.undone).length;
 
   async function runUndo() {
-    if (!confirm) return;
+    if (undoing || !confirm) return;
     setUndoing(true);
     try {
       const result = await api.undoOperation(confirm.id ?? null, Boolean(confirm.all));
@@ -45,6 +48,7 @@ export function History() {
       else toast(t("history.undoDone"), "success");
       setConfirm(null);
       await load();
+      void refreshConfig();
     } catch (e) {
       toast(errorText(t, e), "error");
       setConfirm(null);
