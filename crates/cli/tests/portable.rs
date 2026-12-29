@@ -50,13 +50,15 @@ fn portable_root_owns_paths_and_config_init() {
     );
     assert_eq!(code, 0, "{v:#}");
     let path = |key: &str| v[key]["path"].as_str().unwrap().to_string();
-    let root_s = root.to_str().unwrap();
-    assert_eq!(path("config"), format!("{root_s}/config/config.yaml"));
-    assert_eq!(path("env_file"), format!("{root_s}/config/.env"));
-    assert_eq!(path("name_lists"), format!("{root_s}/config/name-lists"));
-    assert_eq!(path("data"), format!("{root_s}/data"));
-    assert!(path("journal").starts_with(&format!("{root_s}/data/")));
-    assert_eq!(path("models"), format!("{root_s}/data/models"));
+    let same = |actual: String, expected: std::path::PathBuf| {
+        assert_eq!(Path::new(&actual), expected, "path mismatch: {actual}");
+    };
+    same(path("config"), root.join("config").join("config.yaml"));
+    same(path("env_file"), root.join("config").join(".env"));
+    same(path("name_lists"), root.join("config").join("name-lists"));
+    same(path("data"), root.join("data"));
+    assert!(Path::new(&path("journal")).starts_with(root.join("data")));
+    same(path("models"), root.join("data").join("models"));
 
     let (code, v) = json(
         &mut cmd(base, &root, &[]),
@@ -69,7 +71,7 @@ fn portable_root_owns_paths_and_config_init() {
 
     // Explicit ULTRON_CONFIG wins for the config file, while app data stays
     // portable unless ULTRON_DATA_DIR overrides it.
-    let explicit = base.join("custom/config.yaml");
+    let explicit = base.join("custom").join("config.yaml");
     let explicit_s = explicit.to_str().unwrap();
     let (code, v) = json(
         &mut cmd(base, &root, &[("ULTRON_CONFIG", explicit_s)]),
@@ -78,7 +80,7 @@ fn portable_root_owns_paths_and_config_init() {
     );
     assert_eq!(code, 0, "{v:#}");
     let path = |key: &str| v[key]["path"].as_str().unwrap().to_string();
-    assert_eq!(path("config"), explicit_s);
-    assert_eq!(path("data"), format!("{root_s}/data"));
+    same(path("config"), explicit.clone());
+    same(path("data"), root.join("data"));
     assert_eq!(v["config_source"], json!("env"));
 }
