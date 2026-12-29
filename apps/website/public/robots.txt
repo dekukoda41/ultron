@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /ultron/
+
+Sitemap: https://dekukoda41.github.io/ultron/sitemap-index.xml

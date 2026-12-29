@@ -34,6 +34,9 @@ const versions = {
   "apps/desktop/src-tauri/tauri.conf.json": JSON.parse(
     readFileSync(resolve(root, "apps/desktop/src-tauri/tauri.conf.json"), "utf8"),
   ).version,
+  "apps/website/package.json": JSON.parse(
+    readFileSync(resolve(root, "apps/website/package.json"), "utf8"),
+  ).version,
 };
 
 const tagIndex = process.argv.indexOf("--tag");
@@ -52,7 +55,7 @@ const [version] = values;
 if (tag !== undefined) {
   if (!tag.startsWith("v") || tag.slice(1) !== version) {
     console.error(`Tag ${tag} does not match the workspace version v${version}.`);
-    console.error("Bump Cargo.toml, package.json and tauri.conf.json together first.");
+    console.error("Bump Cargo.toml, apps/desktop/package.json, tauri.conf.json and apps/website/package.json together first.");
     process.exit(1);
   }
 }

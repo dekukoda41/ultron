@@ -1,0 +1,46 @@
+/* ULTRON brand tokens — shared by the landing page and documentation. */
+:root {
+  /* Paper (editorial light) */
+  --paper: #f2ecdf;
+  --paper-deep: #e9e1d0;
+  --paper-card: #fbf8f1;
+  --ink: #111114;
+  --ink-soft: #26262c;
+  --muted: #625c52;
+  --line: #cdc4b1;
+  --line-strong: #111114;
+
+  /* Obsidian (dark bands and dark theme) */
+  --obsidian: #0b0b0d;
+  --obsidian-2: #131318;
+  --obsidian-card: #1a1a21;
+  --obsidian-line: #2d2d36;
+  --bone: #f4efe4;
+  --bone-muted: #a9a294;
+
+  /* Signal */
+  --signal: #c91432;
+  --signal-strong: #a30f26;
+  --signal-bright: #ff3d5a;
+  --signal-soft: #ffb3bd;
+  --cyan: #22d3ee;
+  --cyan-ink: #0b6f7c;
+  --yellow: #f4c430;
+  --ok: #0f7a52;
+  --ok-bright: #3ddc97;
+
+  /* Type */
+  --font-display: "Anton", "Arial Narrow", sans-serif;
+  --font-body: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --shadow-hard: 6px 6px 0 var(--ink);
+  --shadow-red: 6px 6px 0 var(--signal);
+  --shadow-soft: 0 24px 60px -32px rgb(17 17 20 / 45%);
+  --maxw: 1180px;
+  --gutter: clamp(20px, 4vw, 48px);
+}

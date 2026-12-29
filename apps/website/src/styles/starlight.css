@@ -1,0 +1,270 @@
+@import "@fontsource/anton/400.css";
+@import "@fontsource-variable/space-grotesk/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "./tokens.css";
+
+/* Map the ULTRON palette onto Starlight's design tokens for both themes. */
+:root,
+:root[data-theme="dark"] {
+  --sl-color-bg: #0b0b0d;
+  --sl-color-bg-nav: #0d0d10;
+  --sl-color-bg-sidebar: #111116;
+  --sl-color-bg-inline-code: #1c1c24;
+  --sl-color-bg-accent: #c91432;
+  --sl-color-hairline: #2d2d36;
+  --sl-color-hairline-light: #23232b;
+  --sl-color-hairline-shade: #050506;
+  --sl-color-text: #f4efe4;
+  --sl-color-text-accent: #ffb3bd;
+  --sl-color-text-invert: #0b0b0d;
+  --sl-color-white: #f4efe4;
+  --sl-color-black: #0b0b0d;
+  --sl-color-gray-1: #f4efe4;
+  --sl-color-gray-2: #d8d1c4;
+  --sl-color-gray-3: #aba496;
+  --sl-color-gray-4: #7d776c;
+  --sl-color-gray-5: #3a3a45;
+  --sl-color-gray-6: #1c1c23;
+  --sl-color-gray-7: #131318;
+  --sl-color-accent-low: #3d0e19;
+  --sl-color-accent: #ff3d5a;
+  --sl-color-accent-high: #ffb3bd;
+  --sl-color-orange-low: #3a260e;
+  --sl-color-orange: #f4c430;
+  --sl-color-orange-high: #ffe7a3;
+  --sl-color-green-low: #10301f;
+  --sl-color-green: #3ddc97;
+  --sl-color-green-high: #b9f3d9;
+  --sl-color-blue-low: #122b31;
+  --sl-color-blue: #22d3ee;
+  --sl-color-blue-high: #b5f2fb;
+  --sl-color-purple-low: #2a1736;
+  --sl-color-purple: #d4a5ff;
+  --sl-color-purple-high: #eed9ff;
+  --sl-color-red-low: #3d0e19;
+  --sl-color-red: #ff3d5a;
+  --sl-color-red-high: #ffb3bd;
+  --sl-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --sl-shadow-md: 0 12px 30px -12px rgb(0 0 0 / 65%);
+  --sl-shadow-lg: 0 28px 60px -24px rgb(0 0 0 / 75%);
+}
+
+:root[data-theme="light"] {
+  --sl-color-bg: #f7f3ea;
+  --sl-color-bg-nav: #f7f3ea;
+  --sl-color-bg-sidebar: #efe8d9;
+  --sl-color-bg-inline-code: #e9e1d1;
+  --sl-color-bg-accent: #a30f26;
+  --sl-color-hairline: #d5ccba;
+  --sl-color-hairline-light: #e4dccd;
+  --sl-color-hairline-shade: #bdb29d;
+  --sl-color-text: #17171b;
+  --sl-color-text-accent: #a30f26;
+  --sl-color-text-invert: #fbf8f1;
+  --sl-color-white: #111114;
+  --sl-color-black: #f7f3ea;
+  --sl-color-gray-1: #17171b;
+  --sl-color-gray-2: #2e2e35;
+  --sl-color-gray-3: #5f594f;
+  --sl-color-gray-4: #817a6d;
+  --sl-color-gray-5: #c9bfab;
+  --sl-color-gray-6: #e9e1d1;
+  --sl-color-gray-7: #f1ebdf;
+  --sl-color-accent-low: #f7dde1;
+  --sl-color-accent: #a30f26;
+  --sl-color-accent-high: #6f0818;
+  --sl-color-orange-low: #fbedcd;
+  --sl-color-orange: #7a5200;
+  --sl-color-orange-high: #543800;
+  --sl-color-green-low: #dff3e8;
+  --sl-color-green: #0c5c40;
+  --sl-color-green-high: #08422e;
+  --sl-color-blue-low: #d7f1f5;
+  --sl-color-blue: #0b6f7c;
+  --sl-color-blue-high: #08535d;
+  --sl-color-purple-low: #efe2fc;
+  --sl-color-purple: #5e2b8f;
+  --sl-color-purple-high: #451f6b;
+  --sl-color-red-low: #f7dde1;
+  --sl-color-red: #a30f26;
+  --sl-color-red-high: #6f0818;
+  --sl-shadow-sm: 0 1px 2px rgb(17 17 20 / 10%);
+  --sl-shadow-md: 0 12px 30px -16px rgb(17 17 20 / 28%);
+  --sl-shadow-lg: 0 28px 60px -28px rgb(17 17 20 / 35%);
+}
+
+:root {
+  --sl-font: var(--font-body);
+  --sl-font-mono: var(--font-mono);
+  --sl-content-width: 52rem;
+  --sl-sidebar-width: 17.5rem;
+  --sl-nav-height: 4.25rem;
+  --sl-nav-pad-x: 1.1rem;
+  --sl-text-h1: 2.35rem;
+  --sl-text-h2: 1.75rem;
+  --sl-text-h3: 1.25rem;
+  --sl-line-height: 1.65;
+}
+
+@media (min-width: 50rem) {
+  :root {
+    --sl-text-h1: 2.75rem;
+  }
+}
+
+body {
+  font-family: var(--font-body);
+  font-feature-settings: "ss01", "cv11";
+}
+
+h1,
+h2,
+h3,
+h4,
+.site-title {
+  font-family: var(--font-body);
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-weight: 700;
+}
+
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.main-pane h2 {
+  padding-top: 1rem;
+  border-top-color: var(--sl-color-hairline);
+}
+
+:not(pre) > code {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 5px;
+  padding: 0.12em 0.36em;
+  font-weight: 600;
+}
+
+.sl-markdown-content a:not(.sl-link-button):not(.card):not(.starlight-aside a) {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* Header override */
+.header .brand {
+  color: var(--sl-color-text);
+  text-decoration: none;
+}
+
+.header .brand-word {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: var(--sl-color-text);
+}
+
+/* Sidebar refinements */
+.sidebar-pane {
+  border-inline-end: 1px solid var(--sl-color-hairline);
+}
+
+.sidebar-content a.large {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.sidebar-content a.large[aria-current="page"] {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-text-accent);
+}
+
+.sidebar-content .group-label span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sl-color-gray-3);
+}
+
+/* Content polish */
+.sl-markdown-content table {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 10px;
+  font-size: 0.92rem;
+}
+
+.sl-markdown-content th {
+  background: var(--sl-color-gray-6);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sl-markdown-content td,
+.sl-markdown-content th {
+  border-color: var(--sl-color-hairline);
+}
+
+.sl-markdown-content :is(h2, h3) {
+  scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
+}
+
+starlight-toc a[aria-current="true"] {
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+}
+
+.card {
+  border-radius: 12px;
+  border-color: var(--sl-color-hairline);
+  background: var(--sl-color-gray-7);
+}
+
+.card:hover {
+  border-color: var(--sl-color-accent);
+}
+
+.sl-link-button.primary {
+  background: var(--sl-color-accent);
+  border-color: var(--sl-color-accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.sl-link-button.primary:hover {
+  background: var(--sl-color-accent-high);
+  border-color: var(--sl-color-accent-high);
+  color: #fff;
+}
+
+.sl-link-button.secondary {
+  border-color: var(--sl-color-hairline-shade);
+  color: var(--sl-color-text);
+}
+
+.expressive-code .frame {
+  border-radius: 12px;
+}
+
+.ech,
+.ec-line {
+  font-size: 0.86rem;
+}
+
+/* Landing page is standalone; these tokens keep docs consistent if embedded. */
+.sl-markdown-content blockquote {
+  border-inline-start: 3px solid var(--sl-color-accent);
+  color: var(--sl-color-gray-2);
+}
+
+kbd {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 5px;
+  padding: 0.1em 0.4em;
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--sl-color-gray-6);
+}

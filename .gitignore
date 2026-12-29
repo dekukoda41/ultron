@@ -26,6 +26,11 @@ name-lists/*.yaml
 /apps/desktop/coverage/
 /apps/desktop/src-tauri/gen/
 
+# Website (Astro + Starlight)
+/apps/website/node_modules/
+/apps/website/dist/
+/apps/website/.astro/
+
 # Graph analysis output
 /graphify-out/
 

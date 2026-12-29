@@ -85,6 +85,9 @@ first_match() {
 copy_licenses() {
   cp "${ROOT}/LICENSE" "$1/LICENSE"
   cp "${ROOT}/THIRD_PARTY_NOTICES.md" "$1/THIRD_PARTY_NOTICES.md"
+  if [[ -f "${ROOT}/AUTHORS" ]]; then
+    cp "${ROOT}/AUTHORS" "$1/AUTHORS"
+  fi
 }
 
 write_readme() {
