@@ -99,6 +99,8 @@ library from the application.
 
 Start the desktop app: ${launcher}
 Optional command line tool: ${cli}
+Keep all files together in this folder and use the launcher shown above.
+Native installers (MSI/DEB/RPM/AppImage/DMG) are separate downloads.
 
 Portable data
 -------------
@@ -119,7 +121,7 @@ EOF
 }
 
 add_cli_portable() {
-  local cli="$1" name="$2" stage="${STAGE}/ultron-${VERSION}-${PLATFORM}-cli"
+  local cli="$1" name="$2" stage="${STAGE}/ULTRON-${VERSION}-${PLATFORM}-cli"
   mkdir -p "${stage}"
   cp "${cli}" "${stage}/${name}"
   cp "${PDFIUM}" "${stage}/${PDFIUM_NAME}"
@@ -127,9 +129,9 @@ add_cli_portable() {
   copy_licenses "${stage}"
   write_readme "${stage}/README-PORTABLE.txt" "not included - this archive contains the CLI" "./${name}"
   if [[ "${PLATFORM}" == "windows-x64" ]]; then
-    package_zip "${stage}" "ultron-${VERSION}-${PLATFORM}-cli.zip"
+    package_zip "${stage}" "ULTRON-${VERSION}-${PLATFORM}-cli.zip"
   else
-    package_tar "${stage}" "ultron-${VERSION}-${PLATFORM}-cli.tar.gz"
+    package_tar "${stage}" "ULTRON-${VERSION}-${PLATFORM}-cli.tar.gz"
   fi
 }
 
@@ -150,16 +152,16 @@ case "${PLATFORM}" in
     CLI="target/release/ultron"
     require_file "${BIN}"
     require_file "${CLI}"
-    STAGE_DIR="${STAGE}/ultron-${VERSION}-${PLATFORM}-portable"
+    STAGE_DIR="${STAGE}/ULTRON-${VERSION}-${PLATFORM}-portable"
     mkdir -p "${STAGE_DIR}"
-    cp "${BIN}" "${STAGE_DIR}/ultron-desktop"
+    cp "${BIN}" "${STAGE_DIR}/ULTRON"
     cp "${CLI}" "${STAGE_DIR}/ultron"
     cp "${PDFIUM}" "${STAGE_DIR}/${PDFIUM_NAME}"
-    chmod +x "${STAGE_DIR}/ultron-desktop" "${STAGE_DIR}/ultron"
+    chmod +x "${STAGE_DIR}/ULTRON" "${STAGE_DIR}/ultron"
     printf 'ULTRON portable distribution\n' > "${STAGE_DIR}/ultron.portable"
     copy_licenses "${STAGE_DIR}"
-    write_readme "${STAGE_DIR}/README-PORTABLE.txt" "./ultron-desktop" "./ultron"
-    package_tar "${STAGE_DIR}" "ultron-${VERSION}-${PLATFORM}-portable.tar.gz"
+    write_readme "${STAGE_DIR}/README-PORTABLE.txt" "./ULTRON" "./ultron"
+    package_tar "${STAGE_DIR}" "ULTRON-${VERSION}-${PLATFORM}-portable.tar.gz"
 
     cp "${CLI}" "${OUT}/ultron-${VERSION}-${PLATFORM}"
     add_cli_portable "${CLI}" "ultron"
@@ -176,15 +178,15 @@ case "${PLATFORM}" in
     CLI="target/release/ultron.exe"
     require_file "${BIN}"
     require_file "${CLI}"
-    STAGE_DIR="${STAGE}/ultron-${VERSION}-${PLATFORM}-portable"
+    STAGE_DIR="${STAGE}/ULTRON-${VERSION}-${PLATFORM}-portable"
     mkdir -p "${STAGE_DIR}"
-    cp "${BIN}" "${STAGE_DIR}/ultron-desktop.exe"
+    cp "${BIN}" "${STAGE_DIR}/ULTRON.exe"
     cp "${CLI}" "${STAGE_DIR}/ultron.exe"
     cp "${PDFIUM}" "${STAGE_DIR}/${PDFIUM_NAME}"
     printf 'ULTRON portable distribution\n' > "${STAGE_DIR}/ultron.portable"
     copy_licenses "${STAGE_DIR}"
-    write_readme "${STAGE_DIR}/README-PORTABLE.txt" "ultron-desktop.exe" "ultron.exe"
-    package_zip "${STAGE_DIR}" "ultron-${VERSION}-${PLATFORM}-portable.zip"
+    write_readme "${STAGE_DIR}/README-PORTABLE.txt" "ULTRON.exe" "ultron.exe"
+    package_zip "${STAGE_DIR}" "ULTRON-${VERSION}-${PLATFORM}-portable.zip"
 
     cp "${CLI}" "${OUT}/ultron-${VERSION}-${PLATFORM}.exe"
     add_cli_portable "${CLI}" "ultron.exe"
@@ -200,7 +202,7 @@ case "${PLATFORM}" in
     require_file "${BIN}"
     require_file "${CLI}"
     APP="$(first_match 'target/release/bundle/macos/*.app')"
-    STAGE_DIR="${STAGE}/ultron-${VERSION}-${PLATFORM}-portable"
+    STAGE_DIR="${STAGE}/ULTRON-${VERSION}-${PLATFORM}-portable"
     mkdir -p "${STAGE_DIR}"
     cp -R "${APP}" "${STAGE_DIR}/$(basename "${APP}")"
     APP_STAGED="${STAGE_DIR}/$(basename "${APP}")"
@@ -218,7 +220,7 @@ case "${PLATFORM}" in
     copy_licenses "${STAGE_DIR}"
     write_readme "${STAGE_DIR}/README-PORTABLE.txt" "ULTRON.app" "./ultron"
     ditto -c -k --sequesterRsrc --keepParent "${STAGE_DIR}" \
-      "${OUT}/ultron-${VERSION}-${PLATFORM}-portable.zip"
+      "${OUT}/ULTRON-${VERSION}-${PLATFORM}-portable.zip"
 
     cp "${CLI}" "${OUT}/ultron-${VERSION}-${PLATFORM}"
     add_cli_portable "${CLI}" "ultron"

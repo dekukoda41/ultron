@@ -3,7 +3,7 @@
 //
 // Usage:
 //   node scripts/verify-version.mjs
-//   node scripts/verify-version.mjs --tag v0.0.1
+//   node scripts/verify-version.mjs --tag v0.0.1-beta
 //
 // Release tags must be `v<version>`; the tag check catches a forgotten
 // version bump before any release artifacts are built.

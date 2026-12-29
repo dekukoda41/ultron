@@ -49,7 +49,7 @@ export function Sidebar({
             <div className="sidebar-brand-text">
               <span className="brand-name">{t("app.name")}</span>
               <span className="brand-tagline">{t("app.tagline")}</span>
-              <span className="brand-version">v{appInfo?.version ?? "0.0.1"}</span>
+              <span className="brand-version">v{appInfo?.version ?? "0.0.1-beta"}</span>
             </div>
           )}
           <IconButton

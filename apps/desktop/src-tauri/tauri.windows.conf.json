@@ -2,6 +2,11 @@
   "bundle": {
     "resources": {
       "../../../vendor/pdfium/x86_64-pc-windows-msvc/pdfium.dll": "pdfium.dll"
+    },
+    "windows": {
+      "wix": {
+        "version": "0.0.1"
+      }
     }
   }
 }

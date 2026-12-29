@@ -4,7 +4,7 @@
   <p><b>Synthetic document intelligence.</b><br>
   Rename PDFs, images, Word and Excel files from their content using AI and local OCR.</p>
   <p>
-    <img src="https://img.shields.io/badge/version-0.0.1-e11d48" alt="Version 0.0.1">
+    <img src="https://img.shields.io/badge/version-0.0.1--beta-e11d48" alt="Version 0.0.1-beta">
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0891b2" alt="Platforms">
     <img src="https://img.shields.io/badge/Rust-2024-000000?logo=rust" alt="Rust 2024">
     <img src="https://img.shields.io/badge/Tauri-v2-24c8db?logo=tauri" alt="Tauri v2">
@@ -197,10 +197,10 @@ See [config.yaml.example](config.yaml.example) for every option and [docs/guide.
 Version tags (`v<version>`) trigger the release workflow: it verifies that `Cargo.toml`, `apps/desktop/package.json` and `tauri.conf.json` agree, then calls the shared `desktop-build.yml` matrix for Linux x64, Windows x64 and macOS arm64. Each platform produces:
 
 - native installers: `.deb`/`.rpm`/AppImage (Linux), `.msi`/NSIS setup (Windows), `.dmg` (macOS);
-- portable desktop archives: `.tar.gz` (Linux) and `.zip` (Windows, macOS `.app` bundle);
-- portable CLI archives with the pinned PDFium library included, plus standalone `ultron` binaries (for package managers or existing PDFium installations; point `ULTRON_PDFIUM_DIR` at a library or install PDFium system-wide).
+- portable desktop archives `ULTRON-<version>-<platform>-portable.tar.gz` (Linux) and `.zip` (Windows with `ULTRON.exe`, macOS with `ULTRON.app`), each containing the pinned PDFium library, `ultron.portable` marker, CLI and licenses;
+- portable CLI archives `ULTRON-<version>-<platform>-cli.*` with the pinned PDFium library, plus standalone `ultron-<version>-<platform>` binaries (for package managers or existing PDFium installations; point `ULTRON_PDFIUM_DIR` at a library or install PDFium system-wide).
 
-Tauri bundles include PDFium through the platform-specific `tauri.<platform>.conf.json` resource maps, and the core loader finds it next to the executable or in the installed resource directory. The publish job generates `SHA256SUMS.txt` and opens a draft GitHub release for review. All supported platforms verify pinned PDFium checksums during the build.
+Tauri bundles include PDFium through the platform-specific `tauri.<platform>.conf.json` resource maps, and the core loader finds it next to the executable or in the installed resource directory. The publish job generates `SHA256SUMS.txt` and creates a draft GitHub release; tags with a pre-release suffix such as `v0.0.1-beta` are marked as GitHub pre-releases. Windows MSI uses a numeric `bundle.windows.wix.version` override because WiX does not accept non-numeric pre-release identifiers. All supported platforms verify pinned PDFium checksums during the build.
 
 ## License
 

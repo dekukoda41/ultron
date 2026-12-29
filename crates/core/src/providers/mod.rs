@@ -597,10 +597,10 @@ fn get_json(
             .map(str::to_string)
     });
     let mut err = classify(kind, status, retry_after, &body).with_request_id(request_id);
-    if err.status == Some(404) {
-        err.hint.get_or_insert_with(|| {
-            "Model discovery returned 404. Use the API root only (OpenAI/xAI/Anthropic end in /v1, Gemini in /v1beta) without /models, /chat/completions or /responses.".into()
-        });
+    if err.status == Some(404) && err.hint.is_none() {
+        err.hint = Some(
+            "Model discovery returned 404. Use the API root only (OpenAI/xAI/Anthropic end in /v1, Gemini in /v1beta) without /models, /chat/completions or /responses.".into(),
+        );
     }
     Err(err)
 }

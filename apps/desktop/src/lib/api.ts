@@ -85,7 +85,7 @@ export async function onPlanEvent(handler: (event: PlanEvent) => void): Promise<
 const nowIso = () => new Date().toISOString();
 
 const demoConfig = (): ConfigView => ({
-  version: "0.0.1",
+  version: "0.0.1-beta",
   schemaVersion: 4,
   configExists: true,
   configPath: "~/.config/ultron/config.yaml",
@@ -331,7 +331,7 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
   switch (cmd) {
     case "app_info":
       return out({
-        version: "0.0.1",
+        version: "0.0.1-beta",
         configPath: mock.config.configPath,
         envPath: mock.config.envPath,
         dataDir: mock.config.dataDir,

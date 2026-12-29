@@ -63,7 +63,7 @@ This file is the source of truth for how the repository is structured and how to
 ## Versioning and identity
 
 - Product name: **ULTRON** (uppercase in UI, documentation and bundle metadata).
-- Version: `0.0.1` in the workspace manifest, `apps/desktop/package.json` and `apps/desktop/src-tauri/tauri.conf.json`. Keep them in sync; `node scripts/verify-version.mjs` and the release preflight enforce this.
+- Version: `0.0.1-beta` in the workspace manifest, `apps/desktop/package.json` and `apps/desktop/src-tauri/tauri.conf.json`. Keep them in sync; `node scripts/verify-version.mjs` and the release preflight enforce this.
 - Technical identifiers stay lowercase: crates `ultron-core`, `ultron-cli`, `ultron-desktop`; CLI binary `ultron`; bundle identifier `ai.ultron.desktop`; env vars prefixed `ULTRON_`.
 - The brand mark is `assets/icon.svg`; regenerate PNG/ICO/ICNS files in `assets/icons/` and copy them to `apps/desktop/src-tauri/icons/` after changes. The React mark lives in `components/Icons.tsx` (`BrandMark`).
 

@@ -79,6 +79,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          # SemVer pre-release tags (v0.0.1-beta, v0.0.2-rc.1) are marked as
+          # GitHub pre-releases and never become the repository's latest release.
+          pre_flags=()
+          if [[ "${TAG}" == *-* ]]; then
+            pre_flags=(--prerelease)
+          fi
           if gh release view "${TAG}" >/dev/null 2>&1; then
             # Re-runs may refresh a draft, but never overwrite a published release.
             draft="$(gh release view "${TAG}" --json isDraft --jq .isDraft)"
@@ -87,9 +93,11 @@ jobs:
               exit 1
             fi
             gh release upload "${TAG}" release/* --clobber
+            gh release edit "${TAG}" --title "ULTRON ${TAG}" "${pre_flags[@]}"
           else
             gh release create "${TAG}" release/* \
               --draft \
               --generate-notes \
-              --title "ULTRON ${TAG}"
+              --title "ULTRON ${TAG}" \
+              "${pre_flags[@]}"
           fi
