@@ -1,0 +1,63 @@
+---
+import { type Locale, getDictionary } from "../../i18n/landing";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { SITE, localizedHref } from "../../lib/urls";
+
+interface Props {
+  locale?: Locale;
+}
+const { locale = "en" } = Astro.props;
+const t = getDictionary(locale);
+const r = t.releases;
+---
+
+<SiteLayout locale={locale} pagePath="releases/" title={r.metaTitle} description={r.description}>
+  <div class="simple-page">
+    <div class="shell">
+      <p class="eyebrow">{r.eyebrow}</p>
+      <h1>{r.title}</h1>
+      <p class="simple-lede">{r.lede}</p>
+
+      <div class="simple-actions">
+        <a class="btn btn-signal" href={SITE.release}>{r.primary.replace("{version}", SITE.version)} <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-ghost" href={SITE.checksums}>{r.checksums}</a>
+        <a class="btn btn-ghost" href={SITE.releases}>{r.all}</a>
+      </div>
+
+      <div class="simple-grid">
+        {r.cards.map((card) => (
+          <article class="simple-card">
+            <h2>{card.title}</h2>
+            <ul>
+              {card.items.map((item) => <li>{item}</li>)}
+            </ul>
+          </article>
+        ))}
+      </div>
+
+      <p class="simple-note">
+        <strong>{r.noteStrong}</strong> {r.noteBefore} <code>SHA256SUMS.txt</code> {r.noteAfter}
+        <a href={`${SITE.repo}/issues`}>{r.noteLink}</a> {r.noteTail}
+      </p>
+
+      <div class="simple-grid simple-grid-extra">
+        {r.extra.map((card, index) => (
+          <article class="simple-card">
+            <h2>{card.title}</h2>
+            <p class="simple-card-body">
+              {index === 0 && card.body}
+              {index === 1 && card.body}
+              {index === 2 && (
+                <>
+                  {card.body.replace(/\.$/, "")} —{" "}
+                  <a href={localizedHref(locale, "guide/")}>{r.docsGuide}</a> ·{" "}
+                  <a href={localizedHref(locale, "providers/")}>{r.docsProviders}</a>.
+                </>
+              )}
+            </p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+</SiteLayout>

@@ -1,15 +1,17 @@
 ---
-import { href } from "../../lib/urls";
+import type { Locale } from "../../i18n/landing";
+import { href, localizedHref } from "../../lib/urls";
 
 interface Props {
   /** Render the ULTRON wordmark next to the minted square mark. */
   wordmark?: boolean;
   class?: string;
+  locale?: Locale;
 }
-const { wordmark = true, class: className = "" } = Astro.props;
+const { wordmark = true, class: className = "", locale = "en" } = Astro.props;
 ---
 
-<a class:list={["brand", className]} href={href("")} aria-label="ULTRON home">
+<a class:list={["brand", className]} href={localizedHref(locale)} aria-label="ULTRON">
   <img src={href("icon.svg")} alt="" width="34" height="34" />
   {wordmark && <span class="brand-word">ULTRON</span>}
 </a>
@@ -28,7 +30,7 @@ const { wordmark = true, class: className = "" } = Astro.props;
     border-radius: 7px;
   }
   .brand-word {
-    font-family: var(--font-display);
+    font-family: "Anton", "Arial Narrow", sans-serif;
     font-size: 1.55rem;
     letter-spacing: 0.045em;
     text-transform: uppercase;

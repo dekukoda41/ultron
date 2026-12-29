@@ -1,40 +1,37 @@
 ---
-import { SITE, href } from "../../lib/urls";
+import { type Locale, getDictionary } from "../../i18n/landing";
+import { SITE, localizedHref } from "../../lib/urls";
+
+interface Props {
+  locale?: Locale;
+}
+const { locale = "en" } = Astro.props;
+const t = getDictionary(locale);
+const r = t.release;
 ---
 
 <section class="release" aria-labelledby="release-title">
   <div class="shell release-grid">
     <div class="release-copy">
-      <p class="eyebrow eyebrow-light">First public beta</p>
-      <h2 id="release-title">Try ULTRON v{SITE.version}.</h2>
-      <p>
-        A real desktop build for Linux, Windows and Apple Silicon, plus a signed-off source tree you can read before
-        you run it. Early software: back up an archive before your first large batch and verify the checksums.
-      </p>
+      <p class="eyebrow eyebrow-light">{r.eyebrow}</p>
+      <h2 id="release-title">{r.titlePrefix} <span dir="ltr" class="version-inline">v{SITE.version}</span>{r.titleSuffix}</h2>
+      <p>{r.body}</p>
       <div class="release-actions">
         <a class="btn btn-paper" href={SITE.release}>
-          Get the beta on GitHub
+          {r.primary}
           <span aria-hidden="true">↗</span>
         </a>
-        <a class="btn btn-outline-light" href={href("releases/")}>Platforms &amp; checksums</a>
+        <a class="btn btn-outline-light" href={localizedHref(locale, "releases/")}>{r.secondary}</a>
       </div>
     </div>
     <ul class="release-matrix" role="list">
-      <li>
-        <span class="os-tag">Linux</span>
-        <strong>Ubuntu 24.04 · x86_64</strong>
-        <span class="format-tags"><i>AppImage</i><i>.deb</i><i>.rpm</i><i>CLI</i></span>
-      </li>
-      <li>
-        <span class="os-tag">Windows</span>
-        <strong>Windows 10 / 11 · x64</strong>
-        <span class="format-tags"><i>NSIS .exe</i><i>.msi</i><i>CLI</i></span>
-      </li>
-      <li>
-        <span class="os-tag">macOS</span>
-        <strong>macOS 13.4+ · Apple Silicon</strong>
-        <span class="format-tags"><i>.dmg</i><i>portable</i><i>CLI</i></span>
-      </li>
+      {r.matrix.map((item) => (
+        <li>
+          <span class="os-tag">{item.os}</span>
+          <strong dir="ltr">{item.platform}</strong>
+          <span class="format-tags">{item.tags.map((tag) => <i>{tag}</i>)}</span>
+        </li>
+      ))}
     </ul>
   </div>
 </section>
@@ -42,10 +39,9 @@ import { SITE, href } from "../../lib/urls";
 <div class="disclaimer-strip">
   <div class="shell">
     <p>
-      <strong>Before you install:</strong> beta builds are not notarized or code-signed yet. Review
-      <a href={SITE.checksums}>SHA256SUMS.txt</a> and the
-      <a href={`${SITE.repo}/releases/tag/v${SITE.version}`}>release notes</a>. PDFium and OCR components are bundled
-      from pinned upstream releases.
+      <strong>{r.disclaimerStrong}</strong> {r.disclaimerBefore}
+      <a href={SITE.checksums}>SHA256SUMS.txt</a> {locale === "en" ? "and" : locale === "fr" ? "et" : "و"}
+      <a href={SITE.release}>{r.disclaimerNotes}</a>. {r.disclaimerAfter}
     </p>
   </div>
 </div>

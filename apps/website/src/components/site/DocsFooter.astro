@@ -1,17 +1,19 @@
 ---
-import { SITE, href } from "../../lib/urls";
+import { getDictionary, type Locale } from "../../i18n/landing";
+import { SITE, localizedHref } from "../../lib/urls";
+
+const route = Astro.locals.starlightRoute;
+const locale: Locale = route.lang === "fr" ? "fr" : route.lang === "ar" ? "ar" : "en";
+const t = getDictionary(locale).docsShell;
 ---
 
 <footer class="docs-shell-footer">
-  <p>
-    ULTRON <span>·</span> MIT License <span>·</span> Original synthetic artwork, not affiliated with Marvel or any AI
-    provider.
-  </p>
+  <p>ULTRON · {t.footer}</p>
   <div class="docs-shell-links">
-    <a href={href("")}>Home</a>
-    <a href={href("releases/")}>Releases</a>
-    <a href={SITE.repo} rel="noopener noreferrer">Source</a>
-    <a href={`${SITE.repo}/blob/main/THIRD_PARTY_NOTICES.md`} rel="noopener noreferrer">Notices</a>
+    <a href={localizedHref(locale)}>{t.home}</a>
+    <a href={localizedHref(locale, "releases/")}>{t.releases}</a>
+    <a href={SITE.repo} rel="noopener noreferrer">{t.source}</a>
+    <a href={`${SITE.repo}/blob/main/THIRD_PARTY_NOTICES.md`} rel="noopener noreferrer">{t.notices}</a>
   </div>
 </footer>
 
@@ -30,10 +32,6 @@ import { SITE, href } from "../../lib/urls";
   }
   p {
     margin: 0;
-  }
-  span {
-    margin: 0 0.25rem;
-    color: var(--sl-color-gray-4);
   }
   .docs-shell-links {
     display: flex;

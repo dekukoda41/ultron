@@ -1,25 +1,32 @@
 ---
 import Search from "virtual:starlight/components/Search";
+import LanguageSelect from "virtual:starlight/components/LanguageSelect";
 import ThemeSelect from "virtual:starlight/components/ThemeSelect";
-import { SITE, href } from "../../lib/urls";
+import { getDictionary, type Locale } from "../../i18n/landing";
+import { SITE, localizedHref } from "../../lib/urls";
 import Logo from "./Logo.astro";
+
+const route = Astro.locals.starlightRoute;
+const locale: Locale = route.lang === "fr" ? "fr" : route.lang === "ar" ? "ar" : "en";
+const t = getDictionary(locale).docsShell;
 ---
 
 <div class="header docs-header">
   <div class="title-wrapper sl-flex">
-    <Logo />
-    <span class="docs-badge">Docs</span>
+    <Logo locale={locale} />
+    <span class="docs-badge">{t.badge}</span>
   </div>
   <div class="docs-header-links">
-    <a href={href("")}>Home</a>
-    <a href={href("releases/")}>Releases</a>
-    <a href={SITE.repo} rel="noopener noreferrer">GitHub</a>
+    <a href={localizedHref(locale)}>{t.home}</a>
+    <a href={localizedHref(locale, "releases/")}>{t.releases}</a>
+    <a href={SITE.repo} rel="noopener noreferrer">{t.github}</a>
   </div>
   <div class="sl-flex docs-search">
     <Search />
   </div>
   <div class="sl-hidden md:sl-flex right-group">
     <ThemeSelect />
+    <LanguageSelect />
   </div>
 </div>
 
@@ -45,6 +52,7 @@ import Logo from "./Logo.astro";
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
+    white-space: nowrap;
   }
   .docs-header-links {
     display: none;
@@ -56,6 +64,7 @@ import Logo from "./Logo.astro";
   .docs-header-links a {
     color: var(--sl-color-gray-2);
     text-decoration: none;
+    white-space: nowrap;
   }
   .docs-header-links a:hover {
     color: var(--sl-color-text-accent);

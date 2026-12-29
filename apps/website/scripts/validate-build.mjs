@@ -47,6 +47,20 @@ const required = [
   "architecture/index.html",
   "research/index.html",
   "releases/index.html",
+  "fr/index.html",
+  "fr/guide/index.html",
+  "fr/providers/index.html",
+  "fr/cli/index.html",
+  "fr/architecture/index.html",
+  "fr/research/index.html",
+  "fr/releases/index.html",
+  "ar/index.html",
+  "ar/guide/index.html",
+  "ar/providers/index.html",
+  "ar/cli/index.html",
+  "ar/architecture/index.html",
+  "ar/research/index.html",
+  "ar/releases/index.html",
   "sitemap-index.xml",
   "sitemap-0.xml",
   "robots.txt",
@@ -80,8 +94,93 @@ if (!existsSync(dist)) {
 // 2. Landing page metadata, assets and copy checks
 // ---------------------------------------------------------------------------
 const home = readFileSync(join(dist, "index.html"), "utf8");
+const localePages = [
+  { file: "index.html", lang: "en", dir: "ltr", path: "", ogLocale: "en_US" },
+  { file: "fr/index.html", lang: "fr", dir: "ltr", path: "fr/", ogLocale: "fr_FR" },
+  { file: "ar/index.html", lang: "ar", dir: "rtl", path: "ar/", ogLocale: "ar_AR" },
+  { file: "releases/index.html", lang: "en", dir: "ltr", path: "releases/", ogLocale: "en_US" },
+  {
+    file: "fr/releases/index.html",
+    lang: "fr",
+    dir: "ltr",
+    path: "fr/releases/",
+    ogLocale: "fr_FR",
+  },
+  {
+    file: "ar/releases/index.html",
+    lang: "ar",
+    dir: "rtl",
+    path: "ar/releases/",
+    ogLocale: "ar_AR",
+  },
+];
+for (const page of localePages) {
+  const file = join(dist, page.file);
+  if (!existsSync(file)) continue;
+  const html = readFileSync(file, "utf8");
+  const label = page.file;
+  if (!html.includes(`<html lang="${page.lang}" dir="${page.dir}">`)) {
+    fail(`${label}: expected <html lang="${page.lang}" dir="${page.dir}">`);
+  }
+  const canonical = `https://dekukoda41.github.io/ultron/${page.path}`;
+  if (!html.includes(`<link rel="canonical" href="${canonical}">`)) {
+    fail(`${label}: missing canonical ${canonical}`);
+  }
+  if (!html.includes(`<meta property="og:locale" content="${page.ogLocale}">`)) {
+    fail(`${label}: missing og:locale ${page.ogLocale}`);
+  }
+  if (!html.includes('name="description" content="')) fail(`${label}: missing meta description`);
+  for (const [lang, url] of [
+    ["en", `https://dekukoda41.github.io/ultron/${page.path.replace(/^(fr|ar)\//, "")}`],
+    ["fr", `https://dekukoda41.github.io/ultron/fr/${page.path.replace(/^(fr|ar)\//, "")}`],
+    ["ar", `https://dekukoda41.github.io/ultron/ar/${page.path.replace(/^(fr|ar)\//, "")}`],
+    ["x-default", `https://dekukoda41.github.io/ultron/${page.path.replace(/^(fr|ar)\//, "")}`],
+  ]) {
+    if (!html.includes(`hreflang="${lang}" href="${url}"`)) {
+      fail(`${label}: missing hreflang ${lang} alternate ${url}`);
+    }
+  }
+}
+
+for (const [file, lang, dir] of [
+  ["fr/guide/index.html", "fr", "ltr"],
+  ["ar/guide/index.html", "ar", "rtl"],
+  ["fr/providers/index.html", "fr", "ltr"],
+  ["ar/providers/index.html", "ar", "rtl"],
+  ["ar/cli/index.html", "ar", "rtl"],
+]) {
+  const path = join(dist, file);
+  if (!existsSync(path)) continue;
+  const html = readFileSync(path, "utf8");
+  if (!new RegExp(`<html[^>]*lang="${lang}"[^>]*dir="${dir}"`).test(html)) {
+    fail(`${file}: expected html lang=${lang} dir=${dir}`);
+  }
+  if (!html.includes('hreflang="x-default"')) fail(`${file}: missing hreflang alternates`);
+  if (!/<link rel="canonical" href="https:\/\/dekukoda41\.github\.io\/ultron\//.test(html)) {
+    fail(`${file}: missing canonical`);
+  }
+}
+
+const frGuide = existsSync(join(dist, "fr/guide/index.html"))
+  ? readFileSync(join(dist, "fr/guide/index.html"), "utf8")
+  : "";
+for (const optionUrl of ["/ultron/guide/", "/ultron/fr/guide/", "/ultron/ar/guide/"]) {
+  if (!frGuide.includes(`value="${optionUrl}"`))
+    fail(`fr/guide: language switcher missing ${optionUrl}`);
+}
+
+const sitemapEntries = existsSync(join(dist, "sitemap-0.xml"))
+  ? readFileSync(join(dist, "sitemap-0.xml"), "utf8")
+  : "";
+for (const url of [
+  "https://dekukoda41.github.io/ultron/fr/",
+  "https://dekukoda41.github.io/ultron/ar/guide/",
+  "https://dekukoda41.github.io/ultron/fr/releases/",
+]) {
+  if (!sitemapEntries.includes(`<loc>${url}</loc>`)) fail(`sitemap missing ${url}`);
+}
+
 const pageChecks = [
-  ['<html lang="en"', "html lang"],
   ['<meta name="viewport"', "viewport meta"],
   ["<title>ULTRON — Local-first document intelligence</title>", "page title"],
   ['<link rel="canonical" href="https://dekukoda41.github.io/ultron/"', "canonical url"],
@@ -215,6 +314,20 @@ for (const file of htmlFiles) {
 const assetsDir = join(dist, "_astro");
 if (existsSync(assetsDir)) {
   const assets = readdirSync(assetsDir);
+  if (!assets.some((file) => file.startsWith("noto-sans-arabic") && file.endsWith(".woff2"))) {
+    fail("missing self-hosted Noto Sans Arabic font asset");
+  }
+  if (!assets.some((file) => file.startsWith("anton-") && file.endsWith(".woff2"))) {
+    fail("missing self-hosted Anton display font asset");
+  }
+  const arHome = existsSync(join(dist, "ar/index.html"))
+    ? readFileSync(join(dist, "ar/index.html"), "utf8")
+    : "";
+  if (!arHome.includes("فوضى الملفات")) fail("Arabic landing page copy is missing");
+  const frHome = existsSync(join(dist, "fr/index.html"))
+    ? readFileSync(join(dist, "fr/index.html"), "utf8")
+    : "";
+  if (!frHome.includes("Le chaos des fichiers")) fail("French landing page copy is missing");
   const bytes = assets.reduce((sum, file) => sum + statSync(join(assetsDir, file)).size, 0);
   console.log(`Assets: ${assets.length} files, ${(bytes / 1024).toFixed(1)} KB total`);
   const landingCss = assets.filter((file) => file.endsWith(".css"));

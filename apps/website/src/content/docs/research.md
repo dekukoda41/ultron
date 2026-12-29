@@ -59,6 +59,15 @@ The project site and documentation were moved from a hand-written static page pl
   - The deploy workflow does not run on pull requests because this repository has no public Pages deploy-preview service; PR builds stay in **Website checks**. `pages.yml` does not use path filters on pull requests, avoiding the skipped-required-check trap.
   - Dependabot watches `/apps/website` separately from `/apps/desktop` because each app has its own lockfile.
 
+### Multilingual site (English, French, Arabic)
+
+- **Routing**: Starlight `locales` (`root` English, `fr`, `ar` with `dir: 'rtl'`) generates `/guide/`, `/fr/guide/` and `/ar/guide/` from `src/content/docs/{,fr/,ar/}`. The landing and releases pages mirror these paths in `src/pages/{,fr/,ar/}` using shared `HomePage`/`ReleasesPage` components and `SiteLayout`.
+- **One typed dictionary**: `src/i18n/landing.ts` holds English, French and Arabic strings for all landing/release/site chrome surfaces. The French and Arabic object literals are typed against the English shape so missing keys fail `astro check`.
+- **Metadata and discovery**: every localized page sets `<html lang dir>`, a self-referencing canonical URL, absolute `hreflang` alternates for `en`, `fr`, `ar` and `x-default`, localized title/description/OG locale and `inLanguage` in JSON-LD. Starlight emits matching alternates for docs. UI selects use native language names and `aria-current="page"`; the site never auto-redirects by browser language.
+- **RTL and Arabic type**: layout uses logical properties and mirrored directional glyphs. Arabic pages load Noto Sans Arabic (body) and Noto Kufi Arabic (display) alongside the Latin faces through Fontsource `unicode-range`, use heavier display weight without letter-spacing, looser leading and `dir="ltr"` on code, filenames, versions and terminal samples.
+- **Search**: Pagefind is multilingual and indexes each `<html lang>` separately; the header language picker keeps readers on the equivalent page in another locale.
+- **Verification**: `scripts/validate-build.mjs` asserts the localized routes, `lang`/`dir`, canonical/hreflang/OG locale tags, language switcher options, sitemap entries, Arabic/French landing copy and self-hosted Arabic/Latin font assets in addition to link and fragment checks.
+
 ### Repo standards
 
 The same pass added a [support policy](https://github.com/dekukoda41/ultron/blob/main/SUPPORT.md), a short [governance document](https://github.com/dekukoda41/ultron/blob/main/GOVERNANCE.md), an [accessibility statement](https://github.com/dekukoda41/ultron/blob/main/ACCESSIBILITY.md), CODEOWNERS, release-note categories, refreshed issue/PR templates and complete font license texts under `assets/licenses/`. `THIRD_PARTY_NOTICES.md` no longer describes a different project or contains the removed egui fonts.

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- French and Arabic versions of the landing page, releases page and all documentation pages, with Arabic RTL layout, Noto Sans Arabic and Noto Kufi Arabic fonts, self-referencing hreflang alternates, localized headers/footers/sidebars and a header language switcher (Starlight `LanguageSelect` on docs).
+- FAQ section on the landing page, localized skip links, language-aware metadata and Open Graph alternates.
 - Website rebuilt with Astro 7 + Starlight under `apps/website`: a standalone landing page, documentation with Pagefind search, a releases/platform page, 404 page, sitemap, Open Graph image and build validation (`npm run validate`).
 - New documentation pages for providers/models and the CLI; existing guide, architecture and engineering notes moved into the website content collection.
 - Support policy, governance, accessibility statement, CODEOWNERS, release-note categories and grouped Dependabot updates for the website.

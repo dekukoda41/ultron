@@ -1,0 +1,108 @@
+---
+import SiteFooter from "../components/site/SiteFooter.astro";
+import SiteHeader from "../components/site/SiteHeader.astro";
+import { LOCALE_META, type Locale, getDictionary } from "../i18n/landing";
+import { BASE, ORIGIN, SITE, alternateLinks, href, localizedUrl } from "../lib/urls";
+import "../styles/landing.css";
+
+interface Props {
+  locale?: Locale;
+  /** Path under the locale root: "" for the landing page, "releases/" for downloads. */
+  pagePath?: string;
+  title: string;
+  description: string;
+  /** Hide from search indexes (not used for public pages; kept for completeness). */
+  noindex?: boolean;
+}
+const { locale = "en", pagePath = "", title, description, noindex = false } = Astro.props;
+const meta = LOCALE_META[locale];
+const t = getDictionary(locale);
+const canonical = localizedUrl(locale, pagePath);
+const ogImage = `${ORIGIN}${BASE}og.png`;
+const alternates = alternateLinks(pagePath);
+const shareImageAlt: Record<Locale, string> = {
+  en: "ULTRON — file chaos, filed.",
+  fr: "ULTRON — le chaos des fichiers, classé.",
+  ar: "ULTRON — فوضى الملفات، صارت منظّمة.",
+};
+---
+
+<!doctype html>
+<html lang={meta.htmlLang} dir={meta.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {alternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
+    ))}
+    <meta name="robots" content={noindex ? "noindex" : "index,follow,max-image-preview:large"} />
+    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" type="image/svg+xml" href={href("icon.svg")} />
+    <link rel="sitemap" href={href("sitemap-index.xml")} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ULTRON" />
+    <meta property="og:locale" content={meta.ogLocale} />
+    {alternates.filter((alt) => alt.hreflang !== "x-default").map((alt) => (
+      <meta property="og:locale:alternate" content={alt.hreflang === "fr" ? "fr_FR" : "ar_AR"} />
+    ))}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={shareImageAlt[locale]} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <script type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "ULTRON",
+      operatingSystem: "Linux, Windows, macOS",
+      applicationCategory: "UtilitiesApplication",
+      softwareVersion: SITE.version,
+      license: "https://opensource.org/licenses/MIT",
+      url: localizedUrl(locale),
+      codeRepository: SITE.repo,
+      description,
+      inLanguage: meta.htmlLang,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    })} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{t.skip}</a>
+    <SiteHeader locale={locale} path={pagePath} />
+    <main id="main-content">
+      <slot />
+    </main>
+    <SiteFooter locale={locale} />
+
+    <script>
+      const header = document.querySelector("[data-site-header]");
+      const onScroll = () => {
+        if (!header) return;
+        header.classList.toggle("is-scrolled", window.scrollY > 12);
+      };
+      onScroll();
+      window.addEventListener("scroll", onScroll, { passive: true });
+
+      const menu = document.querySelector(".mobile-menu") as HTMLDetailsElement | null;
+      if (menu) {
+        menu.addEventListener("click", (event) => {
+          const target = event.target as HTMLElement | null;
+          if (target?.closest("a")) menu.open = false;
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") menu.open = false;
+        });
+      }
+    </script>
+  </body>
+</html>

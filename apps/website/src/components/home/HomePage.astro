@@ -1,0 +1,37 @@
+---
+import type { Locale } from "../../i18n/landing";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import Hero from "./Hero.astro";
+import HomeContent from "./HomeContent.astro";
+import ReleaseCta from "./ReleaseCta.astro";
+
+interface Props {
+  locale?: Locale;
+}
+const { locale = "en" } = Astro.props;
+
+const meta: Record<Locale, { title: string; description: string }> = {
+  en: {
+    title: "ULTRON — Local-first document intelligence",
+    description:
+      "ULTRON reads invoices and documents on your machine, asks your AI provider for structured fields, proposes clean filenames, and renames with a reversible journal.",
+  },
+  fr: {
+    title: "ULTRON — Intelligence documentaire locale",
+    description:
+      "ULTRON lit vos factures et documents sur votre machine, demande à votre fournisseur d’IA des champs structurés, propose des noms de fichiers propres et renomme avec un journal réversible.",
+  },
+  ar: {
+    title: "ULTRON — ذكاء مستندات محلي أولًا",
+    description:
+      "يقرأ ULTRON فواتيرك ومستنداتك على جهازك، ويطلب من مزوّد الذكاء الاصطناعي حقولًا منظّمة، ويقترح أسماء ملفات نظيفة، ويعيد التسمية مع سجل تراجع قابل للاستعادة.",
+  },
+};
+const { title, description } = meta[locale];
+---
+
+<SiteLayout locale={locale} title={title} description={description}>
+  <Hero locale={locale} />
+  <HomeContent locale={locale} />
+  <ReleaseCta locale={locale} />
+</SiteLayout>
