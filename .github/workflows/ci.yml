@@ -18,6 +18,8 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   RUST_BACKTRACE: 1
+  # ONNX Runtime (OCR) prebuilt slices require macOS 13.4+.
+  MACOSX_DEPLOYMENT_TARGET: "13.4"
 
 jobs:
   rust-quality:
@@ -39,6 +41,19 @@ jobs:
         with:
           toolchain: stable
           components: rustfmt, clippy
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Build frontend for Tauri context
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run build
 
       - name: Cache Rust builds
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3

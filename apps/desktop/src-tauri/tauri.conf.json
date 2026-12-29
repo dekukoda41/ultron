@@ -37,6 +37,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "copyright": "Copyright \u00a9 2026 ULTRON contributors"
+    "copyright": "Copyright \u00a9 2026 ULTRON contributors",
+    "macOS": {
+      "minimumSystemVersion": "13.4"
+    }
   }
 }
