@@ -85,6 +85,8 @@ const demoConfig = (): ConfigView => ({
   provider: "openai",
   model: "gpt-6-luna",
   baseUrl: "",
+  temperature: 0.0,
+  maxRetries: 2,
   hasApiKey: true,
   apiKeyVar: "OPENAI_API_KEY",
   privacy: "cloud",
@@ -101,9 +103,14 @@ const demoConfig = (): ConfigView => ({
   enrichEnabled: true,
   autoLearn: true,
   decider: "ai",
+  promptExtension: "",
+  hasDeciderApiKey: false,
+  deciderApiKeyVar: null,
   ocr: "auto",
   vision: "auto",
   maxPages: 3,
+  incomingInvoice: "AP",
+  outgoingInvoice: "AR",
   textQualityThreshold: 0.8,
   ocrLanguage: "auto",
   ocrThreads: 4,
@@ -329,11 +336,13 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
       return out(mock.config);
     case "save_config": {
       const u = (args?.update ?? {}) as ConfigUpdate;
+      const { apiKey, deciderApiKey, ...patch } = u;
       mock.config = {
         ...mock.config,
-        ...u,
+        ...patch,
         model: u.model || mock.config.model,
-        hasApiKey: u.apiKey ? true : mock.config.hasApiKey,
+        hasApiKey: apiKey ? true : mock.config.hasApiKey,
+        hasDeciderApiKey: deciderApiKey ? true : mock.config.hasDeciderApiKey,
         valid: true,
         ready: true,
         issues: [],

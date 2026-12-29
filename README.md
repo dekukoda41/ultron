@@ -39,7 +39,7 @@
 | `scripts/` | Maintenance helpers (`fetch-pdfium.sh`, `verify-version.mjs`). |
 | `tests/fixtures` | Shared PDF fixtures for extraction and CLI tests. |
 | `docs/guide.md`, `docs/architecture.md` | Behaviour guide and architecture/boundary reference. |
-| `.github/workflows` | CI, dependency review and release automation. |
+| `.github/workflows` | CI, dependency review and release automation; `desktop-build.yml` is the shared reusable matrix workflow used by both CI and Release. |
 
 ### Architecture
 
@@ -174,7 +174,7 @@ The desktop interface ships with complete English, French and Arabic dictionarie
 - Configuration: `$ULTRON_CONFIG`, else `<OS config dir>/ultron/config.yaml` (on Linux: `~/.config/ultron/config.yaml`).
 - API keys: `.env` next to `config.yaml`.
 - Data (undo journal, OCR models): `$ULTRON_DATA_DIR`, else `<OS local data dir>/ultron`.
-- PDFium: `vendor/pdfium/<triple>/`, `$ULTRON_PDFIUM_DIR`, next to the executable, or system library path.
+- PDFium: bundled with installers and portable archives (found in the installed resource directory or next to the executable), `vendor/pdfium/<triple>/` in a source checkout, `$ULTRON_PDFIUM_DIR`, or the system library path.
 - OCR models: `$ULTRON_MODELS_DIR`, else `<data dir>/models`.
 
 See [config.yaml.example](config.yaml.example) for every option and [docs/guide.md](docs/guide.md) for detailed behaviour.
@@ -191,7 +191,13 @@ See [config.yaml.example](config.yaml.example) for every option and [docs/guide.
 
 ## Releases
 
-Version tags (`v<version>`) trigger the release workflow: it verifies that `Cargo.toml`, `apps/desktop/package.json` and `tauri.conf.json` agree, builds desktop bundles and CLI binaries for Linux x64, Windows x64 and macOS arm64, generates `SHA256SUMS.txt` and opens a draft GitHub release for review. All supported platforms verify pinned PDFium checksums during the build.
+Version tags (`v<version>`) trigger the release workflow: it verifies that `Cargo.toml`, `apps/desktop/package.json` and `tauri.conf.json` agree, then calls the shared `desktop-build.yml` matrix for Linux x64, Windows x64 and macOS arm64. Each platform produces:
+
+- native installers: `.deb`/`.rpm`/AppImage (Linux), `.msi`/NSIS setup (Windows), `.dmg` (macOS);
+- portable desktop archives: `.tar.gz` (Linux, macOS `.app` bundle) and `.zip` (Windows);
+- portable CLI archives and the standalone `ultron` binary, both bundled with the pinned PDFium library.
+
+Tauri bundles include PDFium through the platform-specific `tauri.<platform>.conf.json` resource maps, and the core loader finds it next to the executable or in the installed resource directory. The publish job generates `SHA256SUMS.txt` and opens a draft GitHub release for review. All supported platforms verify pinned PDFium checksums during the build.
 
 ## License
 

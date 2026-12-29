@@ -37,6 +37,8 @@ export interface ConfigView {
   provider: string;
   model: string;
   baseUrl: string;
+  temperature: number;
+  maxRetries: number;
   hasApiKey: boolean;
   apiKeyVar: string | null;
   privacy: "cloud" | "offline";
@@ -50,9 +52,14 @@ export interface ConfigView {
   enrichEnabled: boolean;
   autoLearn: boolean;
   decider: string;
+  promptExtension: string;
+  hasDeciderApiKey: boolean;
+  deciderApiKeyVar: string | null;
   ocr: ToggleName;
   vision: ToggleName;
   maxPages: number;
+  incomingInvoice: string;
+  outgoingInvoice: string;
   textQualityThreshold: number;
   ocrLanguage: string;
   ocrThreads: number;
@@ -69,6 +76,8 @@ export interface ConfigUpdate {
   provider?: string;
   model?: string;
   baseUrl?: string;
+  temperature?: number;
+  maxRetries?: number;
   apiKey?: string;
   privacy?: string;
   profile?: string;
@@ -80,9 +89,13 @@ export interface ConfigUpdate {
   enrichEnabled?: boolean;
   autoLearn?: boolean;
   decider?: string;
+  deciderApiKey?: string;
+  promptExtension?: string;
   ocr?: ToggleName;
   vision?: ToggleName;
   maxPages?: number;
+  incomingInvoice?: string;
+  outgoingInvoice?: string;
   textQualityThreshold?: number;
   ocrLanguage?: string;
   ocrThreads?: number;

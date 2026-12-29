@@ -345,6 +345,23 @@ const ar: Record<TranslationKey, string> = {
   "settings.apiKeyHint": "تُحفظ المفاتيح في ملف ‎.env بصلاحيات المالك فقط، ولا تُعرض مرة أخرى.",
   "settings.baseUrl": "نقطة نهاية مخصصة",
   "settings.baseUrlHint": "اتركه فارغًا لنقطة النهاية الرسمية.",
+  "settings.temperature": "درجة حرارة الذكاء الاصطناعي",
+  "settings.temperatureHint":
+    "القيمة الأقل أكثر ثباتًا؛ يقبل معظم المزوّدين 0.0–2.0 (الافتراضي 0.0).",
+  "settings.maxRetries": "محاولات إعادة المحاولة",
+  "settings.maxRetriesHint":
+    "محاولات إضافية عند حدود المعدل وأخطاء الخادم والمهلة (0–10، الافتراضي 2).",
+  "settings.incomingInvoice": "وسم الفواتير الواردة",
+  "settings.incomingInvoiceHint":
+    "رمز قصير يُستخدم في أسماء الملفات للفواتير الواردة (مثل AP أو ER).",
+  "settings.outgoingInvoice": "وسم الفواتير الصادرة",
+  "settings.outgoingInvoiceHint": "رمز قصير يُستخدم في أسماء الملفات للفواتير الصادرة (مثل AR).",
+  "settings.promptExtension": "تعليمات إضافية للمطالبة",
+  "settings.promptExtensionHint": "نص اختياري يُضاف كما هو إلى مطالبة نمط التسمية المختار.",
+  "settings.deciderKey": "مفتاح API لنموذج القرار",
+  "settings.deciderKeyHint": "يُحفظ في ‎.env ويُستخدم فقط لقرارات أسماء الشركات الملتبسة.",
+  "settings.deciderKeyStored": "يوجد مفتاح محفوظ لنموذج القرار.",
+  "settings.deciderKeyMissing": "لم يُحفظ مفتاح لنموذج القرار بعد.",
   "settings.privacy": "وضع الخصوصية",
   "settings.privacyCloud": "مزوّد سحابي",
   "settings.privacyCloudDesc": "يستخدم المزوّد السحابي المختار لاستخراج البيانات.",

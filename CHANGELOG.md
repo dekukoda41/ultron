@@ -15,9 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Modernized CI with pinned actions, Rust formatting/Clippy, frontend lint/build/tests, Windows/macOS/Linux builds, dependency audits and Dependabot grouping.
 - Modernized release automation with version preflight checks, three desktop targets (Linux x64, Windows x64, macOS arm64), checksums and draft GitHub releases.
 
+- Consolidated CI and release build logic into a single reusable `desktop-build.yml` workflow.
+- Added portable desktop/CLI archives and bundled PDFium in native Tauri bundles via platform resource configs.
+- Expanded in-app Settings with temperature, retries, invoice labels, prompt extension and decider API key support, with validate-before-write persistence.
+- Improved Settings/Onboarding validation feedback, draft diffing and interface/document language independence.
+
 ### Security
 
 - PDFium downloads now verify pinned SHA-256 checksums for every supported platform.
+- Config saves no longer swallow `.env` read errors or persist invalid settings.
 
 ## [0.0.1] - 2026-11-19
 

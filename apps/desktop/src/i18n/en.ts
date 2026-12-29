@@ -343,6 +343,24 @@ const en = {
     "Keys are stored in .env with owner-only permissions and never displayed again.",
   "settings.baseUrl": "Custom endpoint",
   "settings.baseUrlHint": "Leave empty for the official endpoint.",
+  "settings.temperature": "AI temperature",
+  "settings.temperatureHint":
+    "Lower is more deterministic; most providers accept 0.0–2.0 (default 0.0).",
+  "settings.maxRetries": "Retry attempts",
+  "settings.maxRetriesHint":
+    "Retries for rate limits, server errors and timeouts (0–10, default 2).",
+  "settings.incomingInvoice": "Incoming invoice label",
+  "settings.incomingInvoiceHint":
+    "Short code used in file names for invoices you receive (e.g. AP or ER).",
+  "settings.outgoingInvoice": "Outgoing invoice label",
+  "settings.outgoingInvoiceHint": "Short code used in file names for invoices you send (e.g. AR).",
+  "settings.promptExtension": "Extra prompt instructions",
+  "settings.promptExtensionHint":
+    "Optional text appended verbatim to the selected naming profile prompt.",
+  "settings.deciderKey": "Decider API key",
+  "settings.deciderKeyHint": "Stored in .env and used only for ambiguous company name decisions.",
+  "settings.deciderKeyStored": "A decider key is saved.",
+  "settings.deciderKeyMissing": "No decider key saved yet.",
   "settings.privacy": "Privacy mode",
   "settings.privacyCloud": "Cloud provider",
   "settings.privacyCloudDesc": "Uses your selected cloud provider for extraction.",

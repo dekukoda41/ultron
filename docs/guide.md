@@ -99,7 +99,7 @@ The desktop client is a Tauri v2 application with a React frontend.
 - **Result**: after renaming, shows a summary and a one-click undo for the batch, with links to reveal files in the folder manager.
 - **History**: every batch from the CLI or the desktop app can be undone individually or all at once.
 - **Companies**: manage harmonized names, aliases and review items.
-- **Settings**: interface language (English, French, Arabic with RTL), document field language, theme, naming profile, date/amount formats, provider, model, API key, privacy mode, decider, OCR/vision toggles, page limit, threshold, OCR model download, enrichment/learning switches and company names. The About tab lists paths and configuration checks.
+- **Settings**: interface language (English, French, Arabic with RTL), document field language, theme, naming profile, date/amount formats, provider, model, API key, temperature, retries, privacy mode, decider and its optional API key, OCR/vision toggles, page limit, threshold, OCR model download, invoice labels, extra prompt instructions, enrichment/learning switches and company names. Changes are validated before writing; the About tab lists paths and configuration checks.
 - **First-run setup**: choose cloud or offline mode, configure and test the provider, then add company names and select a naming profile.
 
 All settings are saved to the same `config.yaml` used by the CLI. API keys are written only to `.env`.

@@ -11,7 +11,7 @@ import { Button, Field, Spinner } from "./ui";
 
 export function Onboarding({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
-  const { config, setConfig, refreshConfig, toast } = useApp();
+  const { config, setConfig, toast } = useApp();
   const cloudProvider = config && config.provider !== "ollama" ? config.provider : "openai";
 
   const [step, setStep] = useState(0);
@@ -87,6 +87,12 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
       const view = await api.saveConfig(providerUpdate());
       setConfig(view);
       setApiKey("");
+      const issue = view.issues.find((i) => i.level === "error");
+      if (!view.valid || issue) {
+        setError(issue?.message ?? t("onboarding.testFailed"));
+        setErrorHint(issue?.hint ?? null);
+        return false;
+      }
       return true;
     } catch (e) {
       setError(errorText(t, e));
@@ -141,14 +147,13 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
       };
       const view = await api.saveConfig(update);
       setConfig(view);
-      await refreshConfig();
-      const info = await api.getConfig();
-      setConfig(info);
-      if (info.ready) {
+      const issue = view.issues.find((i) => i.level === "error");
+      if (view.valid && view.ready) {
         toast(t("settings.saved"), "success");
         onClose();
       } else {
-        setError(t("onboarding.testFailed"));
+        setError(issue?.message ?? t("onboarding.testFailed"));
+        setErrorHint(issue?.hint ?? null);
       }
     } catch (e) {
       setError(errorText(t, e));

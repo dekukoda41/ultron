@@ -472,6 +472,16 @@ pub fn write_env(path: &std::path::Path, text: &str) -> std::io::Result<()> {
     crate::fsx::persist_replace(tmp, path)
 }
 
+/// Read an existing `.env` file, treating "not found" as empty but surfacing
+/// permission/encoding errors so callers never silently overwrite secrets.
+pub fn read_env(path: &std::path::Path) -> std::io::Result<String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(e),
+    }
+}
+
 /// Value of `NAME` in a `.env` text, parsed exactly like `config::read_dotenv`
 /// (dotenvy: quotes, escapes, `${VAR}`; the last definition wins).
 pub fn get_env(text: &str, name: &str) -> Option<String> {

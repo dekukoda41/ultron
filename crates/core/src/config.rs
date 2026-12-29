@@ -378,21 +378,78 @@ pub fn user_config_dir() -> Option<PathBuf> {
     dirs::config_dir().map(|d| d.join(APP_DIR_NAME))
 }
 
-/// Per-machine data dir (undo journal, OCR models). Local, not roaming.
+/// Marker file shipped with portable archives. Its presence beside the
+/// executable (or in `Contents/Resources` for a macOS `.app`) keeps config,
+/// secrets and app data inside the extracted folder instead of the OS profile.
+pub const PORTABLE_MARKER: &str = "ultron.portable";
+
+/// Optional force/override: `ULTRON_PORTABLE=1` uses the executable directory,
+/// any other non-empty path uses that directory, and `0`/`false` disables
+/// portable detection.
+pub const PORTABLE_ENV_VAR: &str = "ULTRON_PORTABLE";
+
+/// Resolve the portable root from an executable path without touching process
+/// state (testable). For a macOS bundle with the marker in
+/// `ULTRON.app/Contents/Resources`, the root is the folder containing the app
+/// so data stays beside it rather than inside the (possibly read-only) bundle.
+pub fn portable_root_from(exe: &Path) -> Option<PathBuf> {
+    let dir = exe.parent()?;
+    if dir.join(PORTABLE_MARKER).is_file() {
+        return Some(dir.to_path_buf());
+    }
+    let resources = dir.parent()?.join("Resources");
+    if resources.join(PORTABLE_MARKER).is_file() {
+        return dir.ancestors().nth(3).map(Path::to_path_buf);
+    }
+    None
+}
+
+/// Active portable root, if this process is running from a portable folder.
+pub fn portable_root() -> Option<PathBuf> {
+    if let Some(value) = std::env::var_os(PORTABLE_ENV_VAR).filter(|v| !v.is_empty()) {
+        let lower = value.to_string_lossy().to_ascii_lowercase();
+        if lower == "0" || lower == "false" {
+            return None;
+        }
+        if lower == "1" || lower == "true" {
+            return std::env::current_exe()
+                .ok()
+                .and_then(|exe| exe.parent().map(Path::to_path_buf));
+        }
+        return Some(PathBuf::from(value));
+    }
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| portable_root_from(&exe))
+}
+
+/// Per-machine data dir, local rather than roaming.
 /// Env override for every piece of app state (undo journal, OCR models,
 /// locks): isolates agents, tests and portable installs.
 pub const DATA_DIR_ENV: &str = "ULTRON_DATA_DIR";
 
-/// App state directory: `$ULTRON_DATA_DIR`, else the OS local data
-/// dir + `ultron`.
+/// App state directory: `$ULTRON_DATA_DIR`, portable `<root>/data`, else the
+/// OS local data dir + `ultron`.
 pub fn app_data_dir() -> Option<PathBuf> {
     std::env::var_os(DATA_DIR_ENV)
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
+        .or_else(|| portable_root().map(|root| root.join("data")))
         .or_else(|| dirs::data_local_dir().map(|d| d.join(APP_DIR_NAME)))
 }
 
 pub fn discover_config(cli: Option<&Path>) -> ConfigLocation {
+    // Explicit CLI/env choices always win. Otherwise portable mode stores its
+    // config in `<root>/config/config.yaml`, next to data and name lists.
+    if cli.is_none()
+        && std::env::var_os(CONFIG_ENV_VAR).is_none_or(|v| v.is_empty())
+        && let Some(root) = portable_root()
+    {
+        return ConfigLocation {
+            path: root.join("config").join(CONFIG_FILE_NAME),
+            source: ConfigSource::User,
+        };
+    }
     discover_config_with(
         cli,
         std::env::var_os(CONFIG_ENV_VAR).map(PathBuf::from),
@@ -821,6 +878,32 @@ pub fn provider_issues(config: &Value) -> Vec<Issue> {
     issues
 }
 
+fn is_http_url(s: &str) -> bool {
+    let Some((scheme, rest)) = s.split_once("://") else {
+        return false;
+    };
+    if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
+        return false;
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let authority = authority.rsplit('@').next().unwrap_or("");
+    let host = if let Some(v6) = authority.strip_prefix('[') {
+        v6.split(']').next().unwrap_or("")
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    !host.is_empty() && !host.chars().any(char::is_whitespace)
+}
+
+fn int_in_u32(config: &Value, section: &str, key: &str) -> Option<u32> {
+    config
+        .get(section)
+        .and_then(|s| s.get(key))
+        .and_then(Value::as_u64)
+        .filter(|n| *n <= u64::from(u32::MAX))
+        .map(|n| n as u32)
+}
+
 /// Everything every command needs: schema, value types, cross-field
 /// warnings and the profile. No provider credentials.
 pub fn validate_base(config: &Value, profile_override: Option<&str>) -> Validation {
@@ -828,6 +911,70 @@ pub fn validate_base(config: &Value, profile_override: Option<&str>) -> Validati
     let shapes_ok = check_schema(config, &mut issues);
     if str_at(config, "ai", "model").is_empty() {
         issues.push(Issue::warning("ai.model", "No model set"));
+    }
+    let base_url = str_at(config, "ai", "base_url").trim();
+    if !base_url.is_empty() && !is_http_url(base_url) {
+        issues.push(
+            Issue::error(
+                "ai.base_url",
+                format!("ai.base_url must be an http:// or https:// URL, got {base_url:?}"),
+            )
+            .hint("Leave empty for the provider default, or enter a full endpoint URL."),
+        );
+    }
+    if let Some(temp) = config
+        .get("ai")
+        .and_then(|v| v.get("temperature"))
+        .and_then(Value::as_f64)
+        && (!temp.is_finite() || !(0.0..=2.0).contains(&temp))
+    {
+        issues.push(
+            Issue::error("ai.temperature", "ai.temperature must be between 0 and 2")
+                .hint("Most providers accept 0.0–2.0; 0.0 is deterministic."),
+        );
+    }
+    if let Some(n) = int_in_u32(config, "ai", "max_retries")
+        && n > 10
+    {
+        issues.push(Issue::error(
+            "ai.max_retries",
+            "ai.max_retries must be between 0 and 10",
+        ));
+    }
+    if let Some(n) = int_in_u32(config, "pdf", "max_pages")
+        && n > 100
+    {
+        issues.push(Issue::error(
+            "pdf.max_pages",
+            "pdf.max_pages must be between 1 and 100",
+        ));
+    }
+    if let Some(n) = int_in_u32(config, "ocr", "threads")
+        && n > 256
+    {
+        issues.push(Issue::error(
+            "ocr.threads",
+            "ocr.threads must be between 1 and 256",
+        ));
+    }
+    let incoming = str_at(config, "pdf", "incoming_invoice").trim();
+    let outgoing = str_at(config, "pdf", "outgoing_invoice").trim();
+    if incoming.is_empty() || outgoing.is_empty() {
+        issues.push(Issue::error(
+            "pdf.incoming_invoice",
+            "pdf.incoming_invoice and pdf.outgoing_invoice must not be empty",
+        ));
+    } else if incoming.eq_ignore_ascii_case(outgoing) {
+        issues.push(Issue::error(
+            "pdf.outgoing_invoice",
+            "pdf.incoming_invoice and pdf.outgoing_invoice must be different",
+        ));
+    }
+    if str_at(config, "ocr", "language").trim().is_empty() {
+        issues.push(Issue::error(
+            "ocr.language",
+            "ocr.language must not be empty (use \"auto\" or a language code)",
+        ));
     }
     if !str_at(config, "output", "amount_format").contains("{amount}") {
         issues.push(
@@ -2041,6 +2188,41 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(err.code(), "config_error");
+    }
+
+    #[test]
+    fn bounded_values_and_invoice_labels_are_validated() {
+        let base = valid_base();
+        let cases = [
+            (
+                json!({"ai": {"base_url": "ftp://example.com"}}),
+                "ai.base_url",
+            ),
+            (json!({"ai": {"temperature": 3.0}}), "ai.temperature"),
+            (json!({"ai": {"max_retries": 11}}), "ai.max_retries"),
+            (json!({"pdf": {"max_pages": 101}}), "pdf.max_pages"),
+            (json!({"ocr": {"threads": 257}}), "ocr.threads"),
+            (
+                json!({"pdf": {"incoming_invoice": ""}}),
+                "pdf.incoming_invoice",
+            ),
+            (
+                json!({"pdf": {"incoming_invoice": "AR"}}),
+                "pdf.outgoing_invoice",
+            ),
+            (json!({"ocr": {"language": "  "}}), "ocr.language"),
+        ];
+        for (patch, field) in cases {
+            let v = validate(&with(base.clone(), patch), None);
+            assert!(
+                v.issues
+                    .iter()
+                    .any(|i| i.level == Level::Error && i.field == field),
+                "expected error on {field}: {:?}",
+                v.issues
+            );
+        }
+        assert!(validate(&base, None).valid);
     }
 
     #[test]

@@ -39,6 +39,6 @@ crates/cli                   ultron-cli / ultron binary
 
 ## Verification and release
 
-- CI runs `cargo fmt`, Clippy, core/CLI tests, frontend Biome checks, typecheck/build/tests and a desktop build on Linux x64, Windows x64 and macOS arm64.
+- CI runs `cargo fmt`, Clippy, core/CLI tests, frontend Biome checks, typecheck/build/tests and the shared `desktop-build.yml` workflow on Linux x64, Windows x64 and macOS arm64.
 - Security checks run `cargo-audit` via `rustsec/audit-check`, `npm audit`, and dependency review on pull requests.
-- Release tags `v<version>` pass a metadata preflight, build desktop bundles and CLI binaries for all three targets, generate `SHA256SUMS.txt` and publish a draft release. See [`.github/workflows`](../.github/workflows).
+- Release tags `v<version>` pass a metadata preflight and call the same reusable `desktop-build.yml` workflow in release mode. `scripts/package-release.sh` collects native bundles, portable desktop archives and portable CLI archives; PDFium is bundled through `apps/desktop/src-tauri/tauri.<platform>.conf.json` and located by `ultron_core::extract::pdfium::search_dirs`. The publish job generates `SHA256SUMS.txt` and creates a draft release. See [`.github/workflows`](../.github/workflows).

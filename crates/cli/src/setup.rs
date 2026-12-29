@@ -185,7 +185,7 @@ pub fn run(a: &SetupArgs, ctx: &Ctx<'_>) -> Result<ExitCode> {
     let path = loc.path.clone();
     let env_path = config::env_path(&path);
     let existing = std::fs::read_to_string(&path).ok();
-    let env_text = std::fs::read_to_string(&env_path).unwrap_or_default();
+    let env_text = config_edit::read_env(&env_path).map_err(|e| Error::io(&env_path, e))?;
     let mut d = Draft {
         text: existing
             .clone()

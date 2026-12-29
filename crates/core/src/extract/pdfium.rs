@@ -32,8 +32,9 @@ pub fn host_triple() -> Option<&'static str> {
 }
 
 /// Candidate library directories in search order: environment override,
-/// executable directory, then the repository `vendor/` directory. The system
-/// library path is tried last, by name only.
+/// executable directory, installed bundle resource directories, then the
+/// repository `vendor/` directory. The system library path is tried last,
+/// by name only.
 pub fn search_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(d) = std::env::var_os(PDFIUM_DIR_ENV).filter(|d| !d.is_empty()) {
@@ -44,6 +45,19 @@ pub fn search_dirs() -> Vec<PathBuf> {
         .and_then(|p| p.parent().map(Path::to_path_buf));
     if let Some(d) = &exe_dir {
         dirs.push(d.clone());
+        // Installed bundles: Linux `/usr/lib/<product>` (deb/rpm/AppImage),
+        // macOS `Contents/Resources`, and portable layouts next to the exe.
+        for rel in [
+            "../lib/ULTRON",
+            "../lib/ultron",
+            "../lib/ultron-desktop",
+            "../Resources",
+        ] {
+            let candidate = d.join(rel);
+            if !dirs.contains(&candidate) {
+                dirs.push(candidate);
+            }
+        }
     }
     // Source checkout: `<repo>/vendor/pdfium/<triple>` above `target/…/<exe>`
     // (found at run time; a compile-time path would ship the builder's home).

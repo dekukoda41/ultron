@@ -2,7 +2,6 @@
 
 THIRD_PARTY_NOTICES.md text eol=lf
 assets/licenses/* text eol=lf
-about.hbs text eol=lf
 scripts/*.sh text eol=lf
 scripts/*.mjs text eol=lf
 

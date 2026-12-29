@@ -1,0 +1,138 @@
+name: Desktop build
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: "test (debug, no bundles) or release (bundles + portable archives)"
+        required: true
+        type: string
+      upload_artifacts:
+        description: Upload packaged release assets from each platform
+        required: false
+        default: false
+        type: boolean
+      artifact_prefix:
+        description: Prefix for uploaded workflow artifacts
+        required: false
+        default: ultron
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: 1
+  # ONNX Runtime (OCR) prebuilt slices require macOS 13.4+.
+  MACOSX_DEPLOYMENT_TARGET: "13.4"
+
+jobs:
+  build:
+    name: ${{ inputs.mode == 'release' && 'Release build' || 'Test build' }} (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            os: ubuntu-24.04
+          - platform: windows-x64
+            os: windows-latest
+          # ONNX Runtime (ocr feature) has no x86_64 macOS prebuilt binary;
+          # Apple Silicon is the supported macOS target.
+          - platform: macos-arm64
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Validate mode
+        if: inputs.mode != 'test' && inputs.mode != 'release'
+        run: exit 1
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf libgtk-3-dev libdbus-1-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ${{ inputs.mode }}-${{ matrix.platform }}
+          cache-on-failure: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Fetch pinned PDFium
+        shell: bash
+        run: ./scripts/fetch-pdfium.sh
+
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: npm ci
+
+      - name: Prepare ONNX Runtime target directories (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = if ("${{ inputs.mode }}" -eq "release") { "target/release/build" } else { "target/debug/build" }
+          New-Item -ItemType Directory -Force -Path "$root/examples", "$root/deps" | Out-Null
+
+      - name: Test engine and CLI
+        if: inputs.mode == 'test'
+        run: cargo test --locked --no-fail-fast -p ultron-core -p ultron-cli
+
+      - name: Smoke-test CLI binary
+        if: inputs.mode == 'test'
+        run: cargo run --locked -p ultron-cli -- --version
+
+      - name: Build desktop application (debug, no bundles)
+        if: inputs.mode == 'test'
+        working-directory: apps/desktop
+        run: npm run tauri build -- --debug --no-bundle --ci
+
+      - name: Build desktop bundles
+        if: inputs.mode == 'release'
+        working-directory: apps/desktop
+        run: npm run tauri build -- --ci
+
+      - name: Build CLI binary
+        if: inputs.mode == 'release'
+        run: cargo build --release --locked -p ultron-cli
+
+      - name: Package release assets
+        if: inputs.mode == 'release'
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -e "console.log(JSON.parse(require('fs').readFileSync('apps/desktop/package.json','utf8')).version)")"
+          bash scripts/package-release.sh \
+            --platform "${PLATFORM}" \
+            --version "${VERSION}" \
+            --out dist-assets
+
+      - name: Upload build artifacts
+        if: inputs.mode == 'release' && inputs.upload_artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact_prefix }}-${{ matrix.platform }}
+          path: dist-assets/*
+          if-no-files-found: error
+          retention-days: 7

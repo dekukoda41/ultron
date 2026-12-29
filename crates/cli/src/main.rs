@@ -74,47 +74,7 @@ fn usage_error(e: &clap::Error, args: &[OsString]) -> ExitCode {
     ExitCode::Usage
 }
 
-/// Installed layouts keep PDFium outside the executable's folder (core only
-/// searches `$ULTRON_PDFIUM_DIR`, the exe dir and the dev vendor dir):
-/// deb/pacman/AppImage `<prefix>/lib/ultron/`, macOS
-/// `Contents/Resources/`. Point core at it before any thread starts.
-fn locate_packaged_pdfium() {
-    const ENV: &str = ultron_core::extract::pdfium::PDFIUM_DIR_ENV;
-    if std::env::var_os(ENV).is_some_and(|v| !v.is_empty()) {
-        return;
-    }
-    let Some(dir) = std::env::current_exe()
-        .ok()
-        .and_then(|p| std::fs::canonicalize(p).ok())
-        .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
-    else {
-        return;
-    };
-    let lib = if cfg!(windows) {
-        "pdfium.dll"
-    } else if cfg!(target_os = "macos") {
-        "libpdfium.dylib"
-    } else {
-        "libpdfium.so"
-    };
-    if dir.join(lib).is_file() {
-        return;
-    }
-    for cand in [dir.join("../lib/ultron"), dir.join("../Resources")] {
-        if cand.join(lib).is_file() {
-            // SAFETY: called first thing in `main`, before any other thread
-            // exists, so no concurrent environment access is possible.
-            #[allow(unsafe_code)]
-            unsafe {
-                std::env::set_var(ENV, &cand);
-            }
-            return;
-        }
-    }
-}
-
 fn real_main() -> ExitCode {
-    locate_packaged_pdfium();
     let args: Vec<OsString> = std::env::args_os().collect();
     let no_color = args.iter().any(|a| a == "--no-color") || !out::color_allowed(false);
     let mut command = Cli::command();

@@ -133,9 +133,16 @@ pub struct ConfigView {
     pub enrich_enabled: bool,
     pub auto_learn: bool,
     pub decider: String,
+    pub temperature: f64,
+    pub max_retries: u32,
+    pub prompt_extension: String,
+    pub has_decider_api_key: bool,
+    pub decider_api_key_var: Option<String>,
     pub ocr: String,
     pub vision: String,
     pub max_pages: u32,
+    pub incoming_invoice: String,
+    pub outgoing_invoice: String,
     pub text_quality_threshold: f64,
     pub ocr_language: String,
     pub ocr_threads: u32,
@@ -158,6 +165,14 @@ fn toggle_name(v: &Value, section: &str, key: &str) -> String {
         Some(Value::Bool(true)) => "on".into(),
         Some(Value::Bool(false)) => "off".into(),
         _ => "auto".into(),
+    }
+}
+
+fn decider_key_var(decider: &str, provider: &str) -> Option<&'static str> {
+    match decider {
+        "openai-decisions" if provider != "openai" => Some("OPENAI_API_KEY"),
+        "jev" => Some("JEV_API_KEY"),
+        _ => None,
     }
 }
 
@@ -234,6 +249,36 @@ pub fn load_config_view() -> CoreResult<ConfigView> {
         .and_then(Value::as_bool)
         .unwrap_or(true);
     let decider = str_at(&tree, "harmonization", "decider").to_string();
+    let temperature = parsed
+        .as_ref()
+        .map(|s| s.ai.temperature)
+        .unwrap_or_else(|| {
+            tree.get("ai")
+                .and_then(|a| a.get("temperature"))
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+        });
+    let max_retries = parsed
+        .as_ref()
+        .map(|s| s.ai.max_retries)
+        .unwrap_or_else(|| {
+            tree.get("ai")
+                .and_then(|a| a.get("max_retries"))
+                .and_then(Value::as_u64)
+                .unwrap_or(2) as u32
+        });
+    let prompt_extension = tree
+        .get("prompt_extension")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let has_decider_api_key = parsed
+        .as_ref()
+        .map(|s| !s.decider_api_key.trim().is_empty())
+        .unwrap_or_else(|| {
+            let raw = str_at(&tree, "harmonization", "decider_api_key");
+            !raw.trim().is_empty() && !raw.contains("${")
+        });
     let ocr_toggle = toggle_name(&tree, "pdf", "ocr");
     let vision_toggle = toggle_name(&tree, "pdf", "vision");
     let max_pages = tree
@@ -241,6 +286,8 @@ pub fn load_config_view() -> CoreResult<ConfigView> {
         .and_then(|p| p.get("max_pages"))
         .and_then(Value::as_u64)
         .unwrap_or(3) as u32;
+    let incoming_invoice = str_at(&tree, "pdf", "incoming_invoice").to_string();
+    let outgoing_invoice = str_at(&tree, "pdf", "outgoing_invoice").to_string();
     let threshold = tree
         .get("pdf")
         .and_then(|p| p.get("text_quality_threshold"))
@@ -281,6 +328,7 @@ pub fn load_config_view() -> CoreResult<ConfigView> {
     let ready = valid && provider_issue.is_none() && has_api_key_or_offline(&tree, &provider);
 
     let api_key_var = config::default_key_var(&provider).map(str::to_string);
+    let decider_api_key_var = decider_key_var(&decider, &provider).map(str::to_string);
     Ok(ConfigView {
         version: APP_VERSION.to_string(),
         schema_version: SCHEMA_VERSION,
@@ -307,9 +355,16 @@ pub fn load_config_view() -> CoreResult<ConfigView> {
         enrich_enabled,
         auto_learn,
         decider,
+        temperature,
+        max_retries,
+        prompt_extension,
+        has_decider_api_key,
+        decider_api_key_var,
         ocr: ocr_toggle,
         vision: vision_toggle,
         max_pages,
+        incoming_invoice,
+        outgoing_invoice,
         text_quality_threshold: threshold,
         ocr_language,
         ocr_threads,
@@ -356,9 +411,15 @@ pub struct ConfigUpdate {
     pub enrich_enabled: Option<bool>,
     pub auto_learn: Option<bool>,
     pub decider: Option<String>,
+    pub temperature: Option<f64>,
+    pub max_retries: Option<u32>,
+    pub prompt_extension: Option<String>,
+    pub decider_api_key: Option<String>,
     pub ocr: Option<String>,
     pub vision: Option<String>,
     pub max_pages: Option<u32>,
+    pub incoming_invoice: Option<String>,
+    pub outgoing_invoice: Option<String>,
     pub text_quality_threshold: Option<f64>,
     pub ocr_language: Option<String>,
     pub ocr_threads: Option<u32>,
@@ -391,25 +452,28 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
         config::STARTER_CONFIG.to_string()
     };
     let env_path = config::env_path(&path);
-    let mut env_text = if env_path.is_file() {
-        std::fs::read_to_string(&env_path).unwrap_or_default()
-    } else {
-        String::new()
-    };
+    let mut env_text = config_edit::read_env(&env_path)
+        .map_err(|e| ApiError::new("io_error", format!("Could not read .env: {e}")))?;
+    let original_env = env_text.clone();
 
-    let current_provider = config::parse_yaml(&text)
-        .ok()
-        .map(|v| str_at(&v, "ai", "provider").to_string())
-        .unwrap_or_default();
+    let parsed_tree = config::parse_yaml(&text).map_err(|e| {
+        ApiError::new(
+            "config_parse_error",
+            format!("config.yaml is not valid YAML: {e}"),
+        )
+    })?;
+    let current_provider = str_at(&parsed_tree, "ai", "provider").to_string();
+    let mut provider_now = current_provider.clone();
+    let mut decider_now = str_at(&parsed_tree, "harmonization", "decider").to_string();
 
-    if let Some(provider) = &update.provider {
-        if !config::PROVIDERS.contains(&provider.as_str()) {
+    if let Some(provider) = update.provider.as_deref() {
+        if !config::PROVIDERS.contains(&provider) {
             return Err(ApiError::new(
                 "invalid_provider",
                 format!("Unknown provider: {provider}"),
             ));
         }
-        if provider != &current_provider {
+        if provider != current_provider.as_str() {
             text = set(&text, Some("ai"), "provider", &quoted(provider));
             // A new provider brings its own model and endpoint unless given.
             text = set(&text, Some("ai"), "model", "null");
@@ -421,6 +485,7 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
                 &quoted(&config::default_key_ref(provider)),
             );
         }
+        provider_now = provider.to_string();
     }
     if let Some(model) = update.model.as_deref() {
         let trimmed = model.trim();
@@ -433,6 +498,24 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
     if let Some(url) = update.base_url.as_deref() {
         text = set(&text, Some("ai"), "base_url", &quoted(url.trim()));
     }
+    if let Some(temp) = update.temperature {
+        if !temp.is_finite() || !(0.0..=2.0).contains(&temp) {
+            return Err(ApiError::new(
+                "invalid_temperature",
+                "ai.temperature must be between 0 and 2.",
+            ));
+        }
+        text = set(&text, Some("ai"), "temperature", &format!("{temp:.2}"));
+    }
+    if let Some(retries) = update.max_retries {
+        if retries > 10 {
+            return Err(ApiError::new(
+                "invalid_max_retries",
+                "ai.max_retries must be between 0 and 10.",
+            ));
+        }
+        text = set(&text, Some("ai"), "max_retries", &retries.to_string());
+    }
     if let Some(privacy) = update.privacy.as_deref() {
         if !config::PRIVACY_MODES.contains(&privacy) {
             return Err(ApiError::new(
@@ -444,6 +527,15 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
     }
     if let Some(profile) = update.profile.as_deref() {
         text = set(&text, None, "profile", &quoted(profile.trim()));
+    }
+    if let Some(extension) = update.prompt_extension.as_deref() {
+        if extension.chars().count() > 10_000 {
+            return Err(ApiError::new(
+                "invalid_prompt_extension",
+                "Prompt extension must be at most 10000 characters.",
+            ));
+        }
+        text = set(&text, None, "prompt_extension", &quoted(extension.trim()));
     }
     if let Some(names) = &update.company_names {
         let cleaned: Vec<String> = names
@@ -495,6 +587,17 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
             ));
         }
         text = set(&text, Some("harmonization"), "decider", &quoted(decider));
+        // Switching decider must not keep another decider's key reference.
+        if update
+            .decider_api_key
+            .as_deref()
+            .map(str::trim)
+            .unwrap_or("")
+            .is_empty()
+        {
+            text = set(&text, Some("harmonization"), "decider_api_key", &quoted(""));
+        }
+        decider_now = decider.to_string();
     }
     if let Some(ocr_mode) = update.ocr.as_deref() {
         text = set(&text, Some("pdf"), "ocr", &toggle_yaml(ocr_mode)?);
@@ -503,13 +606,33 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
         text = set(&text, Some("pdf"), "vision", &toggle_yaml(vision_mode)?);
     }
     if let Some(pages) = update.max_pages {
-        if pages == 0 {
+        if pages == 0 || pages > 100 {
             return Err(ApiError::new(
                 "invalid_max_pages",
-                "max_pages must be at least 1",
+                "max_pages must be between 1 and 100.",
             ));
         }
         text = set(&text, Some("pdf"), "max_pages", &pages.to_string());
+    }
+    if let Some(label) = update.incoming_invoice.as_deref() {
+        let label = label.trim();
+        if label.is_empty() {
+            return Err(ApiError::new(
+                "invalid_incoming_invoice",
+                "Incoming invoice label must not be empty.",
+            ));
+        }
+        text = set(&text, Some("pdf"), "incoming_invoice", &quoted(label));
+    }
+    if let Some(label) = update.outgoing_invoice.as_deref() {
+        let label = label.trim();
+        if label.is_empty() {
+            return Err(ApiError::new(
+                "invalid_outgoing_invoice",
+                "Outgoing invoice label must not be empty.",
+            ));
+        }
+        text = set(&text, Some("pdf"), "outgoing_invoice", &quoted(label));
     }
     if let Some(thr) = update.text_quality_threshold {
         if !(0.0..=1.0).contains(&thr) || !thr.is_finite() {
@@ -526,13 +649,19 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
         );
     }
     if let Some(lang) = update.ocr_language.as_deref() {
+        if lang.trim().is_empty() {
+            return Err(ApiError::new(
+                "invalid_ocr_language",
+                "OCR language must not be empty (use \"auto\").",
+            ));
+        }
         text = set(&text, Some("ocr"), "language", &quoted(lang.trim()));
     }
     if let Some(threads) = update.ocr_threads {
-        if threads == 0 {
+        if threads == 0 || threads > 256 {
             return Err(ApiError::new(
                 "invalid_ocr_threads",
-                "ocr.threads must be at least 1",
+                "ocr.threads must be between 1 and 256.",
             ));
         }
         text = set(&text, Some("ocr"), "threads", &threads.to_string());
@@ -542,14 +671,11 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
     if let Some(key) = update.api_key.as_deref().map(str::trim)
         && !key.is_empty()
     {
-        let provider = update
-            .provider
-            .as_deref()
-            .unwrap_or(if current_provider.is_empty() {
-                "openai"
-            } else {
-                &current_provider
-            });
+        let provider = if provider_now.is_empty() {
+            "openai"
+        } else {
+            provider_now.as_str()
+        };
         let var = config::default_key_var(provider).unwrap_or("OLLAMA_API_KEY");
         if !config_edit::valid_env_var(var) {
             return Err(ApiError::new(
@@ -561,8 +687,6 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
         config_edit::check_env(&env_text).map_err(|e| {
             ApiError::new("invalid_env", format!("Could not store the API key: {e}"))
         })?;
-        write_env(&env_path, &env_text)
-            .map_err(|e| ApiError::new("io_error", format!("Could not write .env: {e}")))?;
         text = set(
             &text,
             Some("ai"),
@@ -570,7 +694,68 @@ pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiE
             &quoted(&format!("${{{var}}}")),
         );
     }
+    if let Some(key) = update.decider_api_key.as_deref().map(str::trim)
+        && !key.is_empty()
+    {
+        let var = decider_key_var(&decider_now, &provider_now).ok_or_else(|| {
+            ApiError::new(
+                "invalid_decider_key",
+                "This decider does not use a separate API key.",
+            )
+        })?;
+        if !config_edit::valid_env_var(var) {
+            return Err(ApiError::new(
+                "invalid_key_var",
+                "Invalid API key variable name",
+            ));
+        }
+        env_text = set_env(&env_text, var, key);
+        config_edit::check_env(&env_text).map_err(|e| {
+            ApiError::new(
+                "invalid_env",
+                format!("Could not store the decider API key: {e}"),
+            )
+        })?;
+        text = set(
+            &text,
+            Some("harmonization"),
+            "decider_api_key",
+            &quoted(&format!("${{{var}}}")),
+        );
+    }
 
+    // Validate the resulting configuration in memory before touching disk.
+    let env_lookup = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .or_else(|| config_edit::get_env(&env_text, name))
+    };
+    let raw = config::parse_yaml(&text).map_err(|e| {
+        let mut err = ApiError::new(
+            "config_parse_error",
+            format!("config.yaml is not valid YAML: {e}"),
+        );
+        err.hint = Some(
+            "Fix config.yaml manually or reset it from the CLI (`ultron config init --force`)."
+                .into(),
+        );
+        err
+    })?;
+    let (candidate, _) = config::from_raw(raw, &env_lookup).map_err(ApiError::from)?;
+    let validation = config::validate_base(&candidate, None);
+    if let Some(issue) = validation.issues.iter().find(|i| i.level == Level::Error) {
+        let mut err = ApiError::new(
+            "config_invalid",
+            format!("{} ({})", issue.message, issue.field),
+        );
+        err.hint = issue.hint.clone();
+        return Err(err);
+    }
+
+    if env_text != original_env {
+        write_env(&env_path, &env_text)
+            .map_err(|e| ApiError::new("io_error", format!("Could not write .env: {e}")))?;
+    }
     fsx::write_atomic(&path, text.as_bytes())
         .map_err(|e| ApiError::new("io_error", format!("Could not save config: {e}")))?;
     load_config_view().map_err(ApiError::from)

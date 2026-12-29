@@ -62,4 +62,4 @@ Live provider tests are opt-in; see `.env.example` and the `providers_live` test
 
 ## Releasing
 
-Releases are driven by version tags (`v<version>`, for example `v0.0.1`). The release workflow verifies that all manifests agree with the tag, builds the desktop bundles and CLI for Linux x64, Windows x64 and macOS arm64, generates checksums and creates a draft GitHub release for review.
+Releases are driven by version tags (`v<version>`, for example `v0.0.1`). The release workflow verifies that all manifests agree with the tag, calls the shared `desktop-build.yml` matrix for Linux x64, Windows x64 and macOS arm64, packages native installers plus portable desktop/CLI archives with PDFium, generates checksums and creates a draft GitHub release for review. CI calls the same reusable workflow in test mode, so build logic is defined once.

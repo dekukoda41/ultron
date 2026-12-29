@@ -9,11 +9,12 @@ This file is the source of truth for how the repository is structured and how to
 | `crates/core` | Library (`ultron-core`): format detection, extraction, OCR, providers, profiles, naming, harmonization, enrichment, journal, and `pipeline/{plan,apply,inspect}`. |
 | `crates/core/templates/starter-config.yaml` | Starter configuration template shared by the CLI and desktop backend. |
 | `crates/cli` | Binary (`ultron`): `setup`, `rename`, `apply`, `undo`, `inspect`, `names`, `config`, `models`, `schema`. |
-| `apps/desktop/src-tauri` | Desktop backend (`ultron-desktop`, Tauri v2 commands and state) plus capabilities and bundle configuration. |
+| `apps/desktop/src-tauri` | Desktop backend (`ultron-desktop`, Tauri v2 commands and state) plus capabilities and bundle configuration, including platform `tauri.<platform>.conf.json` resource maps for PDFium. |
 | `apps/desktop/src` | React + TypeScript + Vite frontend: views, components, i18n (`en`, `fr`, `ar`), typed API bridge. |
 | `apps/desktop/src/lib/api.ts` | Single IPC boundary. Keeps a demo backend for browser-only UI work. |
 | `tests/fixtures`, `examples/demo` | PDF fixtures and demo documents used by tests and documentation. |
 | `scripts/fetch-pdfium.sh` | Installs the pinned, checksum-verified PDFium library into `vendor/`. |
+| `scripts/package-release.sh` | Builds native bundle collection plus portable desktop/CLI release archives. |
 | `scripts/verify-version.mjs` | Verifies version agreement across Cargo, npm and Tauri manifests (and optionally a release tag). |
 | `assets` | Brand icon, generated icon sizes and third-party license texts. |
 

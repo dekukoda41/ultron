@@ -21,6 +21,8 @@ function draftFromConfig(c: ConfigView): ConfigUpdate {
     provider: c.provider,
     model: c.model,
     baseUrl: c.baseUrl,
+    temperature: c.temperature,
+    maxRetries: c.maxRetries,
     privacy: c.privacy,
     profile: c.profile,
     companyNames: [...c.companyNames],
@@ -31,17 +33,17 @@ function draftFromConfig(c: ConfigView): ConfigUpdate {
     enrichEnabled: c.enrichEnabled,
     autoLearn: c.autoLearn,
     decider: c.decider,
+    promptExtension: c.promptExtension,
     ocr: c.ocr,
     vision: c.vision,
     maxPages: c.maxPages,
+    incomingInvoice: c.incomingInvoice,
+    outgoingInvoice: c.outgoingInvoice,
     textQualityThreshold: c.textQualityThreshold,
     ocrLanguage: c.ocrLanguage,
     ocrThreads: c.ocrThreads,
   };
 }
-
-const outputLanguageFor = (lang: Lang) =>
-  lang === "fr" ? "French" : lang === "ar" ? "Arabic" : "English";
 
 export function Settings() {
   const { t, lang, setLang } = useI18n();
@@ -50,6 +52,7 @@ export function Settings() {
   const [tab, setTab] = useState<Tab>("general");
   const [draft, setDraft] = useState<ConfigUpdate | null>(config ? draftFromConfig(config) : null);
   const [apiKey, setApiKey] = useState("");
+  const [deciderKey, setDeciderKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
@@ -64,6 +67,7 @@ export function Settings() {
     if (config) {
       setDraft(draftFromConfig(config));
       setApiKey("");
+      setDeciderKey("");
       setFormError(null);
       setFormHint(null);
     }
@@ -80,9 +84,9 @@ export function Settings() {
 
   const dirty = useMemo(() => {
     if (!config || !draft) return false;
-    if (apiKey.trim()) return true;
+    if (apiKey.trim() || deciderKey.trim()) return true;
     return JSON.stringify(draft) !== JSON.stringify(draftFromConfig(config));
-  }, [config, draft, apiKey]);
+  }, [config, draft, apiKey, deciderKey]);
 
   const patch = useCallback((partial: Partial<ConfigUpdate>) => {
     setDraft((prev) => (prev ? { ...prev, ...partial } : prev));
@@ -94,26 +98,39 @@ export function Settings() {
   const meta = providerMeta(provider);
 
   async function saveDraft(showToast = true): Promise<boolean> {
-    if (!draft) return false;
-    setSaving(true);
+    if (!draft || !config) return false;
     setFormError(null);
     setFormHint(null);
+    const base = draftFromConfig(config);
+    const payload: ConfigUpdate = {};
+    for (const key of Object.keys(draft) as (keyof ConfigUpdate)[]) {
+      if (JSON.stringify(draft[key]) !== JSON.stringify(base[key])) {
+        (payload as Record<string, unknown>)[key] = draft[key];
+      }
+    }
+    if (apiKey.trim()) payload.apiKey = apiKey.trim();
+    if (deciderKey.trim()) payload.deciderApiKey = deciderKey.trim();
+    if (Object.keys(payload).length === 0) return config.valid;
+    setSaving(true);
     try {
-      const payload: ConfigUpdate = { ...draft };
-      if (apiKey.trim()) payload.apiKey = apiKey.trim();
       const view = await api.saveConfig(payload);
       setConfig(view);
       setDraft(draftFromConfig(view));
       setApiKey("");
-      if (showToast) toast(t("settings.saved"), "success");
-      if (!view.valid && view.providerIssue) {
-        setFormError(view.providerIssue.message);
+      setDeciderKey("");
+      const issue = view.issues.find((i) => i.level === "error");
+      if (!view.valid || issue) {
+        setFormError(issue?.message ?? view.providerIssue?.message ?? t("settings.saveFailed"));
+        setFormHint(issue?.hint ?? view.providerIssue?.hint ?? null);
+        if (showToast) toast(t("settings.saveFailed"), "error");
+        return false;
       }
-      return view.valid;
+      if (showToast) toast(t("settings.saved"), "success");
+      return true;
     } catch (e) {
       setFormError(errorText(t, e));
       setFormHint(errorDetail(e));
-      toast(t("settings.saveFailed"), "error");
+      if (showToast) toast(t("settings.saveFailed"), "error");
       return false;
     } finally {
       setSaving(false);
@@ -153,7 +170,6 @@ export function Settings() {
 
   function chooseInterfaceLanguage(next: Lang) {
     setLang(next);
-    patch({ outputLanguage: outputLanguageFor(next) });
   }
 
   function chooseProvider(next: string) {
@@ -282,6 +298,22 @@ export function Settings() {
               <div>
                 <p>{formError}</p>
                 {formHint && <p className="callout-sub">{formHint}</p>}
+              </div>
+            </div>
+          )}
+          {!formError && config.issues.some((issue) => issue.level === "error") && (
+            <div className="callout callout-error" role="alert">
+              <Icon name="alertCircle" size={18} />
+              <div>
+                {config.issues
+                  .filter((issue) => issue.level === "error")
+                  .slice(0, 3)
+                  .map((issue) => (
+                    <p key={`${issue.field}:${issue.message}`}>
+                      {issue.message}
+                      {issue.hint ? ` — ${issue.hint}` : ""}
+                    </p>
+                  ))}
               </div>
             </div>
           )}
@@ -533,6 +565,49 @@ export function Settings() {
                   />
                 </Field>
 
+                <div className="form-grid">
+                  <Field
+                    label={t("settings.temperature")}
+                    hint={t("settings.temperatureHint")}
+                    htmlFor="set-temperature"
+                  >
+                    <input
+                      id="set-temperature"
+                      className="input"
+                      type="number"
+                      min={0}
+                      max={2}
+                      step={0.1}
+                      value={draft.temperature ?? 0}
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        if (Number.isFinite(n)) patch({ temperature: Math.min(2, Math.max(0, n)) });
+                      }}
+                    />
+                  </Field>
+                  <Field
+                    label={t("settings.maxRetries")}
+                    hint={t("settings.maxRetriesHint")}
+                    htmlFor="set-max-retries"
+                  >
+                    <input
+                      id="set-max-retries"
+                      className="input"
+                      type="number"
+                      min={0}
+                      max={10}
+                      step={1}
+                      value={draft.maxRetries ?? 2}
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        if (Number.isFinite(n)) {
+                          patch({ maxRetries: Math.min(10, Math.max(0, Math.round(n))) });
+                        }
+                      }}
+                    />
+                  </Field>
+                </div>
+
                 <Field label={t("settings.decider")} htmlFor="set-decider">
                   <select
                     id="set-decider"
@@ -548,6 +623,41 @@ export function Settings() {
                     {!offline && <option value="jev">{t("settings.deciderJev")}</option>}
                   </select>
                 </Field>
+
+                {!offline &&
+                  (draft.decider === "jev" ||
+                    (draft.decider === "openai-decisions" && provider !== "openai")) && (
+                    <Field
+                      label={
+                        <span className="label-row">
+                          {t("settings.deciderKey")}
+                          {config.hasDeciderApiKey ? (
+                            <span className="field-ok">
+                              <Icon name="checkCircle" size={13} /> {t("settings.deciderKeyStored")}
+                            </span>
+                          ) : (
+                            <span className="field-warn">
+                              <Icon name="alert" size={13} /> {t("settings.deciderKeyMissing")}
+                            </span>
+                          )}
+                        </span>
+                      }
+                      hint={t("settings.deciderKeyHint")}
+                      htmlFor="set-decider-key"
+                    >
+                      <input
+                        id="set-decider-key"
+                        className="input"
+                        type="password"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={deciderKey}
+                        onChange={(e) => setDeciderKey(e.target.value)}
+                        placeholder={t("settings.apiKeyPlaceholder")}
+                        dir="ltr"
+                      />
+                    </Field>
+                  )}
 
                 {testResult && (
                   <div className="callout callout-success">
@@ -664,6 +774,32 @@ export function Settings() {
                       }}
                     />
                   </Field>
+                  <Field
+                    label={t("settings.incomingInvoice")}
+                    hint={t("settings.incomingInvoiceHint")}
+                    htmlFor="set-incoming-invoice"
+                  >
+                    <input
+                      id="set-incoming-invoice"
+                      className="input mono-input"
+                      value={draft.incomingInvoice ?? "AP"}
+                      onChange={(e) => patch({ incomingInvoice: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                  <Field
+                    label={t("settings.outgoingInvoice")}
+                    hint={t("settings.outgoingInvoiceHint")}
+                    htmlFor="set-outgoing-invoice"
+                  >
+                    <input
+                      id="set-outgoing-invoice"
+                      className="input mono-input"
+                      value={draft.outgoingInvoice ?? "AR"}
+                      onChange={(e) => patch({ outgoingInvoice: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
                 </div>
 
                 {!config.ocrEngine ? (
@@ -766,6 +902,20 @@ export function Settings() {
                     value={draft.amountFormat ?? "{currency} {amount}"}
                     onChange={(e) => patch({ amountFormat: e.target.value })}
                     dir="ltr"
+                  />
+                </Field>
+                <Field
+                  label={t("settings.promptExtension")}
+                  hint={t("settings.promptExtensionHint")}
+                  htmlFor="set-prompt-extension"
+                >
+                  <textarea
+                    id="set-prompt-extension"
+                    className="input"
+                    rows={3}
+                    value={draft.promptExtension ?? ""}
+                    onChange={(e) => patch({ promptExtension: e.target.value })}
+                    dir="auto"
                   />
                 </Field>
               </section>

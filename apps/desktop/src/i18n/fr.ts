@@ -357,6 +357,26 @@ const fr: Record<TranslationKey, string> = {
     "Les clés sont stockées dans .env avec des droits réservés à leur propriétaire et ne sont plus jamais affichées.",
   "settings.baseUrl": "Point de terminaison personnalisé",
   "settings.baseUrlHint": "Laissez vide pour le point de terminaison officiel.",
+  "settings.temperature": "Température IA",
+  "settings.temperatureHint":
+    "Plus bas = plus déterministe ; la plupart des fournisseurs acceptent 0,0–2,0 (par défaut 0,0).",
+  "settings.maxRetries": "Tentatives de réessai",
+  "settings.maxRetriesHint":
+    "Nouvelles tentatives pour limites de débit, erreurs serveur et délais (0–10, par défaut 2).",
+  "settings.incomingInvoice": "Libellé des factures reçues",
+  "settings.incomingInvoiceHint":
+    "Code court utilisé dans les noms de fichiers pour les factures reçues (ex. AP ou ER).",
+  "settings.outgoingInvoice": "Libellé des factures émises",
+  "settings.outgoingInvoiceHint":
+    "Code court utilisé dans les noms de fichiers pour les factures envoyées (ex. AR).",
+  "settings.promptExtension": "Instructions supplémentaires du prompt",
+  "settings.promptExtensionHint":
+    "Texte facultatif ajouté tel quel au prompt du profil de nommage sélectionné.",
+  "settings.deciderKey": "Clé API du décideur",
+  "settings.deciderKeyHint":
+    "Stockée dans .env et utilisée uniquement pour les décisions sur les noms de sociétés ambigus.",
+  "settings.deciderKeyStored": "Une clé de décideur est enregistrée.",
+  "settings.deciderKeyMissing": "Aucune clé de décideur enregistrée.",
   "settings.privacy": "Mode de confidentialité",
   "settings.privacyCloud": "Fournisseur cloud",
   "settings.privacyCloudDesc": "Utilise le fournisseur cloud sélectionné pour l'extraction.",
