@@ -395,6 +395,12 @@ const en = {
   "settings.ocrDownload": "Download pack (~{size} MB)",
   "settings.ocrDownloading": "Downloading OCR models…",
   "settings.ocrDownloaded": "OCR models are ready.",
+  "settings.ocrImportTitle": "Choose an OCR model pack folder",
+  "settings.ocrImport": "Import pack folder…",
+  "settings.ocrImporting": "Importing OCR models…",
+  "settings.ocrImported": "OCR models imported.",
+  "settings.ocrOfflineHint":
+    "Offline mode blocks downloads. Import a pack folder, or switch to Cloud, save, then download.",
   "settings.ocrNoEngine":
     "This build does not include the OCR engine. Install the OCR feature to read scans offline.",
   "settings.behaviorSection": "Behaviour after renaming",

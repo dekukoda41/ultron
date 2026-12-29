@@ -93,7 +93,7 @@ profile: business               # business | academic | a custom id under `profi
 # Derived fields (built-in `business`; `direction: null` / `amount: null` off):
 #   direction: {field: document_type, issuer: issuer, recipient: recipient,
 #               incoming: "{incoming_invoice}", outgoing: "{outgoing_invoice}"}
-#     AP/AR come from who issued/received the invoice vs company.name, not
+#     AP/AR come from who issued/received the invoice vs company.names, not
 #     from the model; unclear → model's guess + warning `direction_uncertain`.
 #   amount: {field: description, amount: total_amount, currency: currency}
 #     description = output.amount_format with the printed amount + currency;

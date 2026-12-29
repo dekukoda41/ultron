@@ -820,15 +820,59 @@ pub fn ocr_status() -> OcrStatus {
     ocr_status_value()
 }
 
+fn ocr_context() -> CoreResult<(ultron_core::config::Settings, std::path::PathBuf)> {
+    let loc = config_location();
+    // Settings can be opened before the first save (onboarding); behave like
+    // load_config_view and use defaults until config.yaml exists.
+    let tree = if loc.path.is_file() {
+        config::load_with_overrides(&loc.path, &Overrides::default())?.tree
+    } else {
+        config::defaults()
+    };
+    let settings = config::settings(&tree, None)?;
+    let root = ocr::models::default_root()
+        .ok_or_else(|| Error::General("No data directory for OCR models".into()))?;
+    Ok((settings, root))
+}
+
+fn configured_ocr_pack(
+    settings: &ultron_core::config::Settings,
+    requested: Option<&str>,
+) -> CoreResult<&'static ocr::Pack> {
+    match requested {
+        Some(id) => ocr::pack(id).ok_or_else(|| Error::General(format!("Unknown OCR pack: {id}"))),
+        None => ocr::pack_for_language_or_err(&settings.ocr.language),
+    }
+}
+
 #[tauri::command]
 pub async fn fetch_ocr_models(pack: Option<String>) -> std::result::Result<OcrStatus, ApiError> {
     tauri::async_runtime::spawn_blocking(move || -> CoreResult<OcrStatus> {
-        let root = ocr::models::default_root()
-            .ok_or_else(|| Error::General("No data directory for OCR models".into()))?;
-        let id = pack.as_deref().unwrap_or("latin");
-        let pack =
-            ocr::pack(id).ok_or_else(|| Error::General(format!("Unknown OCR pack: {id}")))?;
+        let (settings, root) = ocr_context()?;
+        if settings.privacy == config::Privacy::Offline {
+            return Err(Error::config_hint(
+                "privacy: offline forbids downloading OCR models",
+                "Import a pre-downloaded pack folder, or switch to Cloud, save, then download.",
+            ));
+        }
+        let pack = configured_ocr_pack(&settings, pack.as_deref())?;
         ocr::models::fetch(&root, pack, &mut |_p| {}, None)?;
+        Ok(ocr_status_value())
+    })
+    .await
+    .map_err(|e| ApiError::new("task_error", e.to_string()))?
+    .map_err(ApiError::from)
+}
+
+#[tauri::command]
+pub async fn import_ocr_models(
+    source: String,
+    pack: Option<String>,
+) -> std::result::Result<OcrStatus, ApiError> {
+    tauri::async_runtime::spawn_blocking(move || -> CoreResult<OcrStatus> {
+        let (settings, root) = ocr_context()?;
+        let pack = configured_ocr_pack(&settings, pack.as_deref())?;
+        ocr::models::import(&root, pack, std::path::Path::new(&source))?;
         Ok(ocr_status_value())
     })
     .await

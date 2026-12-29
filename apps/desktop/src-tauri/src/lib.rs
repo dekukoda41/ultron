@@ -27,6 +27,7 @@ pub fn run() {
             settings::test_connection,
             settings::ocr_status,
             settings::fetch_ocr_models,
+            settings::import_ocr_models,
             workspace::plan_documents,
             workspace::cancel_operation,
             workspace::apply_plan,

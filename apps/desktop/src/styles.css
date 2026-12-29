@@ -3050,6 +3050,10 @@ html[dir="rtl"] .result-arrow {
   flex-wrap: wrap;
 }
 
+.ocr-card-note {
+  margin-top: 10px;
+}
+
 .save-bar {
   position: sticky;
   inset-block-end: 14px;

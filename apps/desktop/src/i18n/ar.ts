@@ -396,6 +396,12 @@ const ar: Record<TranslationKey, string> = {
   "settings.ocrDownload": "تنزيل الحزمة (~{size} ميغابايت)",
   "settings.ocrDownloading": "جارٍ تنزيل نماذج OCR…",
   "settings.ocrDownloaded": "نماذج OCR جاهزة.",
+  "settings.ocrImportTitle": "اختر مجلد حزمة نماذج OCR",
+  "settings.ocrImport": "استيراد مجلد الحزمة…",
+  "settings.ocrImporting": "جارٍ استيراد نماذج OCR…",
+  "settings.ocrImported": "تم استيراد نماذج OCR.",
+  "settings.ocrOfflineHint":
+    "يمنع الوضع دون اتصال التنزيل. استورد مجلد حزمة، أو بدّل إلى السحابة واحفظ ثم نزّل.",
   "settings.ocrNoEngine":
     "هذه النسخة لا تتضمن محرك OCR. فعّل ميزة OCR لقراءة المسح الضوئي دون اتصال.",
   "settings.behaviorSection": "السلوك بعد إعادة التسمية",

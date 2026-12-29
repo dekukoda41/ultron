@@ -108,8 +108,9 @@ The presence of the "ultron.portable" marker switches ULTRON to portable mode:
   config/name-lists/       learned company names and aliases
   data/                    undo journal and OCR model packs
 
-The first OCR run may download the selected model pack into data/models.
-After that, OCR works offline. PDFium is already bundled for PDF reading.
+OCR model packs are not bundled. Download one from Settings > Processing
+(or run "ultron models fetch") or import a pre-downloaded pack; files are
+stored in data/models and then OCR works offline. PDFium is already bundled.
 
 Verify downloads
 ----------------

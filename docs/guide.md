@@ -52,7 +52,7 @@ Renamed files keep the source extension. Extension mismatches or path separators
 Checklist:
 
 1. Install [Ollama](https://ollama.com) and pull a model (`ollama pull gemma4` for GPU/Apple silicon, or a smaller variant for CPU-only systems).
-2. Download OCR models once while online: `ultron setup --ocr-models` (about 40 MB), or use Settings → Processing → OCR model pack in the desktop app. For air-gapped machines, copy the `models` folder and run `ultron models import <dir>`.
+2. Download OCR models once while online: `ultron setup --ocr-models` (about 40 MB), or use Settings → Processing → OCR model pack → Download. For air-gapped machines, copy the `models` folder and run `ultron models import <dir>` or use Import in Settings.
 3. Switch to offline mode: `ultron setup --offline --ollama-model gemma4 --company "Your Company"`, or choose **Offline on this computer** during desktop onboarding.
 4. Return to a cloud provider with `ultron setup --cloud --provider openai --api-key-env OPENAI_API_KEY`.
 
@@ -99,10 +99,10 @@ The desktop client is a Tauri v2 application with a React frontend.
 - **Result**: after renaming, shows a summary and a one-click undo for the batch, with links to reveal files in the folder manager.
 - **History**: every batch from the CLI or the desktop app can be undone individually or all at once.
 - **Companies**: manage harmonized names, aliases and review items.
-- **Settings**: interface language (English, French, Arabic with RTL), document field language, theme, naming profile, date/amount formats, provider, model, API key, temperature, retries, privacy mode, decider and its optional API key, OCR/vision toggles, page limit, threshold, OCR model download, invoice labels, extra prompt instructions, enrichment/learning switches and company names. Changes are validated before writing; the About tab lists paths and configuration checks.
+- **Settings**: interface language (English, French, Arabic with RTL), document field language, theme, naming profile, date/amount formats, provider, model, API key, temperature, retries, privacy mode, decider and its optional API key, OCR/vision toggles, page limit, threshold, OCR model download/import, invoice labels, extra prompt instructions, enrichment/learning switches and company names. Changes are validated before writing; the About tab lists paths and configuration checks.
 - **First-run setup**: choose cloud or offline mode, configure and test the provider, then add company names and select a naming profile.
 
-All settings are saved to the same `config.yaml` used by the CLI and are validated in memory before anything is written. API keys and decider keys are written only to `.env` (owner-only permissions). Portable archives switch to self-contained mode via the `ultron.portable` marker: configuration and data live in `config/` and `data/` beside the extracted application instead of the OS profile. `ULTRON_PORTABLE=1` forces portable mode; `ULTRON_PORTABLE=0` disables marker detection.
+All pipeline settings are saved to the same `config.yaml` used by the CLI and are validated in memory before anything is written. The desktop interface language and theme are webview preferences stored in local browser storage for this device. API keys and decider keys are written only to `.env` (owner-only permissions). Portable archives switch to self-contained mode via the `ultron.portable` marker: configuration and data live in `config/` and `data/` beside the extracted application instead of the OS profile. `ULTRON_PORTABLE=1` forces portable mode; `ULTRON_PORTABLE=0` disables marker detection.
 
 ## Scripts and automation
 

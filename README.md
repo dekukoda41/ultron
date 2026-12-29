@@ -69,7 +69,7 @@ Provider calls are blocking and run on worker threads in both clients. Long-runn
 - **PDFium** shared library (pinned version `chromium/8125`) for PDF reading, preview and enrichment verification. Run `./scripts/fetch-pdfium.sh` once to install it into `vendor/pdfium/<target-triple>/`.
 - **Tauri system dependencies** for your platform; see the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/). On Debian/Ubuntu this is typically `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev` and `libayatana-appindicator3-dev` (or `libappindicator3-dev`).
 - **macOS**: Apple Silicon (arm64) is the supported target; the pinned ONNX Runtime used by local OCR has no prebuilt x86_64 macOS binaries.
-- Optional: **Ollama** for offline AI processing, and the OCR model pack downloaded from Settings or `ultron models fetch`.
+- Optional: **Ollama** for offline AI processing, and the OCR model pack downloaded or imported from Settings, or fetched with `ultron models fetch`.
 
 ### Fetch PDFium
 
@@ -196,7 +196,7 @@ Version tags (`v<version>`) trigger the release workflow: it verifies that `Carg
 
 - native installers: `.deb`/`.rpm`/AppImage (Linux), `.msi`/NSIS setup (Windows), `.dmg` (macOS);
 - portable desktop archives: `.tar.gz` (Linux) and `.zip` (Windows, macOS `.app` bundle);
-- portable CLI archives and the standalone `ultron` binary, both bundled with the pinned PDFium library.
+- portable CLI archives with the pinned PDFium library included, plus standalone `ultron` binaries (for package managers or existing PDFium installations; point `ULTRON_PDFIUM_DIR` at a library or install PDFium system-wide).
 
 Tauri bundles include PDFium through the platform-specific `tauri.<platform>.conf.json` resource maps, and the core loader finds it next to the executable or in the installed resource directory. The publish job generates `SHA256SUMS.txt` and opens a draft GitHub release for review. All supported platforms verify pinned PDFium checksums during the build.
 

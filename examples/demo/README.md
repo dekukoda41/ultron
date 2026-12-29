@@ -64,12 +64,12 @@ $ ultron rename --dry-run demo
   acme-invoice.pdf           →  20240315 ACME AP EUR 4258.80.pdf
   globex-letter.pdf          →  20250122 Globex Letter.pdf
   initech-invoice.pdf        →  20240628 Initech Solutions AP EUR 237.50.pdf
-                                ! ocr_models_missing: OCR models for pack 'latin' are not installed in .../models/latin. Run `ultron models fetch latin` (~39 MB) to read scans and logos on this computer; until then scans use AI image reading when it is on.
+                                ! ocr_models_missing: OCR models for pack 'latin' are not installed in .../models/latin. Run `ultron models fetch` (~39 MB) to read scans and logos on this computer; until then scans use AI image reading when it is on.
   invoice-to-wayne.pdf       →  20250310 Wayne Enterprises AR EUR 10700.00.pdf
   rechnung-mustermann.pdf    →  20250208 Mustermann Consulting AP EUR 1320.00.pdf
   springfield-scan.pdf       →  20241103 Springfield Power AP USD 4300.00.pdf
                                 page 1 sent to AI as an image
-                                ! ocr_models_missing: OCR models for pack 'latin' are not installed in .../models/latin. Run `ultron models fetch latin` (~39 MB) to read scans and logos on this computer; until then scans use AI image reading when it is on.
+                                ! ocr_models_missing: OCR models for pack 'latin' are not installed in .../models/latin. Run `ultron models fetch` (~39 MB) to read scans and logos on this computer; until then scans use AI image reading when it is on.
   stark-invoice-3-pages.pdf  →  20250301 Stark Industries AP EUR 17100.00.pdf
 Dry run: 7 to rename (nothing changed)
 ```

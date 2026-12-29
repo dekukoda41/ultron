@@ -36,6 +36,8 @@ export const api = {
   testConnection: () => call<TestResult>("test_connection"),
   ocrStatus: () => call<OcrStatus>("ocr_status"),
   fetchOcrModels: (pack?: string) => call<OcrStatus>("fetch_ocr_models", { pack }),
+  importOcrModels: (source: string, pack?: string) =>
+    call<OcrStatus>("import_ocr_models", { source, pack }),
   planDocuments: (request: PlanRequest) => call<Plan>("plan_documents", { request }),
   cancelOperation: () => call<void>("cancel_operation"),
   applyPlan: (plan: Plan, noEnrich: boolean, noLearn: boolean) =>
@@ -354,6 +356,7 @@ const mockCall = async <T>(cmd: string, args?: Record<string, unknown>): Promise
       return out({ ok: true, model: mock.config.model, latencyMs: 640 } satisfies TestResult);
     case "ocr_status":
     case "fetch_ocr_models":
+    case "import_ocr_models":
       return out({
         engineAvailable: true,
         root: `${mock.config.dataDir}/models`,

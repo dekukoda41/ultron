@@ -1,5 +1,6 @@
 // biome-ignore-all lint/a11y/useSemanticElements: custom styled radio/button groups use ARIA roles.
-import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
+import { open } from "@tauri-apps/plugin-dialog";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type Theme, useApp } from "../app-context";
 import { BrandMark, Icon } from "../components/Icons";
@@ -60,6 +61,7 @@ export function Settings() {
   const [formHint, setFormHint] = useState<string | null>(null);
   const [ocr, setOcr] = useState<OcrStatus | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [companyDraft, setCompanyDraft] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -118,14 +120,13 @@ export function Settings() {
       setDraft(draftFromConfig(view));
       setApiKey("");
       setDeciderKey("");
+      if (showToast) toast(t("settings.saved"), "success");
       const issue = view.issues.find((i) => i.level === "error");
       if (!view.valid || issue) {
         setFormError(issue?.message ?? view.providerIssue?.message ?? t("settings.saveFailed"));
         setFormHint(issue?.hint ?? view.providerIssue?.hint ?? null);
-        if (showToast) toast(t("settings.saveFailed"), "error");
         return false;
       }
-      if (showToast) toast(t("settings.saved"), "success");
       return true;
     } catch (e) {
       setFormError(errorText(t, e));
@@ -165,6 +166,25 @@ export function Settings() {
       toast(errorText(t, e), "error");
     } finally {
       setDownloading(false);
+    }
+  }
+
+  async function importOcr() {
+    try {
+      const picked = await open({
+        multiple: false,
+        directory: true,
+        title: t("settings.ocrImportTitle"),
+      });
+      if (typeof picked !== "string") return;
+      setImporting(true);
+      const next = await api.importOcrModels(picked);
+      setOcr(next);
+      toast(t("settings.ocrImported"), "success");
+    } catch (e) {
+      toast(errorText(t, e), "error");
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -220,13 +240,14 @@ export function Settings() {
     }
   }
 
-  async function reveal(path: string, isDir = false) {
+  async function reveal(path: string) {
     if (!isTauri()) return;
     try {
-      if (isDir) await openPath(path);
-      else await revealItemInDir(path);
+      // reveal_item_in_dir is covered by opener:default and works for both
+      // files and folders; open_path would need broad filesystem scopes.
+      await revealItemInDir(path);
     } catch {
-      // ignore
+      // Path may not exist yet (for example before the first save).
     }
   }
 
@@ -828,9 +849,19 @@ export function Settings() {
                               <Badge tone="warning">{t("settings.ocrNotInstalled")}</Badge>
                               <Button
                                 size="sm"
+                                variant="ghost"
+                                icon="upload"
+                                onClick={importOcr}
+                                loading={importing}
+                              >
+                                {importing ? t("settings.ocrImporting") : t("settings.ocrImport")}
+                              </Button>
+                              <Button
+                                size="sm"
                                 icon="download"
                                 onClick={downloadOcr}
                                 loading={downloading}
+                                disabled={config.privacy === "offline"}
                               >
                                 {downloading
                                   ? t("settings.ocrDownloading")
@@ -845,6 +876,11 @@ export function Settings() {
                         </div>
                       )}
                     </div>
+                    {config.privacy === "offline" &&
+                      ocr &&
+                      !ocr.packs.every((p) => p.installed) && (
+                        <p className="muted small ocr-card-note">{t("settings.ocrOfflineHint")}</p>
+                      )}
                   </div>
                 )}
               </section>
@@ -1035,15 +1071,15 @@ export function Settings() {
                 <div className="path-list">
                   {(
                     [
-                      ["config", t("settings.configPath"), config.configPath, false],
-                      ["env", t("settings.envPath"), config.envPath, false],
-                      ["names", t("settings.nameListsDir"), config.nameListsDir, true],
-                      ["data", t("settings.dataDir"), appInfo?.dataDir ?? config.dataDir, true],
-                      ["journal", t("settings.journalPath"), appInfo?.journalPath ?? "", false],
+                      ["config", t("settings.configPath"), config.configPath],
+                      ["env", t("settings.envPath"), config.envPath],
+                      ["names", t("settings.nameListsDir"), config.nameListsDir],
+                      ["data", t("settings.dataDir"), appInfo?.dataDir ?? config.dataDir],
+                      ["journal", t("settings.journalPath"), appInfo?.journalPath ?? ""],
                     ] as const
                   )
                     .filter(([, , path]) => Boolean(path))
-                    .map(([key, label, path, isDir]) => (
+                    .map(([key, label, path]) => (
                       <div key={key} className="path-row">
                         <div className="path-text">
                           <span className="path-label">{label}</span>
@@ -1062,7 +1098,7 @@ export function Settings() {
                             size="sm"
                             variant="ghost"
                             icon="folderOpen"
-                            onClick={() => reveal(path, isDir)}
+                            onClick={() => reveal(path)}
                           >
                             {t("settings.reveal")}
                           </Button>

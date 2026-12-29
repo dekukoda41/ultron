@@ -415,6 +415,12 @@ const fr: Record<TranslationKey, string> = {
   "settings.ocrDownload": "Télécharger le pack (~{size} Mo)",
   "settings.ocrDownloading": "Téléchargement des modèles OCR…",
   "settings.ocrDownloaded": "Les modèles OCR sont prêts.",
+  "settings.ocrImportTitle": "Choisir un dossier de pack de modèles OCR",
+  "settings.ocrImport": "Importer un dossier de pack…",
+  "settings.ocrImporting": "Importation des modèles OCR…",
+  "settings.ocrImported": "Modèles OCR importés.",
+  "settings.ocrOfflineHint":
+    "Le mode hors ligne bloque les téléchargements. Importez un dossier de pack, ou passez en mode cloud, enregistrez, puis téléchargez.",
   "settings.ocrNoEngine":
     "Cette version n'inclut pas le moteur OCR. Activez l'option OCR pour lire les scans hors ligne.",
   "settings.behaviorSection": "Comportement après renommage",
