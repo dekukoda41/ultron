@@ -44,3 +44,11 @@
   --maxw: 1180px;
   --gutter: clamp(20px, 4vw, 48px);
 }
+
+/* Arabic: switch body and display faces to Noto Sans Arabic and keep Latin code faces as fallback. */
+html[lang="ar"] {
+  --font-body: "Noto Sans Arabic Variable", "Noto Sans Arabic", system-ui, sans-serif;
+  --font-display:
+    "Noto Kufi Arabic Variable", "Noto Sans Arabic Variable", "Noto Sans Arabic", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "Noto Sans Arabic Variable", ui-monospace, monospace;
+}

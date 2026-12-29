@@ -1,6 +1,7 @@
 @import "@fontsource/anton/400.css";
 @import "@fontsource-variable/space-grotesk/index.css";
 @import "@fontsource-variable/jetbrains-mono/index.css";
+@import "@fontsource-variable/noto-sans-arabic/index.css";
 @import "./tokens.css";
 
 /* Map the ULTRON palette onto Starlight's design tokens for both themes. */
@@ -267,4 +268,74 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.82em;
   background: var(--sl-color-gray-6);
+}
+
+/* Arabic docs: Noto Sans Arabic body, relaxed leading and no letter-spacing on script. */
+html[lang="ar"] {
+  --sl-font: "Noto Sans Arabic Variable", "Noto Sans Arabic", system-ui, sans-serif;
+}
+
+html[lang="ar"] body {
+  line-height: 1.8;
+}
+
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3,
+html[lang="ar"] h4,
+html[lang="ar"] .site-title {
+  letter-spacing: 0;
+}
+
+html[lang="ar"] h1 {
+  line-height: 1.35;
+}
+
+html[lang="ar"] h2,
+html[lang="ar"] h3 {
+  line-height: 1.45;
+}
+
+html[lang="ar"] .sl-markdown-content p,
+html[lang="ar"] .sl-markdown-content li {
+  line-height: 1.85;
+}
+
+html[lang="ar"] .sl-markdown-content th,
+html[lang="ar"] .sidebar-content .group-label span {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Technical code stays left-to-right inside RTL pages. */
+pre,
+code,
+kbd,
+samp {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Keep header controls tidy on small docs viewports. */
+@media (max-width: 50rem) {
+  .docs-header .title-wrapper {
+    min-width: 0;
+  }
+}
+
+/* RTL: small optical corrections for custom docs chrome. */
+[dir="rtl"] .docs-header-links {
+  padding-inline-start: 0;
+}
+
+.sl-markdown-content :is(img, video) {
+  border-radius: 10px;
+}
+
+.sl-markdown-content hr {
+  border-color: var(--sl-color-hairline);
+}
+
+starlight-menu-button button {
+  color: var(--sl-color-text);
 }

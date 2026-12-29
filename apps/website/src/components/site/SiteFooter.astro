@@ -1,79 +1,75 @@
 ---
-import { SITE, href } from "../../lib/urls";
+import { type Locale, getDictionary } from "../../i18n/landing";
+import { SITE, localizedHref } from "../../lib/urls";
 import Logo from "./Logo.astro";
 
-type FooterLink = { label: string; path?: string; url?: string };
-type FooterColumn = { title: string; links: FooterLink[] };
+interface Props {
+  locale?: Locale;
+}
+const { locale = "en" } = Astro.props;
+const t = getDictionary(locale);
 
-const columns: FooterColumn[] = [
-  {
-    title: "Product",
-    links: [
-      { label: "How it works", path: "#how" },
-      { label: "Privacy boundary", path: "#privacy" },
-      { label: "Providers", path: "#providers" },
-      { label: "Releases", path: "releases/" },
-    ],
-  },
-  {
-    title: "Documentation",
-    links: [
-      { label: "Setup guide", path: "guide/" },
-      { label: "Providers & models", path: "providers/" },
-      { label: "CLI & automation", path: "cli/" },
-      { label: "Architecture", path: "architecture/" },
-      { label: "Engineering notes", path: "research/" },
-    ],
-  },
-  {
-    title: "Project",
-    links: [
-      { label: "GitHub", url: SITE.repo },
-      { label: "Issues", url: `${SITE.repo}/issues` },
-      { label: "Contributing", url: `${SITE.repo}/blob/main/CONTRIBUTING.md` },
-      { label: "Governance", url: `${SITE.repo}/blob/main/GOVERNANCE.md` },
-      { label: "Support", url: `${SITE.repo}/blob/main/SUPPORT.md` },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "MIT License", url: `${SITE.repo}/blob/main/LICENSE` },
-      { label: "Security policy", url: `${SITE.repo}/security/policy` },
-      { label: "Third-party notices", url: `${SITE.repo}/blob/main/THIRD_PARTY_NOTICES.md` },
-      { label: "Changelog", url: `${SITE.repo}/blob/main/CHANGELOG.md` },
-    ],
-  },
+const columnDefs: Array<Array<{ hash?: string; path?: string; url?: string }>> = [
+  [
+    { hash: "#how" },
+    { hash: "#privacy" },
+    { hash: "#providers" },
+    { path: "releases/" },
+  ],
+  [
+    { path: "guide/" },
+    { path: "providers/" },
+    { path: "cli/" },
+    { path: "architecture/" },
+    { path: "research/" },
+  ],
+  [
+    { url: SITE.repo },
+    { url: `${SITE.repo}/issues` },
+    { url: `${SITE.repo}/blob/main/CONTRIBUTING.md` },
+    { url: `${SITE.repo}/blob/main/GOVERNANCE.md` },
+    { url: `${SITE.repo}/blob/main/SUPPORT.md` },
+  ],
+  [
+    { url: `${SITE.repo}/blob/main/LICENSE` },
+    { url: `${SITE.repo}/security/policy` },
+    { url: `${SITE.repo}/blob/main/THIRD_PARTY_NOTICES.md` },
+    { url: `${SITE.repo}/blob/main/CHANGELOG.md` },
+  ],
 ];
 
+const home = localizedHref(locale);
+const isHome = Astro.url.pathname === home;
+const columns = t.footer.columns.map((column, columnIndex) => ({
+  title: column.title,
+  links: column.links.map((label, linkIndex) => {
+    const def = columnDefs[columnIndex][linkIndex];
+    let url = def.url ?? "";
+    if (def.hash) url = isHome ? def.hash : `${home}${def.hash}`;
+    else if (def.path) url = localizedHref(locale, def.path);
+    return { label, url, external: Boolean(def.url) };
+  }),
+}));
+
 const year = new Date().getFullYear();
-const isHome = Astro.url.pathname === href("");
-const linkHref = (link: FooterLink) => {
-  if (link.url) return link.url;
-  const path = link.path ?? "";
-  return path.startsWith("#") && !isHome ? `${href("")}${path}` : path.startsWith("#") ? path : href(path);
-};
 ---
 
 <footer class="site-footer">
   <div class="shell">
     <div class="footer-top">
       <div class="footer-brand">
-        <Logo />
-        <p>Local-first document intelligence for people who would rather keep their archive to themselves.</p>
-        <span class="footer-version">v{SITE.version} · MIT License</span>
+        <Logo locale={locale} />
+        <p>{t.footer.intro}</p>
+        <span class="footer-version">v{SITE.version} · {t.footer.version}</span>
       </div>
-      <nav class="footer-columns" aria-label="Footer">
+      <nav class="footer-columns" aria-label={t.footer.footerAria}>
         {columns.map((column) => (
           <div class="footer-col">
             <h2>{column.title}</h2>
             <ul role="list">
               {column.links.map((link) => (
                 <li>
-                  <a
-                    href={linkHref(link)}
-                    {...(link.url ? { rel: "noopener noreferrer" } : {})}
-                  >{link.label}</a>
+                  <a href={link.url} {...(link.external ? { rel: "noopener noreferrer" } : {})}>{link.label}</a>
                 </li>
               ))}
             </ul>
@@ -82,11 +78,8 @@ const linkHref = (link: FooterLink) => {
       </nav>
     </div>
     <div class="footer-bottom">
-      <p>© {year} ULTRON contributors. Source available under the MIT License.</p>
-      <p>
-        Original project artwork. Not affiliated with Marvel, Disney, or any AI provider named on this site. Provider
-        names are trademarks of their respective owners.
-      </p>
+      <p>© {year} {t.footer.bottom1}</p>
+      <p>{t.footer.bottom2}</p>
     </div>
   </div>
 </footer>
