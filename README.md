@@ -39,6 +39,7 @@
 | `scripts/` | Maintenance helpers (`fetch-pdfium.sh`, `verify-version.mjs`). |
 | `tests/fixtures` | Shared PDF fixtures for extraction and CLI tests. |
 | `docs/guide.md`, `docs/architecture.md` | Behaviour guide and architecture/boundary reference. |
+| `build-support/` | Shared Rust build-script helper (macOS compiler-rt link fix for ONNX Runtime release builds). |
 | `.github/workflows` | CI, dependency review and release automation; `desktop-build.yml` is the shared reusable matrix workflow used by both CI and Release. |
 
 ### Architecture
@@ -187,6 +188,7 @@ See [config.yaml.example](config.yaml.example) for every option and [docs/guide.
 - [Contributing](CONTRIBUTING.md) — development setup, checks and pull-request expectations.
 - [Security policy](SECURITY.md) — private vulnerability reporting and security model.
 - [Changelog](CHANGELOG.md) — notable changes and release history.
+- [Research and decisions](docs/research.md) — sources and trade-offs behind the architecture and CI/packaging choices.
 - [AGENTS.md](AGENTS.md) — repository rules and runbooks for automated contributors.
 - `ultron --help` and `ultron schema` — CLI reference and JSON Schemas.
 
