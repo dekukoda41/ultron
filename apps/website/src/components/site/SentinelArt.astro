@@ -6,89 +6,137 @@ const { class: className = "" } = Astro.props;
 ---
 
 <svg
-  class:list={["sentinel-art", className]}
-  viewBox="0 0 600 700"
+  class:list={["signal-core", className]}
+  viewBox="0 0 480 560"
   role="img"
-  aria-labelledby="sentinel-title"
+  aria-labelledby="signal-core-title"
   xmlns="http://www.w3.org/2000/svg"
 >
-  <title id="sentinel-title">Original angular sentinel illustration scanning a document</title>
+  <title id="signal-core-title">ULTRON signal core: an angular obsidian sentinel with a scanning red sensor</title>
   <defs>
-    <pattern id="ht-red" width="14" height="14" patternUnits="userSpaceOnUse">
-      <circle cx="4" cy="4" r="2.4" fill="#ff3d5a" opacity="0.28"></circle>
-    </pattern>
-    <pattern id="ht-bone" width="9" height="9" patternUnits="userSpaceOnUse">
-      <circle cx="2.5" cy="2.5" r="1.3" fill="#f4efe4" opacity="0.3"></circle>
-    </pattern>
-    <linearGradient id="mask-metal" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3a3d49"></stop>
-      <stop offset="0.45" stop-color="#16171d"></stop>
-      <stop offset="1" stop-color="#07080b"></stop>
-    </linearGradient>
-    <linearGradient id="red-core" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff5a36"></stop>
-      <stop offset="0.6" stop-color="#e11d3c"></stop>
-      <stop offset="1" stop-color="#8f0d26"></stop>
-    </linearGradient>
-    <radialGradient id="eye-glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#e9fbff"></stop>
-      <stop offset="0.45" stop-color="#22d3ee"></stop>
-      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"></stop>
+    <radialGradient id="sc-bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0" stop-color="#24242e"></stop>
+      <stop offset="0.55" stop-color="#111116"></stop>
+      <stop offset="1" stop-color="#08080b"></stop>
     </radialGradient>
+    <pattern id="sc-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.5" fill="#f4efe4" opacity="0.16"></circle>
+    </pattern>
+    <linearGradient id="sc-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4c4d5c"></stop>
+      <stop offset="0.45" stop-color="#20212b"></stop>
+      <stop offset="1" stop-color="#0c0d12"></stop>
+    </linearGradient>
+    <linearGradient id="sc-signal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff3d5a"></stop>
+      <stop offset="0.5" stop-color="#ff9a5a"></stop>
+      <stop offset="1" stop-color="#ff3d5a"></stop>
+    </linearGradient>
+    <radialGradient id="sc-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff3d5a" stop-opacity="0.55"></stop>
+      <stop offset="1" stop-color="#ff3d5a" stop-opacity="0"></stop>
+    </radialGradient>
+    <filter id="sc-blur" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7"></feGaussianBlur>
+    </filter>
+    <clipPath id="sc-frame">
+      <rect x="14" y="14" width="452" height="532" rx="18"></rect>
+    </clipPath>
   </defs>
 
-  <rect width="600" height="700" fill="#0e0f13"></rect>
-  <rect width="600" height="700" fill="url(#ht-red)"></rect>
-  <g opacity="0.5" stroke="#f4efe4" stroke-width="2">
-    <path d="M0 120 L170 80 M0 180 L230 110 M0 240 L140 200"></path>
-    <path d="M600 560 L430 610 M600 620 L380 670 M600 500 L500 530"></path>
+  <g clip-path="url(#sc-frame)">
+    <rect width="480" height="560" fill="url(#sc-bg)"></rect>
+    <rect width="480" height="560" fill="url(#sc-dots)"></rect>
+
+    <!-- Reticle field -->
+    <g transform="translate(240 258)" fill="none" stroke="#f4efe4">
+      <circle r="178" stroke-opacity="0.14" stroke-width="1.2" stroke-dasharray="3 9"></circle>
+      <circle r="142" stroke-opacity="0.2" stroke-width="1.4"></circle>
+      <path d="M-224 0H-156M156 0H224M0-214V-154M0 154V214" stroke-opacity="0.35" stroke-width="1.5"></path>
+      <path d="M-188 -102l10 18M188 -102l-10 18M-188 102l10 -18M188 102l-10 -18" stroke="#ff3d5a" stroke-width="3" stroke-linecap="round"></path>
+    </g>
+
+    <!-- Shoulders / base -->
+    <path d="M80 520 C104 436 166 398 240 398 C314 398 376 436 400 520 Z" fill="url(#sc-metal)" stroke="#3b3c49" stroke-width="2"></path>
+    <path d="M116 470 L176 428 L304 428 L364 470" fill="none" stroke="#ff3d5a" stroke-width="3" opacity="0.85"></path>
+    <path d="M240 426V520M198 444L184 520M282 444L296 520" stroke="#f4efe4" stroke-opacity="0.22" stroke-width="2"></path>
+
+    <!-- Neck -->
+    <path d="M202 348 L190 420 L240 446 L290 420 L278 348 Z" fill="#13141b" stroke="#383946" stroke-width="2"></path>
+    <path d="M210 376 L240 392 L270 376 M216 398 L240 410 L264 398" fill="none" stroke="#ff3d5a" stroke-width="3" opacity="0.85"></path>
+
+    <!-- Head shell: faceted obsidian mask -->
+    <path d="M240 76 L332 116 L380 196 L368 304 L316 376 L240 404 L164 376 L112 304 L100 196 L148 116 Z" fill="url(#sc-metal)" stroke="#d9d3c6" stroke-opacity="0.65" stroke-width="2.5" stroke-linejoin="round"></path>
+    <path d="M240 76 V138 M148 116 L186 150 M332 116 L294 150 M100 196 L154 206 M380 196 L326 206 M112 304 L162 296 M368 304 L318 296" fill="none" stroke="#f4efe4" stroke-opacity="0.22" stroke-width="2"></path>
+
+    <!-- Forehead core -->
+    <path d="M240 124 L268 160 L240 196 L212 160 Z" fill="#0c0d12" stroke="#ff3d5a" stroke-width="2.5"></path>
+    <path d="M240 142 L253 160 L240 178 L227 160 Z" fill="#ff3d5a" class="core-pulse"></path>
+
+    <!-- Visor and scanning sensor -->
+    <path d="M132 238 L224 260 L240 280 L256 260 L348 238 L340 282 L292 314 L240 322 L188 314 L140 282 Z" fill="#08090c" stroke="#3c3d4a" stroke-width="2"></path>
+    <path d="M152 254 L222 270 L188 300 L148 280 Z" fill="url(#sc-signal)" class="core-pulse"></path>
+    <path d="M328 254 L258 270 L292 300 L332 280 Z" fill="url(#sc-signal)" class="core-pulse"></path>
+    <circle cx="240" cy="272" r="48" fill="url(#sc-glow)" filter="url(#sc-blur)" class="core-pulse"></circle>
+    <path d="M184 338 L240 356 L296 338" fill="none" stroke="#f4efe4" stroke-opacity="0.35" stroke-width="2.5"></path>
+    <path d="M208 356 L240 372 L272 356 L258 382 L240 388 L222 382 Z" fill="#0b0c10" stroke="#ff3d5a" stroke-width="2.2"></path>
+
+    <!-- Sweeping scan beam -->
+    <g class="core-scan" aria-hidden="true">
+      <rect x="70" y="246" width="340" height="2" fill="#ff3d5a" opacity="0.85"></rect>
+      <rect x="70" y="248" width="340" height="26" fill="url(#sc-glow)" opacity="0.35"></rect>
+    </g>
+
+    <!-- Corner ticks and serial -->
+    <g fill="none" stroke="#f4efe4" stroke-opacity="0.55" stroke-width="2">
+      <path d="M38 66V38H66M414 38H442V66M442 494V522H414M66 522H38V494"></path>
+    </g>
+    <text x="34" y="552" fill="#a9a294" font-family="ui-monospace, monospace" font-size="12" letter-spacing="1.6">SIGNAL CORE // ULTRON</text>
+    <text x="446" y="552" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="12" letter-spacing="1.6" text-anchor="end">LIVE</text>
   </g>
-
-  <path d="M58 700 C74 572 156 512 300 512 C444 512 526 572 542 700 Z" fill="#171920" stroke="#f4efe4" stroke-width="4"></path>
-  <path d="M128 700 C146 606 208 562 300 562 C392 562 454 606 472 700 Z" fill="url(#mask-metal)" stroke="#e11d3c" stroke-width="3"></path>
-  <path d="M196 604 L246 578 L354 578 L404 604" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"></path>
-  <path d="M300 590 V700 M240 620 L224 700 M360 620 L376 700" stroke="#f4efe4" stroke-width="3" opacity="0.55"></path>
-
-  <path d="M238 468 L224 544 L300 580 L376 544 L362 468 Z" fill="#111218" stroke="#f4efe4" stroke-width="4"></path>
-  <path d="M252 500 L300 524 L348 500 M262 530 L300 548 L338 530" fill="none" stroke="#e11d3c" stroke-width="4"></path>
-
-  <path d="M300 54 L424 106 L486 218 L470 368 L402 470 L300 514 L198 470 L130 368 L114 218 L176 106 Z" fill="url(#mask-metal)" stroke="#f4efe4" stroke-width="5" stroke-linejoin="round"></path>
-  <path d="M300 54 V132 M176 106 L226 162 M424 106 L374 162" stroke="#f4efe4" stroke-width="4" opacity="0.6"></path>
-  <path d="M114 218 L176 232 M486 218 L424 232 M130 368 L190 358 M470 368 L410 358" stroke="#e11d3c" stroke-width="4"></path>
-
-  <path d="M300 118 L346 168 L300 218 L254 168 Z" fill="url(#red-core)" stroke="#f4efe4" stroke-width="3"></path>
-  <path d="M300 148 L320 168 L300 188 L280 168 Z" fill="#0b0c10"></path>
-  <circle cx="300" cy="168" r="6" fill="#22d3ee"></circle>
-
-  <path d="M158 276 L236 252 L274 292 L236 328 L166 316 Z" fill="#f4efe4" stroke="#0b0c10" stroke-width="5"></path>
-  <path d="M442 276 L364 252 L326 292 L364 328 L434 316 Z" fill="#f4efe4" stroke="#0b0c10" stroke-width="5"></path>
-  <path d="M190 284 L248 278 L252 304 L194 306 Z" fill="url(#red-core)"></path>
-  <path d="M410 284 L352 278 L348 304 L406 306 Z" fill="url(#red-core)"></path>
-  <circle cx="220" cy="292" r="22" fill="url(#eye-glow)" opacity="0.8"></circle>
-  <circle cx="380" cy="292" r="22" fill="url(#eye-glow)" opacity="0.8"></circle>
-  <path d="M188 292 H252 M412 292 H348" stroke="#0b0c10" stroke-width="4"></path>
-
-  <path d="M150 238 L260 214 L282 242 L160 266 Z" fill="#0c0d12" stroke="#f4efe4" stroke-width="3"></path>
-  <path d="M450 238 L340 214 L318 242 L440 266 Z" fill="#0c0d12" stroke="#f4efe4" stroke-width="3"></path>
-  <path d="M190 354 L252 380 L238 428 L176 392 Z" fill="#22242d" stroke="#f4efe4" stroke-width="3"></path>
-  <path d="M410 354 L348 380 L362 428 L424 392 Z" fill="#22242d" stroke="#f4efe4" stroke-width="3"></path>
-  <path d="M190 354 L226 366 M410 354 L374 366" stroke="#e11d3c" stroke-width="5"></path>
-  <path d="M222 408 L252 424 M378 408 L348 424" stroke="#22d3ee" stroke-width="4"></path>
-
-  <path d="M246 424 L300 452 L354 424 L336 470 L300 488 L264 470 Z" fill="#0c0d12" stroke="#e11d3c" stroke-width="4"></path>
-  <path d="M270 444 L300 460 L330 444 M278 462 L300 473 L322 462" fill="none" stroke="#f4efe4" stroke-width="3"></path>
-
-  <g fill="none" stroke="#f4efe4" stroke-width="2.5" opacity="0.85">
-    <path d="M38 56 H98 V36 H38 Z M562 644 H502 V664 H562 Z"></path>
-    <rect x="18" y="18" width="564" height="664" stroke-dasharray="18 12" opacity="0.45"></rect>
-  </g>
-  <rect x="18" y="18" width="564" height="664" fill="url(#ht-bone)" opacity="0.18"></rect>
+  <rect x="14" y="14" width="452" height="532" rx="18" fill="none" stroke="#3b3c49" stroke-width="2"></rect>
 </svg>
 
 <style>
-  .sentinel-art {
+  .signal-core {
     display: block;
     width: 100%;
     height: auto;
+  }
+  .core-scan {
+    animation: core-scan 4.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .core-pulse {
+    animation: core-pulse 3.4s ease-in-out infinite;
+  }
+  @keyframes core-scan {
+    0%,
+    100% {
+      transform: translateY(-76px);
+      opacity: 0.35;
+    }
+    50% {
+      transform: translateY(72px);
+      opacity: 1;
+    }
+  }
+  @keyframes core-pulse {
+    0%,
+    100% {
+      opacity: 0.82;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .core-scan,
+    .core-pulse {
+      animation: none;
+    }
+    .core-scan {
+      transform: translateY(-10px);
+      opacity: 0.6;
+    }
   }
 </style>
