@@ -4,6 +4,8 @@
   <p><b>Synthetic document intelligence.</b><br>
   Rename PDFs, images, Word and Excel files from their content using AI and local OCR.</p>
   <p>
+    <a href="https://dekukoda41.github.io/ultron/"><img src="https://img.shields.io/badge/website-manga%20edition-e11d48" alt="ULTRON website"></a>
+    <a href="https://github.com/dekukoda41/ultron/releases/tag/v0.0.1-beta"><img src="https://img.shields.io/badge/release-v0.0.1--beta-0b0b0d" alt="First beta release"></a>
     <img src="https://img.shields.io/badge/version-0.0.1--beta-e11d48" alt="Version 0.0.1-beta">
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0891b2" alt="Platforms">
     <img src="https://img.shields.io/badge/Rust-2024-000000?logo=rust" alt="Rust 2024">
@@ -39,8 +41,9 @@
 | `scripts/` | Maintenance helpers (`fetch-pdfium.sh`, `verify-version.mjs`). |
 | `tests/fixtures` | Shared PDF fixtures for extraction and CLI tests. |
 | `docs/guide.md`, `docs/architecture.md` | Behaviour guide and architecture/boundary reference. |
+| `site/` | Static GitHub Pages site (manga-inspired "ULTRON — Synthetic document intelligence" landing page). |
 | `build-support/` | Shared Rust build-script helper (macOS compiler-rt link fix for ONNX Runtime release builds). |
-| `.github/workflows` | CI, dependency review and release automation; `desktop-build.yml` is the shared reusable matrix workflow used by both CI and Release. |
+| `.github/workflows` | CI, Pages deployment, dependency review and release automation; `desktop-build.yml` is the shared reusable matrix workflow used by both CI and Release. |
 
 ### Architecture
 

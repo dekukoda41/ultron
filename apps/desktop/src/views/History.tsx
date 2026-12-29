@@ -2,8 +2,16 @@
 // biome-ignore-all lint/a11y/useFocusableInteractive: static history table, not an interactive grid widget.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "../app-context";
-import { Icon } from "../components/Icons";
-import { Badge, Button, ConfirmDialog, EmptyState, IconButton, Spinner } from "../components/ui";
+import {
+  Badge,
+  Button,
+  Callout,
+  ConfirmDialog,
+  EmptyState,
+  IconButton,
+  PageHeader,
+  Spinner,
+} from "../components/ui";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
 import { errorText } from "../lib/errors";
@@ -62,18 +70,18 @@ export function History() {
 
   return (
     <div className="view view-history">
-      <header className="view-head">
-        <div>
-          <p className="eyebrow">{t("nav.history")}</p>
-          <h1>{t("history.title")}</h1>
-          <p className="view-subtitle">{t("history.subtitle")}</p>
-        </div>
-        {activeCount > 0 && (
-          <Button icon="undo" onClick={() => setConfirm({ all: true })}>
-            {t("history.undoAll")}
-          </Button>
-        )}
-      </header>
+      <PageHeader
+        eyebrow={t("nav.history")}
+        title={t("history.title")}
+        description={t("history.subtitle")}
+        actions={
+          activeCount > 0 ? (
+            <Button icon="undo" onClick={() => setConfirm({ all: true })}>
+              {t("history.undoAll")}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {loading ? (
         <div className="center-loading">
@@ -81,16 +89,17 @@ export function History() {
           <span>{t("common.loading")}</span>
         </div>
       ) : error ? (
-        <div className="callout callout-error">
-          <Icon name="alertCircle" size={18} />
-          <div>
-            <p>{t("history.loadFailed")}</p>
-            <p className="callout-sub">{errorText(t, error)}</p>
-          </div>
-          <Button size="sm" onClick={() => void load()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <Callout
+          tone="danger"
+          title={t("history.loadFailed")}
+          action={
+            <Button size="sm" onClick={() => void load()}>
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          <p className="callout-sub">{errorText(t, error)}</p>
+        </Callout>
       ) : batches.length === 0 ? (
         <EmptyState
           icon="history"

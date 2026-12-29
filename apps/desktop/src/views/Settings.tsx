@@ -5,7 +5,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Theme, useApp } from "../app-context";
 import { BrandMark, Icon } from "../components/Icons";
 import { ProviderManager } from "../components/ProviderManager";
-import { Badge, Button, Field, Segmented, Spinner, Switch } from "../components/ui";
+import {
+  Badge,
+  Button,
+  Callout,
+  Field,
+  PageHeader,
+  Segmented,
+  Spinner,
+  Switch,
+} from "../components/ui";
 import { LANGUAGES, type Lang, useI18n } from "../i18n";
 import { api, isTauri } from "../lib/api";
 import { errorDetail, errorText } from "../lib/errors";
@@ -306,25 +315,19 @@ export function Settings() {
 
   return (
     <div className="view view-settings">
-      <header className="view-head">
-        <div>
-          <p className="eyebrow">{t("nav.settings")}</p>
-          <h1>{t("settings.title")}</h1>
-          <p className="view-subtitle">{t("settings.subtitle")}</p>
-        </div>
-        {config.valid ? (
+      <PageHeader
+        eyebrow={t("nav.settings")}
+        title={t("settings.title")}
+        description={t("settings.subtitle")}
+        actions={
           <Badge
-            tone={config.ready ? "success" : "warning"}
-            icon={config.ready ? "checkCircle" : "alert"}
+            tone={config.valid && config.ready ? "success" : "warning"}
+            icon={config.valid && config.ready ? "checkCircle" : "alert"}
           >
-            {config.ready ? t("header.aiReady") : t("header.aiNotReady")}
+            {config.valid && config.ready ? t("header.aiReady") : t("header.aiNotReady")}
           </Badge>
-        ) : (
-          <Badge tone="warning" icon="alert">
-            {t("header.aiNotReady")}
-          </Badge>
-        )}
-      </header>
+        }
+      />
 
       <div className="settings-layout">
         <nav className="settings-tabs" aria-label={t("settings.title")}>
@@ -336,7 +339,9 @@ export function Settings() {
               onClick={() => setTab(item.id)}
               aria-current={tab === item.id ? "page" : undefined}
             >
-              <Icon name={item.icon} size={17} />
+              <span className="settings-tab-icon">
+                <Icon name={item.icon} size={17} />
+              </span>
               <span>{item.label}</span>
             </button>
           ))}
@@ -344,29 +349,23 @@ export function Settings() {
 
         <div className="settings-panel">
           {formError && (
-            <div className="callout callout-error" role="alert">
-              <Icon name="alertCircle" size={18} />
-              <div>
-                <p>{formError}</p>
-                {formHint && <p className="callout-sub">{formHint}</p>}
-              </div>
-            </div>
+            <Callout tone="danger" className="settings-alert">
+              <p>{formError}</p>
+              {formHint && <p className="callout-sub">{formHint}</p>}
+            </Callout>
           )}
           {!formError && config.issues.some((issue) => issue.level === "error") && (
-            <div className="callout callout-error" role="alert">
-              <Icon name="alertCircle" size={18} />
-              <div>
-                {config.issues
-                  .filter((issue) => issue.level === "error")
-                  .slice(0, 3)
-                  .map((issue) => (
-                    <p key={`${issue.field}:${issue.message}`}>
-                      {issue.message}
-                      {issue.hint ? ` — ${issue.hint}` : ""}
-                    </p>
-                  ))}
-              </div>
-            </div>
+            <Callout tone="danger" title={t("settings.issues")} className="settings-alert">
+              {config.issues
+                .filter((issue) => issue.level === "error")
+                .slice(0, 3)
+                .map((issue) => (
+                  <p key={`${issue.field}:${issue.message}`} className="callout-sub">
+                    {issue.message}
+                    {issue.hint ? ` — ${issue.hint}` : ""}
+                  </p>
+                ))}
+            </Callout>
           )}
 
           {tab === "general" && (
@@ -724,10 +723,9 @@ export function Settings() {
                 </div>
 
                 {!config.ocrEngine ? (
-                  <div className="callout callout-warning">
-                    <Icon name="alert" size={18} />
+                  <Callout tone="warning" className="ocr-card-note">
                     <p>{t("settings.ocrNoEngine")}</p>
-                  </div>
+                  </Callout>
                 ) : (
                   <div className="ocr-card">
                     <div className="ocr-card-head">
@@ -782,13 +780,10 @@ export function Settings() {
                       </div>
                     </div>
                     {ocrError && (
-                      <div className="callout callout-error ocr-card-note" role="alert">
-                        <Icon name="alertCircle" size={17} />
-                        <div>
-                          <p>{ocrError.message}</p>
-                          {ocrError.hint && <p className="callout-sub">{ocrError.hint}</p>}
-                        </div>
-                      </div>
+                      <Callout tone="danger" className="ocr-card-note">
+                        <p>{ocrError.message}</p>
+                        {ocrError.hint && <p className="callout-sub">{ocrError.hint}</p>}
+                      </Callout>
                     )}
                     {ocrOfflineBlocked &&
                       ocr &&
@@ -939,7 +934,9 @@ export function Settings() {
           {tab === "about" && (
             <div className="settings-sections">
               <section className="about-hero">
-                <BrandMark size={52} />
+                <span className="about-mark">
+                  <BrandMark size={52} />
+                </span>
                 <div>
                   <h2>
                     {t("settings.aboutTitle", { version: appInfo?.version ?? config.version })}
@@ -952,10 +949,9 @@ export function Settings() {
                 <div className="section-head">
                   <h2>{t("settings.privacyTitle")}</h2>
                 </div>
-                <div className="callout callout-info">
-                  <Icon name="shield" size={18} />
+                <Callout tone="info" icon="shield">
                   <p>{t("settings.privacyBody")}</p>
-                </div>
+                </Callout>
               </section>
 
               <section className="settings-section">

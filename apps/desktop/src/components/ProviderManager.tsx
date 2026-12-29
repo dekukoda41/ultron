@@ -54,10 +54,11 @@ function hashKey(value: string): string {
 }
 
 function describeError(t: Translate, err: unknown): ErrorNote {
-  const detail =
-    err && typeof err === "object" ? (err as { message?: string; hint?: string | null }) : null;
-  const message = detail?.message?.trim() || errorText(t, err);
-  const hint = detail?.hint ?? errorDetail(err);
+  // Prefer a localized message for known backend error codes; unknown errors
+  // fall back to their own message inside errorText rather than leaking raw
+  // provider strings when a translation exists.
+  const message = errorText(t, err);
+  const hint = errorDetail(err);
   return { message, hint };
 }
 
@@ -133,7 +134,10 @@ export function ProviderManager({
   // Discover automatically for local servers, saved keys and newly entered
   // keys once they are long enough to be plausible. Debouncing below keeps
   // typing from firing a request per keystroke.
-  const autoDiscover = local || hasStoredKey || trimmedKey.length >= 8;
+  // Never probe a partially typed key: auto-discovery is for saved
+  // credentials and local runtimes. A freshly typed key uses the explicit
+  // Refresh action or the connection test once the user is ready.
+  const autoDiscover = local || (hasStoredKey && !hasTypedKey);
 
   useEffect(() => {
     if (!local) lastCloudProvider.current = provider;
@@ -163,7 +167,10 @@ export function ProviderManager({
   );
   const probeRef = useRef(probe);
   probeRef.current = probe;
-  const probeSignature = JSON.stringify(probe);
+  // Explicit signature: never serialize the secret API key on every render.
+  const probeSignature = `${probe.provider}|${probe.model ?? ""}|${probe.baseUrl ?? ""}|${
+    probe.privacy
+  }|${probe.temperature ?? ""}|${probe.maxRetries ?? ""}|${credentialKey}`;
   const cacheKeyRef = useRef(cacheKey);
   cacheKeyRef.current = cacheKey;
 

@@ -14,6 +14,48 @@ import type { ApplyReport, FileReport, Plan, PlanItem, PlanRequest, PlanStatus }
 type Phase = "select" | "planning" | "review" | "applying" | "result";
 type Filter = "all" | "rename" | "review" | "failed";
 
+interface WorkspaceSession {
+  phase: Phase;
+  paths: string[];
+  recursive: boolean;
+  plan: Plan | null;
+  originalNames: Record<string, string>;
+  selected: Set<string>;
+  report: ApplyReport | null;
+  filter: Filter;
+  query: string;
+}
+
+// The workspace keeps an in-memory session so switching to History, Companies
+// or Settings and coming back does not silently discard a review plan.
+let workspaceSession: WorkspaceSession | null = null;
+
+function readWorkspaceSession(): WorkspaceSession {
+  const empty: WorkspaceSession = {
+    phase: "select",
+    paths: [],
+    recursive: false,
+    plan: null,
+    originalNames: {},
+    selected: new Set(),
+    report: null,
+    filter: "all",
+    query: "",
+  };
+  if (!workspaceSession) return empty;
+  const saved = workspaceSession;
+  if (saved.phase === "planning" || saved.phase === "applying") {
+    return { ...empty, paths: saved.paths, recursive: saved.recursive };
+  }
+  if (saved.phase === "review" && !saved.plan) {
+    return { ...empty, paths: saved.paths, recursive: saved.recursive };
+  }
+  if (saved.phase === "result" && !saved.report) {
+    return { ...saved, phase: saved.plan ? "review" : "select", report: null };
+  }
+  return { ...saved, selected: new Set(saved.selected) };
+}
+
 const basename = (p: string) => p.split(/[\\/]/).pop() || p;
 const dirname = (p: string) => {
   const i = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
@@ -89,18 +131,19 @@ export function Workspace() {
   const app = useApp();
   const { config, toast, refreshConfig, setBusy } = app;
 
-  const [phase, setPhase] = useState<Phase>("select");
-  const [paths, setPaths] = useState<string[]>([]);
-  const [recursive, setRecursive] = useState(false);
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const [originalNames, setOriginalNames] = useState<Record<string, string>>({});
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [report, setReport] = useState<ApplyReport | null>(null);
+  const [session] = useState(readWorkspaceSession);
+  const [phase, setPhase] = useState<Phase>(session.phase);
+  const [paths, setPaths] = useState<string[]>(session.paths);
+  const [recursive, setRecursive] = useState(session.recursive);
+  const [plan, setPlan] = useState<Plan | null>(session.plan);
+  const [originalNames, setOriginalNames] = useState<Record<string, string>>(session.originalNames);
+  const [selected, setSelected] = useState<Set<string>>(new Set(session.selected));
+  const [report, setReport] = useState<ApplyReport | null>(session.report);
   const [progress, setProgress] = useState({ total: 0, done: 0, current: "" });
   const [cancelling, setCancelling] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>(session.filter);
+  const [query, setQuery] = useState(session.query);
   const [detailsSource, setDetailsSource] = useState<string | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [editingSource, setEditingSource] = useState<string | null>(null);
@@ -123,6 +166,21 @@ export function Workspace() {
     setBusy(operationActive);
     return () => setBusy(false);
   }, [operationActive, setBusy]);
+
+  // Preserve the current review/result when another view is opened.
+  useEffect(() => {
+    workspaceSession = {
+      phase,
+      paths,
+      recursive,
+      plan,
+      originalNames,
+      selected,
+      report,
+      filter,
+      query,
+    };
+  }, [phase, paths, recursive, plan, originalNames, selected, report, filter, query]);
 
   useEffect(() => {
     if (editingSource) editInputRef.current?.focus();

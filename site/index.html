@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <title>ULTRON — Synthetic document intelligence</title>
+    <meta
+      name="description"
+      content="ULTRON reads PDFs, images, Word and Excel documents, then renames them with AI and local OCR. Local-first. Reversible. Manga-grade focus."
+    />
+    <meta property="og:title" content="ULTRON — Synthetic document intelligence" />
+    <meta
+      property="og:description"
+      content="Read documents. Decode names. Undo anything. A fast, local-first desktop AI for PDF, image, Word and Excel files."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="paper-grain" aria-hidden="true"></div>
+
+    <header class="site-header" id="site-header">
+      <a class="brand" href="#top" aria-label="ULTRON home">
+        <img src="./icon.svg" width="44" height="44" alt="" />
+        <span class="brand-word">ULTRON</span>
+        <span class="brand-issue">ISSUE 001</span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="#story">Story</a>
+        <a href="#features">Features</a>
+        <a href="#providers">Providers</a>
+        <a href="#interface">Interface</a>
+        <a href="#download">Download</a>
+        <a class="nav-github" href="https://github.com/dekukoda41/ultron" target="_blank" rel="noreferrer">
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="site-nav"
+      >
+        <span></span><span></span>
+      </button>
+    </header>
+
+    <main id="main">
+      <!-- ================================================================ HERO -->
+      <section class="hero" id="top">
+        <div class="hero-speed" aria-hidden="true"></div>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <div class="issue-line reveal">
+              <span class="stamp">BETA</span>
+              <span class="issue-code">ULTRON // FILE 001 // SYNTHETIC INTELLIGENCE</span>
+            </div>
+            <h1 class="hero-title reveal">
+              <span class="title-kicker">Rename chaos.</span>
+              <span class="title-main" data-text="ULTRON">ULTRON</span>
+              <span class="title-sub">At the speed of thought.</span>
+            </h1>
+            <p class="hero-lede reveal">
+              A local-first desktop AI that reads PDFs, scans, Word and Excel files, then gives every
+              document a name that actually makes sense. Choose your provider, confirm the plan, undo
+              everything.
+            </p>
+            <div class="hero-actions reveal">
+              <a class="btn btn-primary" href="#download">
+                <span>Get the beta</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <a class="btn btn-ghost" href="#story">
+                <span>Read the manga</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <dl class="hero-stats reveal">
+              <div>
+                <dt>Formats</dt>
+                <dd>04</dd>
+              </div>
+              <div>
+                <dt>Providers</dt>
+                <dd>05</dd>
+              </div>
+              <div>
+                <dt>Uploads</dt>
+                <dd>00</dd>
+              </div>
+              <div>
+                <dt>Undo</dt>
+                <dd>∞</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="hero-art reveal" aria-label="Original synthetic sentinel illustration">
+            <div class="panel-corner panel-corner-tl" aria-hidden="true">01</div>
+            <div class="panel-corner panel-corner-br" aria-hidden="true">SCAN / LIVE</div>
+            <svg viewBox="0 0 600 700" role="img" aria-labelledby="sentinel-title">
+              <title id="sentinel-title">An original angular synthetic sentinel core scanning a document</title>
+              <defs>
+                <pattern id="halftone" width="14" height="14" patternUnits="userSpaceOnUse">
+                  <circle cx="4" cy="4" r="2.4" fill="#e11d3c" opacity="0.32" />
+                </pattern>
+                <pattern id="halftone-fine" width="9" height="9" patternUnits="userSpaceOnUse">
+                  <circle cx="2.5" cy="2.5" r="1.4" fill="#f4efe4" opacity="0.35" />
+                </pattern>
+                <linearGradient id="mask-metal" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#3a3d49" />
+                  <stop offset="0.45" stop-color="#16171d" />
+                  <stop offset="1" stop-color="#07080b" />
+                </linearGradient>
+                <linearGradient id="red-core" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ff5a36" />
+                  <stop offset="0.6" stop-color="#e11d3c" />
+                  <stop offset="1" stop-color="#8f0d26" />
+                </linearGradient>
+                <radialGradient id="eye-glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0" stop-color="#e9fbff" />
+                  <stop offset="0.45" stop-color="#22d3ee" />
+                  <stop offset="1" stop-color="#22d3ee" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <rect width="600" height="700" fill="#0e0f13" />
+              <rect width="600" height="700" fill="url(#halftone)" />
+              <g opacity="0.5" stroke="#f4efe4" stroke-width="2">
+                <path d="M0 120 L170 80 M0 180 L230 110 M0 240 L140 200" />
+                <path d="M600 560 L430 610 M600 620 L380 670 M600 500 L500 530" />
+              </g>
+
+              <!-- shoulders -->
+              <path d="M58 700 C74 572 156 512 300 512 C444 512 526 572 542 700 Z" fill="#171920" stroke="#f4efe4" stroke-width="4" />
+              <path d="M128 700 C146 606 208 562 300 562 C392 562 454 606 472 700 Z" fill="url(#mask-metal)" stroke="#e11d3c" stroke-width="3" />
+              <path d="M196 604 L246 578 L354 578 L404 604" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" />
+              <path d="M300 590 V700 M240 620 L224 700 M360 620 L376 700" stroke="#f4efe4" stroke-width="3" opacity="0.55" />
+
+              <!-- neck -->
+              <path d="M238 468 L224 544 L300 580 L376 544 L362 468 Z" fill="#111218" stroke="#f4efe4" stroke-width="4" />
+              <path d="M252 500 L300 524 L348 500 M262 530 L300 548 L338 530" fill="none" stroke="#e11d3c" stroke-width="4" />
+
+              <!-- head shell -->
+              <path
+                d="M300 54 L424 106 L486 218 L470 368 L402 470 L300 514 L198 470 L130 368 L114 218 L176 106 Z"
+                fill="url(#mask-metal)"
+                stroke="#f4efe4"
+                stroke-width="5"
+                stroke-linejoin="round"
+              />
+              <path d="M300 54 V132 M176 106 L226 162 M424 106 L374 162" stroke="#f4efe4" stroke-width="4" opacity="0.6" />
+              <path d="M114 218 L176 232 M486 218 L424 232 M130 368 L190 358 M470 368 L410 358" stroke="#e11d3c" stroke-width="4" />
+
+              <!-- forehead core -->
+              <path d="M300 118 L346 168 L300 218 L254 168 Z" fill="url(#red-core)" stroke="#f4efe4" stroke-width="3" />
+              <path d="M300 148 L320 168 L300 188 L280 168 Z" fill="#0b0c10" />
+              <circle cx="300" cy="168" r="6" fill="#22d3ee" />
+
+              <!-- eyes -->
+              <path d="M158 276 L236 252 L274 292 L236 328 L166 316 Z" fill="#f4efe4" stroke="#0b0c10" stroke-width="5" />
+              <path d="M442 276 L364 252 L326 292 L364 328 L434 316 Z" fill="#f4efe4" stroke="#0b0c10" stroke-width="5" />
+              <path d="M190 284 L248 278 L252 304 L194 306 Z" fill="url(#red-core)" />
+              <path d="M410 284 L352 278 L348 304 L406 306 Z" fill="url(#red-core)" />
+              <circle cx="220" cy="292" r="22" fill="url(#eye-glow)" opacity="0.8" />
+              <circle cx="380" cy="292" r="22" fill="url(#eye-glow)" opacity="0.8" />
+              <path d="M188 292 H252 M412 292 H348" stroke="#0b0c10" stroke-width="4" />
+
+              <!-- brow and cheek plates -->
+              <path d="M150 238 L260 214 L282 242 L160 266 Z" fill="#0c0d12" stroke="#f4efe4" stroke-width="3" />
+              <path d="M450 238 L340 214 L318 242 L440 266 Z" fill="#0c0d12" stroke="#f4efe4" stroke-width="3" />
+              <path d="M190 354 L252 380 L238 428 L176 392 Z" fill="#22242d" stroke="#f4efe4" stroke-width="3" />
+              <path d="M410 354 L348 380 L362 428 L424 392 Z" fill="#22242d" stroke="#f4efe4" stroke-width="3" />
+              <path d="M190 354 L226 366 M410 354 L374 366" stroke="#e11d3c" stroke-width="5" />
+              <path d="M222 408 L252 424 M378 408 L348 424" stroke="#22d3ee" stroke-width="4" />
+
+              <!-- jaw / mouth grille -->
+              <path d="M246 424 L300 452 L354 424 L336 470 L300 488 L264 470 Z" fill="#0c0d12" stroke="#e11d3c" stroke-width="4" />
+              <path d="M270 444 L300 460 L330 444 M278 462 L300 473 L322 462" fill="none" stroke="#f4efe4" stroke-width="3" />
+
+              <!-- scan frame overlay -->
+              <g fill="none" stroke="#f4efe4" stroke-width="2.5" opacity="0.85">
+                <path d="M38 56 H98 V36 H38 Z M562 644 H502 V664 H562 Z" />
+                <rect x="18" y="18" width="564" height="664" stroke-dasharray="18 12" opacity="0.45" />
+              </g>
+              <rect x="18" y="18" width="564" height="664" fill="url(#halftone-fine)" opacity="0.18" />
+            </svg>
+            <div class="hero-caption">
+              <span>UNIT ULTRON</span>
+              <span>STATUS: AWAKE</span>
+            </div>
+            <div class="speech-bubble" aria-hidden="true">YOUR FILES.<br />DECODED.</div>
+          </div>
+        </div>
+        <div class="hero-scroll" aria-hidden="true">SCROLL <span>▼</span></div>
+      </section>
+
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>READS LOCAL</span><span>RENAMES SAFE</span><span>UNDO EVERYTHING</span>
+          <span>PDF / IMAGE / DOCX / XLSX</span><span>OLLAMA OFFLINE</span><span>EN / FR / AR</span>
+          <span>READS LOCAL</span><span>RENAMES SAFE</span><span>UNDO EVERYTHING</span>
+          <span>PDF / IMAGE / DOCX / XLSX</span><span>OLLAMA OFFLINE</span><span>EN / FR / AR</span>
+        </div>
+      </div>
+
+      <!-- ================================================================ STORY -->
+      <section class="section story" id="story">
+        <div class="section-head reveal">
+          <span class="chapter-tag">CHAPTER 01</span>
+          <h2 class="display">The file nightmare.</h2>
+          <p>
+            <code>scan_0042_final_v2.pdf</code> tells you nothing. Multiply it by a thousand and your
+            archive becomes a black box. ULTRON opens the box — one panel at a time.
+          </p>
+        </div>
+
+        <div class="manga-grid">
+          <article class="manga-panel panel-wide reveal">
+            <div class="panel-art art-chaos" aria-hidden="true">
+              <div class="chaos-file" style="--r: -7deg; --x: 8%; --y: 18%">scan_0042.pdf</div>
+              <div class="chaos-file" style="--r: 5deg; --x: 32%; --y: 8%">IMG_8821.JPG</div>
+              <div class="chaos-file" style="--r: -3deg; --x: 54%; --y: 24%">final_FINAL(2).docx</div>
+              <div class="chaos-file" style="--r: 8deg; --x: 18%; --y: 54%">facture_??.pdf</div>
+              <div class="chaos-file" style="--r: -9deg; --x: 47%; --y: 58%">Copy of budget.xlsx</div>
+              <span class="chaos-mark">?!</span>
+            </div>
+            <div class="panel-copy">
+              <span class="panel-number">01</span>
+              <h3>Chaos, everywhere.</h3>
+              <p>
+                Scans, invoices, receipts, contracts, spreadsheets. Different formats, shared fate:
+                unreadable names nobody dares to rename by hand.
+              </p>
+            </div>
+          </article>
+
+          <article class="manga-panel reveal">
+            <div class="panel-art art-read" aria-hidden="true">
+              <div class="doc-sheet">
+                <span class="doc-line w70"></span><span class="doc-line w100"></span>
+                <span class="doc-line w90"></span><span class="doc-line w50"></span>
+                <span class="doc-total">TOTAL € 4,258.80</span>
+              </div>
+              <div class="scan-beam"></div>
+              <div class="read-badge">LOCAL OCR</div>
+            </div>
+            <div class="panel-copy">
+              <span class="panel-number">02</span>
+              <h3>It reads. On your machine.</h3>
+              <p>
+                Text layers, DOCX and XLSX content, local OCR first. Vision models only step in for
+                pages that stay unreadable.
+              </p>
+            </div>
+          </article>
+
+          <article class="manga-panel reveal">
+            <div class="panel-art art-plan" aria-hidden="true">
+              <div class="plan-card">
+                <span class="plan-label">PROPOSED NAME</span>
+                <strong>2024-03-15 · ACME · Invoice · EUR 4,258.80.pdf</strong>
+                <span class="plan-badge">REVIEW BEFORE APPLY</span>
+              </div>
+              <span class="ink-spark">✦</span>
+            </div>
+            <div class="panel-copy">
+              <span class="panel-number">03</span>
+              <h3>The AI proposes.</h3>
+              <p>
+                Date, company, document type, amount. You get a structured plan with reasons, warnings
+                and editable names. Nothing moves until you say so.
+              </p>
+            </div>
+          </article>
+
+          <article class="manga-panel panel-wide reveal">
+            <div class="panel-art art-rename" aria-hidden="true">
+              <div class="rename-old">scan_0042.pdf</div>
+              <div class="rename-arrow">→</div>
+              <div class="rename-new">2024-03-15 ACME AP EUR 4258.80.pdf</div>
+              <div class="undo-stamp">UNDO<br /><span>ANY TIME</span></div>
+            </div>
+            <div class="panel-copy">
+              <span class="panel-number">04</span>
+              <h3>Safe hands. Forever reversible.</h3>
+              <p>
+                Files are hash-checked, never overwritten, and every rename, metadata change and
+                learned company is written to an undo journal. One click puts it all back.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================ FEATURES -->
+      <section class="section features" id="features">
+        <div class="section-head reveal">
+          <span class="chapter-tag">CHAPTER 02</span>
+          <h2 class="display">Built like a tank. Sharp like ink.</h2>
+          <p>Rust under the hood. Tauri v2 shell. A focused interface that stays out of the way.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card feature-red reveal">
+            <span class="feature-index">A//01</span>
+            <h3>Four document families</h3>
+            <p>PDF, raster images, Word and Excel. Native preview, quality checks, page rendering.</p>
+            <div class="file-row">
+              <span class="file-chip">PDF</span><span class="file-chip">PNG JPG WEBP TIF GIF</span>
+              <span class="file-chip">DOCX</span><span class="file-chip">XLSX</span>
+            </div>
+          </article>
+          <article class="feature-card reveal">
+            <span class="feature-index">A//02</span>
+            <h3>Bring your own model</h3>
+            <p>Use a cloud provider you trust or run Ollama offline. Discover models live from the API.</p>
+            <div class="feature-arrow" aria-hidden="true">→</div>
+          </article>
+          <article class="feature-card reveal">
+            <span class="feature-index">A//03</span>
+            <h3>Local-first reading</h3>
+            <p>Your document text stays on your machine whenever possible. Offline mode blocks the network.</p>
+            <div class="feature-arrow" aria-hidden="true">→</div>
+          </article>
+          <article class="feature-card feature-cyan reveal">
+            <span class="feature-index">A//04</span>
+            <h3>One journal. Zero regrets.</h3>
+            <p>Undo a whole batch or a single rename from the History screen or the CLI.</p>
+            <div class="undo-glyph" aria-hidden="true">↺</div>
+          </article>
+          <article class="feature-card reveal">
+            <span class="feature-index">A//05</span>
+            <h3>Speaks your language</h3>
+            <p>English, French and Arabic with full right-to-left layout. Light and dark themes.</p>
+            <div class="lang-row" aria-hidden="true"><span>EN</span><span>FR</span><span>AR</span></div>
+          </article>
+          <article class="feature-card reveal">
+            <span class="feature-index">A//06</span>
+            <h3>Terminal twin</h3>
+            <p>Every engine feature is available in the <code>ultron</code> CLI with JSON output and schemas.</p>
+            <div class="feature-arrow" aria-hidden="true">→</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================ PROVIDERS -->
+      <section class="section providers" id="providers">
+        <div class="providers-shell">
+          <div class="providers-copy reveal">
+            <span class="chapter-tag light">CHAPTER 03</span>
+            <h2 class="display">Your model. Your rules.</h2>
+            <p>
+              Test a connection before saving. Discover every model the API exposes, search the list,
+              or type a custom ID. Keys live in your local <code>.env</code> — never in logs, never in
+              the cloud.
+            </p>
+            <ul class="check-list">
+              <li>Live model discovery with searchable picker</li>
+              <li>Provider-specific formats and vision capability hints</li>
+              <li>Local / LAN Ollama in offline mode</li>
+            </ul>
+          </div>
+          <div class="provider-grid reveal">
+            <div class="provider-card"><span class="provider-mono">O</span><div><strong>OpenAI</strong><span>GPT models</span></div><i>01</i></div>
+            <div class="provider-card"><span class="provider-mono">A</span><div><strong>Anthropic</strong><span>Claude models</span></div><i>02</i></div>
+            <div class="provider-card"><span class="provider-mono">G</span><div><strong>Google Gemini</strong><span>Gemini models</span></div><i>03</i></div>
+            <div class="provider-card"><span class="provider-mono">X</span><div><strong>xAI</strong><span>Grok models</span></div><i>04</i></div>
+            <div class="provider-card provider-local"><span class="provider-mono">◎</span><div><strong>Ollama</strong><span>Local &amp; LAN</span></div><i>05</i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ INTERFACE -->
+      <section class="section interface" id="interface">
+        <div class="section-head reveal">
+          <span class="chapter-tag">CHAPTER 04</span>
+          <h2 class="display">Meet the machine.</h2>
+          <p>
+            The desktop app shares this site's DNA: warm paper, obsidian steel, one signal-red accent.
+            No clutter. No mystery meat. Just the work.
+          </p>
+        </div>
+
+        <div class="interface-stage">
+          <div class="mock-window reveal">
+            <div class="mock-titlebar">
+              <span class="mock-dots"><i></i><i></i><i></i></span>
+              <span class="mock-title">ULTRON — Workspace</span>
+              <span class="mock-version">v0.0.1-beta</span>
+            </div>
+            <div class="mock-app">
+              <aside class="mock-side">
+                <div class="mock-brand"><img src="./icon.svg" width="30" height="30" alt="" /><span>ULTRON</span></div>
+                <nav aria-hidden="true">
+                  <span class="is-active">Workspace</span>
+                  <span>History</span>
+                  <span>Companies</span>
+                  <span>Settings</span>
+                </nav>
+                <div class="mock-ai">
+                  <span class="mock-ai-dot"></span>
+                  <div><strong>AI ready</strong><small>Model connected</small></div>
+                </div>
+              </aside>
+              <div class="mock-main">
+                <header class="mock-top">
+                  <span>Workspace</span>
+                  <span class="mock-pill">● AI ready</span>
+                </header>
+                <div class="mock-content">
+                  <div class="mock-heading">
+                    <div>
+                      <small>FILE WORKSPACE</small>
+                      <h4>Drop files. Read the plan. Rename with confidence.</h4>
+                    </div>
+                    <span class="mock-btn">Choose files</span>
+                  </div>
+                  <div class="mock-drop">
+                    <span class="mock-drop-tile t1">PDF</span>
+                    <span class="mock-drop-tile t2">JPG</span>
+                    <span class="mock-drop-tile t3">DOCX</span>
+                    <span class="mock-drop-arrow">→</span>
+                    <span class="mock-drop-result">2024-03-15 ACME · Invoice · EUR 4258.80.pdf</span>
+                  </div>
+                  <div class="mock-plan">
+                    <div class="mock-plan-row">
+                      <span class="mock-check">✓</span>
+                      <span class="mock-file-tag pdf">PDF</span>
+                      <span class="mock-old">scan_0042.pdf</span>
+                      <span class="mock-arrow">→</span>
+                      <span class="mock-new">2024-03-15 ACME · Invoice · EUR 4258.80.pdf</span>
+                      <span class="mock-status">Ready</span>
+                    </div>
+                    <div class="mock-plan-row">
+                      <span class="mock-check">✓</span>
+                      <span class="mock-file-tag img">IMG</span>
+                      <span class="mock-old">IMG_8821.JPG</span>
+                      <span class="mock-arrow">→</span>
+                      <span class="mock-new">2024-03-18 · Receipt · EUR 42.60.jpg</span>
+                      <span class="mock-status">Ready</span>
+                    </div>
+                    <div class="mock-plan-row">
+                      <span class="mock-check muted">!</span>
+                      <span class="mock-file-tag xls">XLS</span>
+                      <span class="mock-old">Copy of budget.xlsx</span>
+                      <span class="mock-arrow">→</span>
+                      <span class="mock-new">Review company match</span>
+                      <span class="mock-status warn">Review</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout-callout callout-a reveal">
+            <span class="callout-num">1</span>
+            <strong>Live model picker</strong>
+            <p>Search discovered models, see vision capability, or use a custom ID.</p>
+          </div>
+          <div class="callout-callout callout-b reveal">
+            <span class="callout-num">2</span>
+            <strong>Plan before apply</strong>
+            <p>Every proposed name is editable and explained before a file is touched.</p>
+          </div>
+          <div class="callout-callout callout-c reveal">
+            <span class="callout-num">3</span>
+            <strong>Undo journal</strong>
+            <p>One click restores the whole batch or a single file.</p>
+          </div>
+        </div>
+
+        <div class="terminal-grid">
+          <div class="terminal reveal">
+            <div class="terminal-bar">
+              <span class="mock-dots"><i></i><i></i><i></i></span>
+              <span>ultron — terminal</span>
+            </div>
+            <pre><code><span class="term-prompt">$</span> ultron inspect scan_0042.pdf
+<span class="term-dim">reading document...</span>
+<span class="term-ok">date</span>    2024-03-15
+<span class="term-ok">company</span> ACME SAS
+<span class="term-ok">type</span>    Invoice
+<span class="term-ok">amount</span>  EUR 4,258.80
+
+<span class="term-prompt">$</span> ultron rename scan_0042.pdf --apply
+<span class="term-ok">✓</span> 2024-03-15 ACME AP EUR 4258.80.pdf
+<span class="term-dim">journal: batch_8f2a · undo with `ultron undo`</span></code></pre>
+            <button class="copy-btn" id="copy-command" type="button" data-command="ultron rename scan_0042.pdf --apply">
+              Copy command
+            </button>
+          </div>
+          <div class="terminal-note reveal">
+            <span class="chapter-tag">SAME ENGINE / TWO SHELLS</span>
+            <h3>Prototype in the terminal. Ship on the desktop.</h3>
+            <p>
+              The CLI and desktop app share the same Rust core: planning, providers, OCR, journal,
+              naming rules. Script it, inspect it, pipeline it — then hand your teammates the GUI.
+            </p>
+            <a class="text-link" href="https://github.com/dekukoda41/ultron#readme" target="_blank" rel="noreferrer">
+              Read the docs <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ DOWNLOAD -->
+      <section class="section download" id="download">
+        <div class="download-card reveal">
+          <div class="download-speed" aria-hidden="true"></div>
+          <div class="download-copy">
+            <span class="chapter-tag light">FINAL PANEL</span>
+            <h2 class="display">First beta. Out now.</h2>
+            <p>
+              ULTRON <strong id="release-version">v0.0.1-beta</strong> is a pre-release desktop build
+              for Linux x64, Windows x64 and macOS Apple Silicon. Expect rapid improvements; back up
+              important files before big batches (undo journal included).
+            </p>
+            <div class="download-actions">
+              <a
+                class="btn btn-primary"
+                id="release-link"
+                href="https://github.com/dekukoda41/ultron/releases/tag/v0.0.1-beta"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span>Get it on GitHub</span><span aria-hidden="true">↗</span>
+              </a>
+              <a class="btn btn-ghost-dark" href="https://github.com/dekukoda41/ultron" target="_blank" rel="noreferrer">
+                <span>Source code</span><span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <div class="asset-list" id="asset-list" aria-live="polite">
+              <span class="asset-placeholder">Loading release assets from GitHub…</span>
+            </div>
+            <p class="download-note">
+              Requires WebView2 on Windows, WebKitGTK on Linux, macOS 13.4+. SHA-256 checksums are
+              published with the release. Built with Rust, Tauri v2 and React.
+            </p>
+          </div>
+          <div class="download-art" aria-hidden="true">
+            <div class="stamp-big">BETA</div>
+            <div class="vertical-word">ULTRON</div>
+            <div class="download-rosette">0.0.1</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-brand">
+        <img src="./icon.svg" width="36" height="36" alt="" />
+        <div>
+          <strong>ULTRON</strong>
+          <span>Synthetic document intelligence.</span>
+        </div>
+      </div>
+      <nav aria-label="Footer">
+        <a href="#story">Story</a>
+        <a href="#features">Features</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/dekukoda41/ultron" target="_blank" rel="noreferrer">GitHub ↗</a>
+        <a href="https://github.com/dekukoda41/ultron/blob/main/SECURITY.md" target="_blank" rel="noreferrer">Security</a>
+      </nav>
+      <p class="footer-fine">
+        MIT License · Original project artwork · Not affiliated with Marvel or any AI provider.
+        <span id="footer-year"></span>
+      </p>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

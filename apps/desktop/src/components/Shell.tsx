@@ -46,6 +46,8 @@ export function Sidebar({
     return () => media.removeEventListener("change", onChange);
   }, []);
 
+  // The mobile drawer behaves like a dialog: it locks page scroll, moves focus
+  // inside, closes on Escape and returns focus to the trigger on unmount.
   useEffect(() => {
     if (!mobileOpen) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -90,7 +92,9 @@ export function Sidebar({
         inert={hiddenOnMobile ? true : undefined}
       >
         <div className="sidebar-brand">
-          <BrandMark size={34} />
+          <span className="sidebar-mark">
+            <BrandMark size={32} />
+          </span>
           <div className="sidebar-brand-text">
             <span className="brand-name">{t("app.name")}</span>
             <span className="brand-tagline">{t("app.tagline")}</span>
@@ -101,6 +105,12 @@ export function Sidebar({
             label={collapsed ? t("nav.expand") : t("nav.collapse")}
             className="sidebar-collapse-btn"
             onClick={onToggleCollapsed}
+          />
+          <IconButton
+            icon="x"
+            label={t("common.close")}
+            className="sidebar-close-btn"
+            onClick={onCloseMobile}
           />
         </div>
 
@@ -119,7 +129,7 @@ export function Sidebar({
               title={collapsed ? t(item.labelKey) : undefined}
             >
               <span className="nav-icon">
-                <Icon name={item.icon} size={19} />
+                <Icon name={item.icon} size={18} />
               </span>
               <span className="nav-label">{t(item.labelKey)}</span>
             </button>
@@ -134,13 +144,13 @@ export function Sidebar({
             onClick={aiTarget}
           >
             <span className="ai-card-icon">
-              <Icon name={ready ? "sparkles" : "alert"} size={17} />
+              <Icon name={ready ? "sparkles" : "alert"} size={16} />
             </span>
             <span className="ai-card-text">
               <strong>{ready ? t("header.aiReady") : t("header.aiNotReady")}</strong>
               <small>{config ? `${config.provider} · ${config.model}` : t("common.loading")}</small>
             </span>
-            <Icon name="chevronRight" size={15} className="ai-card-arrow" />
+            <Icon name="chevronRight" size={14} className="ai-card-arrow" />
           </button>
           <button
             type="button"

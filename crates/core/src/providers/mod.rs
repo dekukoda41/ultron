@@ -654,9 +654,13 @@ fn parse_model_list(provider: Provider, body: &Value) -> Vec<ModelInfo> {
                     continue;
                 };
                 let label = text(item, "display_name").unwrap_or(id);
-                let vision = item
-                    .pointer("/capabilities/image_input")
-                    .and_then(Value::as_bool);
+                // Anthropic currently returns `image_input: { supported: bool }`;
+                // older gateways and OpenAI-compatible catalogs use a bare bool.
+                let vision = item.pointer("/capabilities/image_input").and_then(|value| {
+                    value
+                        .as_bool()
+                        .or_else(|| value.get("supported").and_then(Value::as_bool))
+                });
                 out.push(ModelInfo {
                     id: id.to_string(),
                     label: label.to_string(),
@@ -1271,10 +1275,18 @@ mod tests {
         );
         let anthropic = parse_model_list(
             Provider::Anthropic,
-            &json!({"data": [{"id": "claude-x", "display_name": "Claude X", "capabilities": {"image_input": true}}]}),
+            &json!({"data": [
+                {"id": "claude-x", "display_name": "Claude X", "capabilities": {"image_input": {"supported": true}}},
+                {"id": "claude-text", "capabilities": {"image_input": {"supported": false}}},
+                {"id": "claude-legacy", "capabilities": {"image_input": true}},
+                {"id": "claude-unknown"}
+            ]}),
         );
         assert_eq!(anthropic[0].label, "Claude X");
         assert_eq!(anthropic[0].vision, Some(true));
+        assert_eq!(anthropic[1].vision, Some(false));
+        assert_eq!(anthropic[2].vision, Some(true));
+        assert_eq!(anthropic[3].vision, None);
         let xai = parse_model_list(
             Provider::Xai,
             &json!({"models": [

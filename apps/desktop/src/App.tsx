@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AppContext,
   type AppContextValue,
@@ -10,16 +19,19 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon } from "./components/Icons";
 import { Onboarding } from "./components/Onboarding";
 import { Header, Sidebar } from "./components/Shell";
-import { ConfirmDialog, Modal, Spinner, type ToastItem, Toasts } from "./components/ui";
+import { Button, ConfirmDialog, Modal, Spinner, type ToastItem, Toasts } from "./components/ui";
 import { useI18n } from "./i18n";
 import { api } from "./lib/api";
 import { errorText } from "./lib/errors";
 import { FALLBACK_PROVIDERS } from "./lib/providers";
 import type { AppInfo, ConfigView, ProviderInfo } from "./types";
-import { Companies } from "./views/Companies";
-import { History } from "./views/History";
-import { Settings } from "./views/Settings";
-import { Workspace } from "./views/Workspace";
+
+// Views are split into their own chunks so startup only pays for the shell and
+// the active workspace. This keeps first paint fast without adding a router.
+const Workspace = lazy(() => import("./views/Workspace").then((m) => ({ default: m.Workspace })));
+const History = lazy(() => import("./views/History").then((m) => ({ default: m.History })));
+const Companies = lazy(() => import("./views/Companies").then((m) => ({ default: m.Companies })));
+const Settings = lazy(() => import("./views/Settings").then((m) => ({ default: m.Settings })));
 
 const THEME_KEY = "ultron.theme";
 
@@ -280,28 +292,35 @@ export default function App() {
               </div>
             ) : bootError ? (
               <div className="boot-error">
-                <Icon name="alertCircle" size={28} />
+                <span className="boot-error-mark">
+                  <Icon name="alertCircle" size={26} />
+                </span>
                 <h1>{t("common.loadingFailed")}</h1>
                 <p>{bootError}</p>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-md"
-                  onClick={() => window.location.reload()}
-                >
+                <Button variant="primary" onClick={() => window.location.reload()}>
                   {t("common.retry")}
-                </button>
+                </Button>
               </div>
             ) : (
               <ErrorBoundary key={view}>
-                {view === "workspace" ? (
-                  <Workspace />
-                ) : view === "history" ? (
-                  <History />
-                ) : view === "companies" ? (
-                  <Companies />
-                ) : (
-                  <Settings />
-                )}
+                <Suspense
+                  fallback={
+                    <div className="view-loading">
+                      <Spinner size={22} />
+                      <span>{t("common.loading")}</span>
+                    </div>
+                  }
+                >
+                  {view === "workspace" ? (
+                    <Workspace />
+                  ) : view === "history" ? (
+                    <History />
+                  ) : view === "companies" ? (
+                    <Companies />
+                  ) : (
+                    <Settings />
+                  )}
+                </Suspense>
               </ErrorBoundary>
             )}
           </main>

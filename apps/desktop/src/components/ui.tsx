@@ -503,11 +503,78 @@ export function EmptyState({
   return (
     <div className="empty-state">
       <span className="empty-icon">
-        <Icon name={icon} size={26} />
+        <Icon name={icon} size={24} />
       </span>
       <h3>{title}</h3>
       <p>{description}</p>
       {action && <div className="empty-action">{action}</div>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Page-level composition
+// ---------------------------------------------------------------------------
+
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  actions,
+  className = "",
+}: {
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <header className={`page-head ${className}`}>
+      <div className="page-head-copy">
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+        {description && <p className="page-lede">{description}</p>}
+      </div>
+      {actions && <div className="page-actions">{actions}</div>}
+    </header>
+  );
+}
+
+export function Callout({
+  tone = "info",
+  icon,
+  title,
+  children,
+  action,
+  className = "",
+}: {
+  tone?: "info" | "success" | "warning" | "danger" | "accent";
+  icon?: IconName;
+  title?: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  const fallbackIcon: IconName =
+    tone === "success"
+      ? "checkCircle"
+      : tone === "warning" || tone === "danger"
+        ? "alertCircle"
+        : "info";
+  return (
+    <div
+      className={`callout callout-${tone} ${className}`}
+      role={tone === "danger" ? "alert" : undefined}
+    >
+      <span className="callout-icon">
+        <Icon name={icon ?? fallbackIcon} size={18} />
+      </span>
+      <div className="callout-body">
+        {title && <p className="callout-title">{title}</p>}
+        {children}
+      </div>
+      {action && <div className="callout-action">{action}</div>}
     </div>
   );
 }

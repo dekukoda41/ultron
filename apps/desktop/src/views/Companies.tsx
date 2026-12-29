@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../app-context";
 import { Icon } from "../components/Icons";
-import { Badge, Button, EmptyState, Field, Modal, Spinner } from "../components/ui";
+import {
+  Badge,
+  Button,
+  Callout,
+  EmptyState,
+  Field,
+  Modal,
+  PageHeader,
+  Spinner,
+} from "../components/ui";
 import { useI18n } from "../i18n";
 import { api } from "../lib/api";
 import { errorText } from "../lib/errors";
@@ -116,31 +125,28 @@ export function Companies() {
 
   return (
     <div className="view view-companies">
-      <header className="view-head">
-        <div>
-          <p className="eyebrow">{t("nav.companies")}</p>
-          <h1>{t("companies.title")}</h1>
-          <p className="view-subtitle">{t("companies.subtitle")}</p>
-        </div>
-        <Button
-          variant="primary"
-          icon="plus"
-          onClick={() => {
-            setFormError(null);
-            setNewName("");
-            setNewAliases("");
-            setAddOpen(true);
-          }}
-        >
-          {t("companies.addCompany")}
-        </Button>
-      </header>
+      <PageHeader
+        eyebrow={t("nav.companies")}
+        title={t("companies.title")}
+        description={t("companies.subtitle")}
+        actions={
+          <Button
+            variant="primary"
+            icon="plus"
+            onClick={() => {
+              setFormError(null);
+              setNewName("");
+              setNewAliases("");
+              setAddOpen(true);
+            }}
+          >
+            {t("companies.addCompany")}
+          </Button>
+        }
+      />
 
       {formError && !addOpen && !renameEntry && !mergeEntry && (
-        <div className="callout callout-error" role="alert">
-          <Icon name="alertCircle" size={18} />
-          <p>{formError}</p>
-        </div>
+        <Callout tone="danger">{formError}</Callout>
       )}
 
       {loading ? (
@@ -149,16 +155,17 @@ export function Companies() {
           <span>{t("common.loading")}</span>
         </div>
       ) : error ? (
-        <div className="callout callout-error">
-          <Icon name="alertCircle" size={18} />
-          <div>
-            <p>{t("companies.actionFailed")}</p>
-            <p className="callout-sub">{errorText(t, error)}</p>
-          </div>
-          <Button size="sm" onClick={() => void load()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <Callout
+          tone="danger"
+          title={t("companies.actionFailed")}
+          action={
+            <Button size="sm" onClick={() => void load()}>
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          <p className="callout-sub">{errorText(t, error)}</p>
+        </Callout>
       ) : entries.length === 0 ? (
         <EmptyState
           icon="companies"

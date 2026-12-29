@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Rebuilt the desktop interface around one Obsidian / Signal design system with a warm-paper and graphite palette, dark obsidian navigation, unified typography, spacing, surfaces, dialogs and responsive layouts; lazy-loaded views and split the browser demo backend from the production bundle.
+- Added a manga-inspired project site (`site/`) deployed to GitHub Pages with a modernized landing page, original artwork, release asset links and mobile navigation; aligned app chrome and hero surfaces with the same visual language.
+- Preserved the Workspace review session across navigation and fixed provider cache invalidation, Anthropic capability parsing and several UI state edge cases.
 - Split the core pipeline into planning, apply and inspection modules while preserving the public `ultron_core::pipeline` API.
 - Moved the starter configuration template into `ultron-core` so the CLI and desktop backend share one source of truth.
 - Shared environment-variable validation and atomic config writes through `ultron-core`.
