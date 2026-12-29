@@ -57,7 +57,7 @@ npm run validate   # check links, metadata, assets and copy in dist/
 - `.github/workflows/pages.yml` builds the same way on pushes to `main` that touch `apps/website`, `assets/icon.svg` or
   the workflow, then uploads the Pages artifact and deploys. Concurrency is serialized for Pages; the deploy job alone
   holds `pages: write` and `id-token: write`.
-- Dependabot updates the npm dependencies in `/apps/website`; `npm audit --audit-level=high` runs in the audit job.
+- Dependabot updates the npm dependencies in `/apps/website`; `npm audit --audit-level=high` runs in the audit job. `package.json` carries `overrides` for `domutils` (4.1.2+) and `css-what` (8.1.0+) because the `svgo` copy pulled in by Astro 7.5.4 still resolves vulnerable older releases. Remove those overrides once Astro updates its dependency range, and re-run build/validate.
 - Docs are currently single-version (English). Starlight i18n is available if translated docs are added later.
 
 ## Content guidelines
