@@ -47,7 +47,7 @@ const en = {
       { label: "Amount", value: "EUR 4,258.80" },
     ],
     receiptFoot: "Reviewed in Workspace · nothing applied yet",
-    artCaption: ["Sentinel / original artwork", "Status: awake"],
+    artCaption: ["Signal core / original artwork", "Status: scanning"],
     stamp: "Local by default",
   },
   facts: [
@@ -413,7 +413,7 @@ const fr: Dictionary = {
       { label: "Montant", value: "4 258,80 EUR" },
     ],
     receiptFoot: "Vérifié dans l’espace de travail · rien n’est encore appliqué",
-    artCaption: ["Sentinelle / œuvre originale", "Statut : éveillée"],
+    artCaption: ["Cœur signal / œuvre originale", "Statut : analyse"],
     stamp: "Local par défaut",
   },
   facts: [
@@ -785,7 +785,7 @@ const ar: Dictionary = {
       { label: "المبلغ", value: "4,258.80 EUR" },
     ],
     receiptFoot: "روعي في مساحة العمل · لم يُطبَّق أي تغيير بعد",
-    artCaption: ["الحارس / عمل فني أصلي", "الحالة: مستيقظ"],
+    artCaption: ["نواة الإشارة / عمل فني أصلي", "الحالة: يمسح"],
     stamp: "محلي افتراضيًا",
   },
   facts: [
