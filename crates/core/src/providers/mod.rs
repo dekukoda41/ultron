@@ -527,7 +527,23 @@ fn get_json(
     kind: Kind,
 ) -> Result<Value, ProviderError> {
     let label = kind.label();
-    let mut rb = client.get(url).query(query);
+    // Query parameters are built on the URL rather than through
+    // RequestBuilder::query, which is not exposed by reqwest's blocking
+    // client in this feature set.
+    let mut target = reqwest::Url::parse(url).map_err(|_| {
+        ProviderError::new(
+            ErrorKind::BadRequest,
+            label,
+            "invalid provider endpoint URL",
+        )
+    })?;
+    if !query.is_empty() {
+        let mut pairs = target.query_pairs_mut();
+        for (k, v) in query {
+            pairs.append_pair(k, v);
+        }
+    }
+    let mut rb = client.get(target);
     for (k, v) in headers {
         rb = rb.header(*k, v);
     }
