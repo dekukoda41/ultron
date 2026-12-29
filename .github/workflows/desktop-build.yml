@@ -40,9 +40,11 @@ jobs:
           - platform: windows-x64
             os: windows-latest
           # ONNX Runtime (ocr feature) has no x86_64 macOS prebuilt binary;
-          # Apple Silicon is the supported macOS target.
+          # Apple Silicon is the supported macOS target. macos-26 is the
+          # current arm64 image (macos-15 has a large queue and macos-14 is
+          # retired as of Nov 2026).
           - platform: macos-arm64
-            os: macos-15
+            os: macos-26
     runs-on: ${{ matrix.os }}
     steps:
       - name: Validate mode
