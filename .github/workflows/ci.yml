@@ -49,6 +49,10 @@ jobs:
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
+      - name: Fetch pinned PDFium
+        shell: bash
+        run: ./scripts/fetch-pdfium.sh
+
       - name: Build frontend for Tauri context
         working-directory: apps/desktop
         run: |

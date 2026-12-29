@@ -102,7 +102,7 @@ The desktop client is a Tauri v2 application with a React frontend.
 - **Settings**: interface language (English, French, Arabic with RTL), document field language, theme, naming profile, date/amount formats, provider, model, API key, temperature, retries, privacy mode, decider and its optional API key, OCR/vision toggles, page limit, threshold, OCR model download, invoice labels, extra prompt instructions, enrichment/learning switches and company names. Changes are validated before writing; the About tab lists paths and configuration checks.
 - **First-run setup**: choose cloud or offline mode, configure and test the provider, then add company names and select a naming profile.
 
-All settings are saved to the same `config.yaml` used by the CLI. API keys are written only to `.env`.
+All settings are saved to the same `config.yaml` used by the CLI and are validated in memory before anything is written. API keys and decider keys are written only to `.env` (owner-only permissions). Portable archives switch to self-contained mode via the `ultron.portable` marker: configuration and data live in `config/` and `data/` beside the extracted application instead of the OS profile. `ULTRON_PORTABLE=1` forces portable mode; `ULTRON_PORTABLE=0` disables marker detection.
 
 ## Scripts and automation
 

@@ -27,6 +27,7 @@ crates/cli                   ultron-cli / ultron binary
 | `crates/core/src/journal.rs`, `fsx.rs` | Reversible undo journal, safe filesystem primitives and locking. |
 | `crates/core/src/pipeline/` | `plan` (collection + deterministic analysis), `apply` (validation, renames, enrichment, learning) and `inspect` (read-only diagnostics). |
 | `crates/cli/src/` | Clap definitions, command handlers, JSON/NDJSON output and `setup`. |
+| `build-support/macos-compiler-rt.rs` | Shared build-script helper that links clang's runtime for ONNX Runtime CoreML objects on macOS release builds. |
 | `apps/desktop/src-tauri/src/` | Tauri commands grouped by concern: workspace, settings, names, history, state and API error mapping. |
 | `apps/desktop/src/` | Views, components, i18n dictionaries and the single typed IPC bridge in `lib/api.ts`. |
 
@@ -35,6 +36,7 @@ crates/cli                   ultron-cli / ultron binary
 - Provider calls use `reqwest::blocking` and run on worker threads. Tauri commands wrap them in `tauri::async_runtime::spawn_blocking`; `ultron-core` never calls them from inside a Tokio runtime.
 - PDFium access is serialized through `ultron_core::extract::pdfium::with_pdfium`.
 - Filesystem mutations use `crates/core/src/fsx.rs` helpers. Renames never overwrite existing entries and plan items are hash-checked before apply.
+- Settings edits validate the candidate config in memory before writing; `.env` is read strictly (never silently overwritten) and API keys stay in the private file.
 - Configuration templates, version metadata and validation rules live in core or are checked by `scripts/verify-version.mjs` to prevent drift between clients.
 
 ## Verification and release

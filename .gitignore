@@ -1,4 +1,7 @@
 # User data: API keys, local configuration and learned name lists
+/config/
+/data/
+/ultron.portable
 .env
 .env.*
 !.env.example

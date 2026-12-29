@@ -103,9 +103,10 @@ Optional command line tool: ${cli}
 Portable data
 -------------
 The presence of the "ultron.portable" marker switches ULTRON to portable mode:
-  config/config.yaml   application settings written by the Settings screen
-  config/.env          provider API keys (keep this file private)
-  data/                naming journal, name lists and OCR model packs
+  config/config.yaml       application settings written by the Settings screen
+  config/.env              provider API keys (keep this file private)
+  config/name-lists/       learned company names and aliases
+  data/                    undo journal and OCR model packs
 
 The first OCR run may download the selected model pack into data/models.
 After that, OCR works offline. PDFium is already bundled for PDF reading.
@@ -121,9 +122,9 @@ add_cli_portable() {
   mkdir -p "${stage}"
   cp "${cli}" "${stage}/${name}"
   cp "${PDFIUM}" "${stage}/${PDFIUM_NAME}"
-  : > "${stage}/ultron.portable"
+  printf 'ULTRON portable distribution\n' > "${stage}/ultron.portable"
   copy_licenses "${stage}"
-  write_readme "${stage}/README-PORTABLE.txt" "(desktop app only - this archive contains the CLI)" "./${name}"
+  write_readme "${stage}/README-PORTABLE.txt" "not included - this archive contains the CLI" "./${name}"
   if [[ "${PLATFORM}" == "windows-x64" ]]; then
     package_zip "${stage}" "ultron-${VERSION}-${PLATFORM}-cli.zip"
   else
@@ -154,7 +155,7 @@ case "${PLATFORM}" in
     cp "${CLI}" "${STAGE_DIR}/ultron"
     cp "${PDFIUM}" "${STAGE_DIR}/${PDFIUM_NAME}"
     chmod +x "${STAGE_DIR}/ultron-desktop" "${STAGE_DIR}/ultron"
-    : > "${STAGE_DIR}/ultron.portable"
+    printf 'ULTRON portable distribution\n' > "${STAGE_DIR}/ultron.portable"
     copy_licenses "${STAGE_DIR}"
     write_readme "${STAGE_DIR}/README-PORTABLE.txt" "./ultron-desktop" "./ultron"
     package_tar "${STAGE_DIR}" "ultron-${VERSION}-${PLATFORM}-portable.tar.gz"
@@ -179,7 +180,7 @@ case "${PLATFORM}" in
     cp "${BIN}" "${STAGE_DIR}/ultron-desktop.exe"
     cp "${CLI}" "${STAGE_DIR}/ultron.exe"
     cp "${PDFIUM}" "${STAGE_DIR}/${PDFIUM_NAME}"
-    : > "${STAGE_DIR}/ultron.portable"
+    printf 'ULTRON portable distribution\n' > "${STAGE_DIR}/ultron.portable"
     copy_licenses "${STAGE_DIR}"
     write_readme "${STAGE_DIR}/README-PORTABLE.txt" "ultron-desktop.exe" "ultron.exe"
     package_zip "${STAGE_DIR}" "ultron-${VERSION}-${PLATFORM}-portable.zip"
@@ -208,11 +209,11 @@ case "${PLATFORM}" in
     fi
     # Finder launches read the marker inside the bundle and keep data beside
     # the .app; the CLI reads the marker at the archive root.
-    : > "${APP_STAGED}/Contents/Resources/ultron.portable"
+    printf 'ULTRON portable distribution\n' > "${APP_STAGED}/Contents/Resources/ultron.portable"
     cp "${CLI}" "${STAGE_DIR}/ultron"
     cp "${PDFIUM}" "${STAGE_DIR}/${PDFIUM_NAME}"
     chmod +x "${STAGE_DIR}/ultron"
-    : > "${STAGE_DIR}/ultron.portable"
+    printf 'ULTRON portable distribution\n' > "${STAGE_DIR}/ultron.portable"
     copy_licenses "${STAGE_DIR}"
     write_readme "${STAGE_DIR}/README-PORTABLE.txt" "ULTRON.app" "./ultron"
     ditto -c -k --sequesterRsrc --keepParent "${STAGE_DIR}" \

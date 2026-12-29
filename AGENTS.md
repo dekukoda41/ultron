@@ -15,6 +15,7 @@ This file is the source of truth for how the repository is structured and how to
 | `tests/fixtures`, `examples/demo` | PDF fixtures and demo documents used by tests and documentation. |
 | `scripts/fetch-pdfium.sh` | Installs the pinned, checksum-verified PDFium library into `vendor/`. |
 | `scripts/package-release.sh` | Builds native bundle collection plus portable desktop/CLI release archives. |
+| `build-support/` | Shared Rust build-script snippets (macOS compiler-rt link fix for ONNX Runtime). |
 | `scripts/verify-version.mjs` | Verifies version agreement across Cargo, npm and Tauri manifests (and optionally a release tag). |
 | `assets` | Brand icon, generated icon sizes and third-party license texts. |
 
@@ -57,6 +58,7 @@ This file is the source of truth for how the repository is structured and how to
 | `ULTRON_PDFIUM_DIR` | Directory containing `libpdfium.so` / `pdfium.dll` / `libpdfium.dylib`. |
 | `ULTRON_MODELS_DIR` | OCR model root directory. |
 | `ULTRON_LIVE` | Set to `1` to run ignored live provider tests. |
+| `ULTRON_PORTABLE` | Force (`1` or a directory path) or disable (`0`) portable mode; portable archives also use an `ultron.portable` marker. |
 
 ## Versioning and identity
 
