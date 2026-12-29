@@ -1,0 +1,291 @@
+---
+import { SITE, href } from "../../lib/urls";
+
+const features = [
+  {
+    tag: "Review first",
+    title: "A plan you can argue with.",
+    body: "Every file arrives with its proposed name, extracted fields and review flags. Edit a name inline, keep only what you trust, then apply. ULTRON validates each name against your profile rules before anything moves.",
+    wide: true,
+    icon: "plan",
+  },
+  {
+    tag: "Formats",
+    title: "PDF, images, DOCX, XLSX.",
+    body: "One queue for four document families. Text layers first, local OCR for scans, and page previews before the AI is ever called.",
+    icon: "files",
+  },
+  {
+    tag: "Quality",
+    title: "Review flags that mean something.",
+    body: "Low-quality OCR, missing counterparty or currency, or uncertain direction are surfaced instead of being silently baked into a filename.",
+    icon: "flag",
+  },
+  {
+    tag: "Undo journal",
+    title: "Moves that know how to come back.",
+    body: "Each applied batch is recorded. Undo restores renamed files and learned names while bytes still match. Conflicts are reported and never forced.",
+    icon: "undo",
+  },
+  {
+    tag: "Languages",
+    title: "English, français, العربية.",
+    body: "Interface, Arabic RTL layout and per-output date and amount formats. Your document language and your interface language stay independent.",
+    icon: "globe",
+  },
+  {
+    tag: "CLI twin",
+    title: "The same engine in your terminal.",
+    body: "Inspect, rename and apply from the CLI for scripts and agents. No GUI required, same Rust core, same plan files, same undo history.",
+    icon: "terminal",
+  },
+];
+
+const steps = [
+  {
+    n: "01",
+    title: "Read locally",
+    body: "PDFium pulls text and page renders. DOCX and XLSX are parsed as Office XML. Images and scans can use local OCR.",
+  },
+  {
+    n: "02",
+    title: "Ask your provider",
+    body: "Only the extracted text or pages are sent, with a strict JSON schema, to the provider you configured. Keys stay in your local .env.",
+  },
+  {
+    n: "03",
+    title: "Review the plan",
+    body: "Check the fields, badges and proposed names. Fix a name, deselect a file, or open the original page preview side by side.",
+  },
+  {
+    n: "04",
+    title: "Apply, then undo if needed",
+    body: "Chosen files are renamed with no-overwrite checks and a journal entry per batch. Undo restores what has not changed since.",
+  },
+];
+
+const providers = [
+  { name: "OpenAI", meta: "Responses API", key: "OPENAI_API_KEY", tone: "#10a37f" },
+  { name: "Anthropic", meta: "Messages API", key: "ANTHROPIC_API_KEY", tone: "#d97757" },
+  { name: "Google Gemini", meta: "generateContent API", key: "GEMINI_API_KEY", tone: "#4285f4" },
+  { name: "xAI", meta: "OpenAI-compatible endpoint", key: "XAI_API_KEY", tone: "#9ca3af" },
+  { name: "Ollama", meta: "Local or LAN · no key required", key: "OLLAMA", tone: "#22d3ee" },
+];
+---
+
+<section class="facts" aria-label="ULTRON at a glance">
+  <div class="shell facts-grid">
+    <div class="fact"><strong>04</strong><span>input formats<small>PDF · images · DOCX · XLSX</small></span></div>
+    <div class="fact"><strong>05</strong><span>built-in providers<small>cloud APIs and local Ollama</small></span></div>
+    <div class="fact"><strong>03</strong><span>interface languages<small>EN · FR · AR with RTL</small></span></div>
+    <div class="fact"><strong>01</strong><span>review gate<small>nothing applied without your say-so</small></span></div>
+  </div>
+</section>
+
+<section id="how" class="section" aria-labelledby="how-title">
+  <div class="shell">
+    <div class="section-head">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-title">From messy scan to filed record,<br />without the leap of faith.</h2>
+      <p>Four deliberate steps. Each one leaves a readable artifact you can inspect before the next one begins.</p>
+    </div>
+    <ol class="steps" role="list">
+      {steps.map((step) => (
+        <li class="step">
+          <span class="step-number" aria-hidden="true">{step.n}</span>
+          <h3>{step.title}</h3>
+          <p>{step.body}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<section id="privacy" class="section section-obsidian" aria-labelledby="privacy-title">
+  <div class="shell privacy-grid">
+    <div class="privacy-copy">
+      <p class="eyebrow eyebrow-light">The privacy boundary</p>
+      <h2 id="privacy-title">Files stay on your desk.<br />Fields cross the line.</h2>
+      <p class="section-lede">
+        ULTRON is local-first, not local-only. Reading, OCR, planning and renaming happen on your machine. When you use
+        a cloud provider, extracted text and any page images you send are shared with that provider for the extraction
+        request.
+      </p>
+      <ul class="check-list" role="list">
+        <li>API keys live in a local <code>.env</code> and are referenced as <code>${"${VAR}"}</code> in config.</li>
+        <li>Offline mode restricts network requests to loopback addresses, so only a local Ollama is reachable.</li>
+        <li>Plan files, logs and filenames never contain your API key.</li>
+        <li>Undo checks file contents before restoring, so an edited file is flagged instead of overwritten.</li>
+      </ul>
+    </div>
+    <div class="boundary-card" aria-label="What happens to a document">
+      <div class="boundary-row">
+        <span class="boundary-icon" aria-hidden="true">▣</span>
+        <div><strong>On your machine</strong><span>Document files · text layers · local OCR · plans · journal</span></div>
+        <em>Local</em>
+      </div>
+      <div class="boundary-divider"><span>Only what the extraction needs</span></div>
+      <div class="boundary-row boundary-row-cloud">
+        <span class="boundary-icon" aria-hidden="true">✦</span>
+        <div><strong>Your chosen provider</strong><span>Extracted text, selected page images and a strict JSON schema</span></div>
+        <em>Cloud or LAN</em>
+      </div>
+      <p class="boundary-note">
+        No account, no telemetry, no hosted ULTRON service. The request goes straight to the provider you configured.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="section" aria-labelledby="features-title">
+  <div class="shell">
+    <div class="section-head section-head-split">
+      <div>
+        <p class="eyebrow">Built for real archives</p>
+        <h2 id="features-title">Small surface.<br />Serious depth.</h2>
+      </div>
+      <p>
+        No dashboards to maintain, no folders to sync, no cloud account. Just the parts a document archivist actually
+        needs, working together in one desktop window and one CLI.
+      </p>
+    </div>
+    <div class="bento">
+      {features.map((f) => (
+        <article class:list={["feature", f.wide && "feature-wide"]}>
+          <div class="feature-top">
+            <span class="feature-tag">{f.tag}</span>
+            <span class="feature-glyph" aria-hidden="true">
+              {f.icon === "plan" && "▤"}
+              {f.icon === "files" && "▧"}
+              {f.icon === "flag" && "⚑"}
+              {f.icon === "undo" && "↺"}
+              {f.icon === "globe" && "◎"}
+              {f.icon === "terminal" && ">_"}
+            </span>
+          </div>
+          <h3>{f.title}</h3>
+          <p>{f.body}</p>
+          {f.wide && (
+            <div class="feature-receipt" aria-hidden="true">
+              <span class="mini-file">PDF</span>
+              <span class="mini-path">~/Archive/2024/AP/</span>
+              <span class="mini-name">20240315_ACME_AP_EUR_4258.80.pdf</span>
+              <span class="mini-badge">Needs review: low OCR quality</span>
+            </div>
+          )}
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section id="providers" class="section section-deep" aria-labelledby="providers-title">
+  <div class="shell">
+    <div class="section-head section-head-split">
+      <div>
+        <p class="eyebrow eyebrow-light">Providers &amp; models</p>
+        <h2 id="providers-title">Your model.<br />Your keys. Your rules.</h2>
+      </div>
+      <p>
+        Choose a hosted model, or keep everything on your network with Ollama. Model lists are fetched from each
+        provider when supported, so pickers reflect what your key can actually reach.
+      </p>
+    </div>
+    <ul class="provider-grid" role="list">
+      {providers.map((p) => (
+        <li class="provider-card" style={`--provider-tone: ${p.tone}`}>
+          <span class="provider-mark" aria-hidden="true">{p.name.charAt(0)}</span>
+          <div>
+            <h3>{p.name}</h3>
+            <p>{p.meta}</p>
+          </div>
+          <code>{p.key === "OLLAMA" ? "no key" : p.key}</code>
+        </li>
+      ))}
+    </ul>
+    <div class="provider-notes">
+      <p><strong>Dynamic discovery.</strong> Refresh models from the provider, type a custom ID when discovery is unavailable, and test a model from Settings.</p>
+      <p><strong>Honest connections.</strong> Connection tests send a fixed prompt and report the real model and latency. Errors keep the provider's status, request ID and a clear next step.</p>
+      <p><strong>Read more.</strong> <a href={href("providers/")}>Provider setup and troubleshooting <span aria-hidden="true">→</span></a></p>
+    </div>
+  </div>
+</section>
+
+<section class="section section-cli" aria-labelledby="cli-title">
+  <div class="shell cli-grid">
+    <div class="cli-copy">
+      <p class="eyebrow">CLI &amp; automation</p>
+      <h2 id="cli-title">A desktop app with a terminal twin.</h2>
+      <p>
+        The same Rust core powers the desktop workspace and the <code>ultron</code> binary. Script a dry run, hand the
+        plan to a person for review, then apply it without calling a model again.
+      </p>
+      <ul class="check-list check-list-dark" role="list">
+        <li>Human-readable plans and machine-readable <code>-o json</code> output.</li>
+        <li>Apply refuses files whose contents changed since the plan was written.</li>
+        <li>Exit codes and error codes designed for scripts and coding agents.</li>
+      </ul>
+      <a class="text-link" href={href("cli/")}>CLI reference <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="terminal" aria-label="Example CLI session">
+      <div class="terminal-bar">
+        <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>bash — ultron</span>
+        <span class="terminal-copy" aria-hidden="true">read-only plan</span>
+      </div>
+      <pre class="terminal-body"><code><span class="c-dim"># See what ULTRON can read — no model call</span>
+<span class="c-prompt">$</span> ultron inspect ~/Scans/invoice.pdf
+
+<span class="c-dim"># Ask your provider for names, write a plan, change nothing</span>
+<span class="c-prompt">$</span> ultron rename --plan plan.json ~/Scans
+
+<span class="c-dim"># Review plan.json, then apply without calling the model again</span>
+<span class="c-prompt">$</span> ultron apply plan.json
+
+<span class="c-dim"># Changed your mind? Revert the last batch</span>
+<span class="c-prompt">$</span> ultron undo</code></pre>
+      <div class="terminal-foot">
+        <span class="ok-dot" aria-hidden="true"></span>
+        <span>Renamed 12 files · 1 needs review · batch 20261229T101500-a1b2c3</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-docs" aria-labelledby="docs-title">
+  <div class="shell">
+    <div class="section-head">
+      <p class="eyebrow">Documentation</p>
+      <h2 id="docs-title">Everything is written down.</h2>
+    </div>
+    <div class="docs-cards">
+      <a class="doc-card" href={href("guide/")}>
+        <span class="doc-index">01</span>
+        <h3>Setup guide</h3>
+        <p>Install on Linux, Windows or macOS, configure a provider and run your first reviewed batch.</p>
+        <span class="doc-more">Read the guide <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="doc-card" href={href("providers/")}>
+        <span class="doc-index">02</span>
+        <h3>Providers &amp; models</h3>
+        <p>Default API roots, environment variables, connection tests, offline mode and troubleshooting.</p>
+        <span class="doc-more">Configure a provider <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="doc-card" href={href("cli/")}>
+        <span class="doc-index">03</span>
+        <h3>CLI &amp; automation</h3>
+        <p>Valid commands for inspect, dry runs, saved plans, apply, undo and machine-readable output.</p>
+        <span class="doc-more">Open the CLI reference <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="doc-card" href={href("architecture/")}>
+        <span class="doc-index">04</span>
+        <h3>Architecture</h3>
+        <p>How the Rust core, CLI, Tauri desktop app and this website fit together — and why.</p>
+        <span class="doc-more">See the map <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+    <p class="docs-source-note">
+      Docs are part of this repository. <a href={`${SITE.repo}/tree/main/apps/website/src/content/docs`} rel="noopener noreferrer">Edit or improve a page on GitHub <span aria-hidden="true">↗</span></a>
+    </p>
+  </div>
+</section>

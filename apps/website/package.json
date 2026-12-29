@@ -1,0 +1,27 @@
+{
+  "name": "ultron-website",
+  "private": true,
+  "version": "0.0.1-beta",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "validate": "node scripts/validate-build.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/space-grotesk": "^6.0.1",
+    "@fontsource/anton": "^6.0.1",
+    "astro": "^7.5.4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^6.0.3"
+  }
+}

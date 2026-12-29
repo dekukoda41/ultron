@@ -1,0 +1,78 @@
+---
+import { SITE, href } from "../../lib/urls";
+import SentinelArt from "../site/SentinelArt.astro";
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="shell hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> v{SITE.version} · public beta</p>
+      <h1 id="hero-title">File chaos,<br /><span class="hero-accent">filed.</span></h1>
+      <p class="hero-lede">
+        ULTRON reads invoices and documents on your machine, lets your AI provider propose clean filenames, and waits
+        for your review before a single file moves. Every rename can be undone.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-signal" href={href("releases/")}>
+          Download the beta
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4L6 9M4 17h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </a>
+        <a class="btn btn-ghost" href={href("guide/")}>
+          Read the guide
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      <ul class="hero-points" role="list">
+        <li>Local reading by default</li>
+        <li>Bring your own model</li>
+        <li>Nothing renames without review</li>
+      </ul>
+    </div>
+
+    <div class="hero-stage">
+      <article class="receipt" aria-label="Example ULTRON rename proposal">
+        <header class="receipt-head">
+          <span class="receipt-kicker">Proposed filename</span>
+          <span class="status-pill"><span class="status-dot" aria-hidden="true"></span> Reviewed</span>
+        </header>
+
+        <div class="receipt-route" aria-label="Rename from scan_0042_final_v2.pdf to 20240315 ACME AP EUR 4258.80.pdf">
+          <div class="route-row route-old">
+            <span class="route-tag">Before</span>
+            <code>scan_0042_final_v2.pdf</code>
+          </div>
+          <div class="route-arrow" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v15m0 0 6-6m-6 6-6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+          <div class="route-row route-new">
+            <span class="route-tag route-tag-red">After</span>
+            <code>20240315 ACME AP EUR 4258.80.pdf</code>
+          </div>
+        </div>
+
+        <dl class="receipt-fields">
+          <div><dt>Document</dt><dd>Accounts payable invoice</dd></div>
+          <div><dt>Document date</dt><dd>2024-03-15</dd></div>
+          <div><dt>Counterparty</dt><dd>ACME GmbH</dd></div>
+          <div><dt>Amount</dt><dd>EUR 4,258.80</dd></div>
+        </dl>
+
+        <footer class="receipt-foot">
+          <span class="receipt-file-tag">PDF</span>
+          <span>Reviewed in Workspace · nothing applied yet</span>
+        </footer>
+      </article>
+
+      <figure class="hero-art">
+        <SentinelArt />
+        <figcaption>
+          <span>Sentinel / original artwork</span>
+          <span>Status: awake</span>
+        </figcaption>
+      </figure>
+
+      <div class="hero-stamp" aria-hidden="true">Local<br />by<br />default</div>
+    </div>
+  </div>
+</section>

@@ -27,7 +27,8 @@ body:
     id: version
     attributes:
       label: ULTRON version
-      placeholder: "0.0.1"
+      description: "Settings → About, `ultron --version`, or the release tag (current beta: 0.0.1-beta)."
+      placeholder: "0.0.1-beta"
     validations:
       required: true
   - type: dropdown
@@ -35,10 +36,10 @@ body:
     attributes:
       label: Platform
       options:
-        - Linux
-        - Windows
-        - macOS (Intel)
+        - Linux x64
+        - Windows x64
         - macOS (Apple silicon)
+        - Website (any browser)
         - Other
     validations:
       required: true
@@ -50,9 +51,16 @@ body:
         - Desktop app
         - CLI
         - Core engine
-        - Documentation / tooling
+        - Website or documentation
+        - Build / CI / tooling
     validations:
       required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page or command (if applicable)
+      description: For website issues, paste the URL. For CLI issues, paste the command you ran.
+      placeholder: "https://dekukoda41.github.io/ultron/providers/ or ultron rename --dry-run ..."
   - type: textarea
     id: logs
     attributes:

@@ -1,6 +1,9 @@
-# Architecture
+---
+title: Architecture
+description: ULTRON workspace boundaries, Rust engine responsibilities, desktop and CLI adapters, and the website.
+---
 
-ULTRON is a Cargo workspace with a platform-independent engine and two thin clients. Dependencies point inward: only `ultron-core` owns domain behaviour.
+ULTRON is a Cargo workspace with a platform-independent engine and two thin clients, plus a separate static website. Dependencies point inward: only `ultron-core` owns domain behaviour.
 
 ```
 apps/desktop/src             React + TypeScript + Vite UI
@@ -13,6 +16,10 @@ crates/core                  ultron-core: engine, persistence and pipeline
         ▲
         │
 crates/cli                   ultron-cli / ultron binary
+
+apps/website                 Astro + Starlight landing page and documentation
+        │
+        └── static HTML output deployed to GitHub Pages
 ```
 
 ## Crates and responsibilities
@@ -30,6 +37,8 @@ crates/cli                   ultron-cli / ultron binary
 | `build-support/macos-compiler-rt.rs` | Shared build-script helper that links clang's runtime for ONNX Runtime CoreML objects on macOS release builds. |
 | `apps/desktop/src-tauri/src/` | Tauri commands grouped by concern: workspace, settings, names, history, state and API error mapping. |
 | `apps/desktop/src/` | Views, components, i18n dictionaries and the single typed IPC bridge in `lib/api.ts`. |
+| `apps/website/` | Astro + Starlight project site: editorial landing page in `src/pages/index.astro`, reusable sections in `src/components/`, documentation in `src/content/docs/` and build checks in `scripts/validate-build.mjs`. |
+| `assets/` | Canonical brand mark (`icon.svg`), generated platform icons and third-party license texts. |
 
 ## Runtime boundaries
 
@@ -41,6 +50,7 @@ crates/cli                   ultron-cli / ultron binary
 
 ## Verification and release
 
-- CI runs `cargo fmt`, Clippy, core/CLI tests, frontend Biome checks, typecheck/build/tests and the shared `desktop-build.yml` workflow on Linux x64, Windows x64 and macOS arm64.
-- Security checks run `cargo-audit` via `rustsec/audit-check`, `npm audit`, and dependency review on pull requests.
-- Release tags `v<version>` pass a metadata preflight and call the same reusable `desktop-build.yml` workflow in release mode. `scripts/package-release.sh` collects native bundles, portable desktop archives and portable CLI archives; PDFium is bundled through `apps/desktop/src-tauri/tauri.<platform>.conf.json` and located by `ultron_core::extract::pdfium::search_dirs`. The publish job generates `SHA256SUMS.txt` and creates a draft release. See [`.github/workflows`](../.github/workflows).
+- CI runs `cargo fmt`, Clippy, core/CLI tests, frontend Biome checks, typecheck/build/tests, website lint/build/validation and the shared `desktop-build.yml` workflow. Pull requests compile the Linux x64 desktop shell only; pushes to `main` exercise the full Linux x64, Windows x64 and macOS arm64 matrix.
+- Security checks run `cargo-audit` via `rustsec/audit-check`, `npm audit` for both npm projects, and dependency review on pull requests.
+- GitHub Pages builds `apps/website` from source and deploys only the generated `dist/` artifact when `apps/website/**`, `assets/icon.svg` or the Pages workflow change.
+- Release tags `v<version>` pass a metadata preflight and call the same reusable `desktop-build.yml` workflow in release mode. `scripts/package-release.sh` collects native bundles, portable desktop archives and portable CLI archives; PDFium is bundled through `apps/desktop/src-tauri/tauri.<platform>.conf.json` and located by `ultron_core::extract::pdfium::search_dirs`. The publish job generates `SHA256SUMS.txt` and creates a draft release. See [the workflows directory](https://github.com/dekukoda41/ultron/tree/main/.github/workflows).

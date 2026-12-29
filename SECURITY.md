@@ -26,5 +26,11 @@ ULTRON processes documents locally and sends extracted text (and, when configure
 - Existing files are never overwritten, and source files are hash-checked before renaming.
 - PDF enrichment never rewrites existing document content; undo truncates only the appended incremental update when the file is unchanged.
 - Release downloads include SHA-256 checksums. PDFium archives are checksum-verified by `scripts/fetch-pdfium.sh`.
+- Beta desktop builds are currently not code-signed or notarized. Verify downloads against `SHA256SUMS.txt`; signing is tracked for a later release.
+- The documentation website is static output from `apps/website`. Dependency updates are grouped and reviewed before deployment.
 
 Reports about vulnerabilities in third-party dependencies should be raised upstream and, where relevant, through Dependabot or a private advisory here so the lockfiles can be updated.
+
+## Website deployment
+
+The site at <https://dekukoda41.github.io/ultron/> is built from `apps/website` by GitHub Actions on pushes to `main` and deployed to GitHub Pages. It has no server runtime, database or user accounts. Pushes to `main` require passing CI checks through branch protection. If you find a security problem in the site or its build pipeline, use the private advisory process above.

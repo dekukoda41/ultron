@@ -1,0 +1,108 @@
+---
+import SiteFooter from "../components/site/SiteFooter.astro";
+import SiteHeader from "../components/site/SiteHeader.astro";
+import { SITE, href } from "../lib/urls";
+import "../styles/landing.css";
+
+const pageUrl = "https://dekukoda41.github.io/ultron/releases/";
+const title = "Releases & downloads — ULTRON";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta
+      name="description"
+      content="Download ULTRON beta builds for Linux, Windows and Apple Silicon, and verify them with SHA-256 checksums."
+    />
+    <link rel="canonical" href={pageUrl} />
+    <link rel="icon" type="image/svg+xml" href={href("icon.svg")} />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0b0b0d" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <SiteHeader />
+    <main id="main-content" class="simple-page">
+      <div class="shell">
+        <p class="eyebrow">Releases</p>
+        <h1>Take the beta for a drive.</h1>
+        <p class="simple-lede">
+          ULTRON is in its first public beta. The built app and the CLI ship together, from the same tagged commit.
+          Every file is listed on the GitHub release with a matching SHA-256 checksum.
+        </p>
+
+        <div class="simple-actions">
+          <a class="btn btn-signal" href={SITE.release}>Open v{SITE.version} on GitHub <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-ghost" href={SITE.checksums}>SHA256SUMS.txt</a>
+          <a class="btn btn-ghost" href={SITE.releases}>All releases</a>
+        </div>
+
+        <div class="simple-grid">
+          <article class="simple-card">
+            <h2>Linux · x86_64</h2>
+            <ul>
+              <li>Ubuntu 24.04 build runner</li>
+              <li>AppImage, <code>.deb</code> and <code>.rpm</code></li>
+              <li>Portable desktop archive + CLI</li>
+              <li>WebKitGTK system libraries required</li>
+            </ul>
+          </article>
+          <article class="simple-card">
+            <h2>Windows · x64</h2>
+            <ul>
+              <li>Windows 10 / 11</li>
+              <li>NSIS <code>.exe</code> and <code>.msi</code></li>
+              <li>Portable desktop archive + CLI</li>
+              <li>WebView2 runtime</li>
+            </ul>
+          </article>
+          <article class="simple-card">
+            <h2>macOS · arm64</h2>
+            <ul>
+              <li>Apple Silicon · macOS 13.4+</li>
+              <li><code>.dmg</code> and portable archive</li>
+              <li>No Intel build (OCR runtime is arm64 only)</li>
+              <li>CLI included in the archive</li>
+            </ul>
+          </article>
+        </div>
+
+        <p class="simple-note">
+          <strong>Early beta, unsigned builds.</strong> Installers are not yet code-signed or notarized, so your OS may
+          ask for confirmation. Verify downloads against <code>SHA256SUMS.txt</code> and keep a backup before your first
+          large batch. Found a problem? <a href={`${SITE.repo}/issues`}>Open an issue on GitHub</a> — include your OS and
+          the app version from Settings → About.
+        </p>
+
+        <div class="simple-grid" style="margin-top: 1.5rem;">
+          <article class="simple-card">
+            <h2>Build provenance</h2>
+            <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">
+              Binaries are built in GitHub Actions on native Linux, Windows and macOS runners, action versions pinned by
+              commit SHA. Release notes are generated from merged pull requests.
+            </p>
+          </article>
+          <article class="simple-card">
+            <h2>System requirements</h2>
+            <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">
+              Desktop app: Tauri v2 WebView, ~150 MB disk including OCR models and PDFium. Optional local OCR uses
+              bundled ONNX Runtime; Ollama runs separately when you choose it.
+            </p>
+          </article>
+          <article class="simple-card">
+            <h2>Documentation</h2>
+            <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">
+              New here? Start with the <a href={href("guide/")}>setup guide</a>, then connect a provider in
+              <a href={href("providers/")}>Providers &amp; models</a>.
+            </p>
+          </article>
+        </div>
+      </div>
+    </main>
+    <SiteFooter />
+  </body>
+</html>

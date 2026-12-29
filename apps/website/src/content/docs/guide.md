@@ -1,16 +1,9 @@
-# ULTRON guide
+---
+title: Guide
+description: How ULTRON reads documents, handles offline mode, enriches PDFs, matches company names and supports the desktop app creation workflow.
+---
 
-Detailed behaviour for the desktop application and the `ultron` command-line tool. Command options and side effects are documented in `ultron <command> --help` and every configuration key in [config.yaml.example](../config.yaml.example).
-
-## Contents
-
-- [How documents are read](#how-documents-are-read)
-- [Supported formats](#supported-formats)
-- [Offline mode](#offline-mode)
-- [Embedded PDF data](#embedded-pdf-data)
-- [Name matching](#name-matching)
-- [Desktop application](#desktop-application)
-- [Scripts and automation](#scripts-and-automation)
+Detailed behaviour for the desktop application and the `ultron` command-line tool. Command options and side effects are documented in `ultron <command> --help` and every configuration key in [`config.yaml.example`](https://github.com/dekukoda41/ultron/blob/main/config.yaml.example). For provider setup see [Providers & models](../providers/); for scripting see [CLI & automation](../cli/).
 
 ## How documents are read
 
@@ -56,7 +49,7 @@ Checklist:
 3. Switch to offline mode: `ultron setup --offline --ollama-model gemma4 --company "Your Company"`, or choose **Offline on this computer** during desktop onboarding.
 4. Return to a cloud provider with `ultron setup --cloud --provider openai --api-key-env OPENAI_API_KEY`.
 
-Offline recipes are in [examples/](../examples/).
+Offline recipes are in [`examples/`](https://github.com/dekukoda41/ultron/tree/main/examples).
 
 ## Embedded PDF data
 

@@ -1,0 +1,15 @@
+# Default owners for everything in the repository.
+* @dekukoda41
+
+# Shared engine and adapters
+/crates/ @dekukoda41
+/apps/desktop/ @dekukoda41
+/apps/website/ @dekukoda41
+
+# Infrastructure, brand and release inputs
+/.github/ @dekukoda41
+/scripts/ @dekukoda41
+/assets/ @dekukoda41
+/build-support/ @dekukoda41
+/Cargo.toml @dekukoda41
+/Cargo.lock @dekukoda41

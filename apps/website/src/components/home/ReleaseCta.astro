@@ -1,0 +1,51 @@
+---
+import { SITE, href } from "../../lib/urls";
+---
+
+<section class="release" aria-labelledby="release-title">
+  <div class="shell release-grid">
+    <div class="release-copy">
+      <p class="eyebrow eyebrow-light">First public beta</p>
+      <h2 id="release-title">Try ULTRON v{SITE.version}.</h2>
+      <p>
+        A real desktop build for Linux, Windows and Apple Silicon, plus a signed-off source tree you can read before
+        you run it. Early software: back up an archive before your first large batch and verify the checksums.
+      </p>
+      <div class="release-actions">
+        <a class="btn btn-paper" href={SITE.release}>
+          Get the beta on GitHub
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a class="btn btn-outline-light" href={href("releases/")}>Platforms &amp; checksums</a>
+      </div>
+    </div>
+    <ul class="release-matrix" role="list">
+      <li>
+        <span class="os-tag">Linux</span>
+        <strong>Ubuntu 24.04 · x86_64</strong>
+        <span class="format-tags"><i>AppImage</i><i>.deb</i><i>.rpm</i><i>CLI</i></span>
+      </li>
+      <li>
+        <span class="os-tag">Windows</span>
+        <strong>Windows 10 / 11 · x64</strong>
+        <span class="format-tags"><i>NSIS .exe</i><i>.msi</i><i>CLI</i></span>
+      </li>
+      <li>
+        <span class="os-tag">macOS</span>
+        <strong>macOS 13.4+ · Apple Silicon</strong>
+        <span class="format-tags"><i>.dmg</i><i>portable</i><i>CLI</i></span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<div class="disclaimer-strip">
+  <div class="shell">
+    <p>
+      <strong>Before you install:</strong> beta builds are not notarized or code-signed yet. Review
+      <a href={SITE.checksums}>SHA256SUMS.txt</a> and the
+      <a href={`${SITE.repo}/releases/tag/v${SITE.version}`}>release notes</a>. PDFium and OCR components are bundled
+      from pinned upstream releases.
+    </p>
+  </div>
+</div>

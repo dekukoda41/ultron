@@ -4,5 +4,8 @@ contact_links:
     url: https://github.com/dekukoda41/ultron/security/advisories/new
     about: Report a vulnerability privately instead of opening a public issue.
   - name: Documentation and command reference
-    url: https://github.com/dekukoda41/ultron/blob/main/docs/guide.md
-    about: Check the guide and `ultron --help` before filing an issue.
+    url: https://dekukoda41.github.io/ultron/guide/
+    about: Check the setup guide, provider reference and `ultron --help` before filing an issue.
+  - name: Website problem
+    url: https://github.com/dekukoda41/ultron/issues/new?template=bug_report.yml
+    about: Report broken links, layout issues or incorrect content on the website with the Bug report form.

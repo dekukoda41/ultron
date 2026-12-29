@@ -1,0 +1,81 @@
+---
+import Search from "virtual:starlight/components/Search";
+import ThemeSelect from "virtual:starlight/components/ThemeSelect";
+import { SITE, href } from "../../lib/urls";
+import Logo from "./Logo.astro";
+---
+
+<div class="header docs-header">
+  <div class="title-wrapper sl-flex">
+    <Logo />
+    <span class="docs-badge">Docs</span>
+  </div>
+  <div class="docs-header-links">
+    <a href={href("")}>Home</a>
+    <a href={href("releases/")}>Releases</a>
+    <a href={SITE.repo} rel="noopener noreferrer">GitHub</a>
+  </div>
+  <div class="sl-flex docs-search">
+    <Search />
+  </div>
+  <div class="sl-hidden md:sl-flex right-group">
+    <ThemeSelect />
+  </div>
+</div>
+
+<style>
+  .docs-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+  }
+  .title-wrapper {
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+  .docs-badge {
+    padding: 0.15rem 0.45rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 999px;
+    color: var(--sl-color-gray-3);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .docs-header-links {
+    display: none;
+    align-items: center;
+    gap: 1.1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .docs-header-links a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+  .docs-header-links a:hover {
+    color: var(--sl-color-text-accent);
+  }
+  .docs-search {
+    flex: 1;
+    min-width: 0;
+  }
+  .right-group {
+    align-items: center;
+    gap: 0.8rem;
+  }
+  @media (min-width: 50rem) {
+    .docs-header {
+      display: grid;
+      grid-template-columns: auto auto 1fr auto;
+    }
+    .docs-header-links {
+      display: flex;
+      padding-inline-start: 0.4rem;
+    }
+  }
+</style>
