@@ -39,6 +39,6 @@ crates/cli                   ultron-cli / ultron binary
 
 ## Verification and release
 
-- CI runs `cargo fmt`, Clippy, core/CLI tests, frontend Biome checks, typecheck/build/tests and a desktop build on Linux x64, Windows x64, macOS x64 and macOS arm64.
+- CI runs `cargo fmt`, Clippy, core/CLI tests, frontend Biome checks, typecheck/build/tests and a desktop build on Linux x64, Windows x64 and macOS arm64.
 - Security checks run `cargo-audit` via `rustsec/audit-check`, `npm audit`, and dependency review on pull requests.
-- Release tags `v<version>` pass a metadata preflight, build desktop bundles and CLI binaries for all four targets, generate `SHA256SUMS.txt` and publish a draft release. See [`.github/workflows`](../.github/workflows).
+- Release tags `v<version>` pass a metadata preflight, build desktop bundles and CLI binaries for all three targets, generate `SHA256SUMS.txt` and publish a draft release. See [`.github/workflows`](../.github/workflows).

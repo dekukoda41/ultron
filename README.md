@@ -68,6 +68,7 @@ Provider calls are blocking and run on worker threads in both clients. Long-runn
 - **Node.js** 20+ and npm for the desktop frontend.
 - **PDFium** shared library (pinned version `chromium/8125`) for PDF reading, preview and enrichment verification. Run `./scripts/fetch-pdfium.sh` once to install it into `vendor/pdfium/<target-triple>/`.
 - **Tauri system dependencies** for your platform; see the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/). On Debian/Ubuntu this is typically `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev` and `libayatana-appindicator3-dev` (or `libappindicator3-dev`).
+- **macOS**: Apple Silicon (arm64) is the supported target; the pinned ONNX Runtime used by local OCR has no prebuilt x86_64 macOS binaries.
 - Optional: **Ollama** for offline AI processing, and the OCR model pack downloaded from Settings or `ultron models fetch`.
 
 ### Fetch PDFium
@@ -121,7 +122,7 @@ node scripts/verify-version.mjs
 cargo test --workspace
 ```
 
-CI runs formatting, Clippy, tests, frontend checks and a desktop build on Linux x64, Windows x64, macOS x64 and macOS arm64, plus dependency audits. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [docs/architecture.md](docs/architecture.md) for module boundaries.
+CI runs formatting, Clippy, tests, frontend checks and a desktop build on Linux x64, Windows x64 and macOS arm64, plus dependency audits. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [docs/architecture.md](docs/architecture.md) for module boundaries.
 
 ## Command line in a minute
 
@@ -190,7 +191,7 @@ See [config.yaml.example](config.yaml.example) for every option and [docs/guide.
 
 ## Releases
 
-Version tags (`v<version>`) trigger the release workflow: it verifies that `Cargo.toml`, `apps/desktop/package.json` and `tauri.conf.json` agree, builds desktop bundles and CLI binaries for Linux x64, Windows x64, macOS x64 and macOS arm64, generates `SHA256SUMS.txt` and opens a draft GitHub release for review. All supported platforms verify pinned PDFium checksums during the build.
+Version tags (`v<version>`) trigger the release workflow: it verifies that `Cargo.toml`, `apps/desktop/package.json` and `tauri.conf.json` agree, builds desktop bundles and CLI binaries for Linux x64, Windows x64 and macOS arm64, generates `SHA256SUMS.txt` and opens a draft GitHub release for review. All supported platforms verify pinned PDFium checksums during the build.
 
 ## License
 

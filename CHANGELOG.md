@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Shared environment-variable validation and atomic config writes through `ultron-core`.
 - Added Biome formatting/linting to the desktop frontend and fixed accessibility and hook-dependency findings.
 - Modernized CI with pinned actions, Rust formatting/Clippy, frontend lint/build/tests, Windows/macOS/Linux builds, dependency audits and Dependabot grouping.
-- Modernized release automation with version preflight checks, four desktop targets, checksums and draft GitHub releases.
+- Modernized release automation with version preflight checks, three desktop targets (Linux x64, Windows x64, macOS arm64), checksums and draft GitHub releases.
 
 ### Security
 
