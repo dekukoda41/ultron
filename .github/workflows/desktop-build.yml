@@ -44,7 +44,9 @@ jobs:
           # current arm64 image (macos-15 has a large queue and macos-14 is
           # retired as of Nov 2026).
           - platform: macos-arm64
-            os: macos-26
+            # macos-15 is the generally available arm64 pool; macos-26 still
+            # has very limited capacity and can stay queued indefinitely.
+            os: macos-15
     runs-on: ${{ matrix.os }}
     steps:
       - name: Validate mode
