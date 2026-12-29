@@ -26,6 +26,7 @@ const fr: Record<TranslationKey, string> = {
   "common.next": "Continuer",
   "common.finish": "Terminer",
   "common.retry": "Réessayer",
+  "common.reload": "Recharger la fenêtre",
   "common.loading": "Chargement…",
   "common.search": "Rechercher",
   "common.all": "Tous",
@@ -45,6 +46,11 @@ const fr: Record<TranslationKey, string> = {
   "common.warning": "Avertissement",
   "common.loadingFailed": "Une erreur est survenue",
   "common.unknown": "Inconnu",
+
+  "errorBoundary.title": "Un problème est survenu",
+  "errorBoundary.desc":
+    "ULTRON a rencontré une erreur inattendue. Vos fichiers et paramètres sont en sécurité.",
+  "errorBoundary.details": "Détails techniques",
 
   "format.pdf": "PDF",
   "format.image": "Image",
@@ -352,6 +358,16 @@ const fr: Record<TranslationKey, string> = {
   "settings.baseUrlOfflineHint":
     "Laissez vide pour Ollama sur cet ordinateur. Le mode hors ligne n'autorise que les adresses locales.",
   "settings.modelPickerHint": "Choisissez un modèle détecté ou saisissez un identifiant.",
+  "settings.modelSearchPlaceholder": "Rechercher un modèle ou saisir un identifiant",
+  "settings.modelSearchAria": "Modèles disponibles",
+  "settings.modelSearchEmpty": "Aucun modèle découvert ne correspond à « {query} ».",
+  "settings.modelCustomHint": "Appuyez sur Entrée pour utiliser cet identifiant personnalisé.",
+  "settings.modelDefaultOption": "Modèle par défaut du fournisseur ({model})",
+  "settings.modelUseDefault": "Utiliser le modèle par défaut du fournisseur",
+  "settings.modelsRetry": "Réessayer",
+  "settings.apiKeyShow": "Afficher la clé",
+  "settings.apiKeyHide": "Masquer la clé",
+  "settings.apiKeyClear": "Effacer",
   "settings.modelsLoading": "Chargement des modèles…",
   "settings.modelsRefresh": "Actualiser les modèles",
   "settings.modelsNeedKey": "Ajoutez une clé API pour charger les modèles disponibles.",
@@ -455,12 +471,14 @@ const fr: Record<TranslationKey, string> = {
   "settings.saved": "Paramètres enregistrés.",
   "settings.saveFailed": "Impossible d'enregistrer les paramètres.",
   "settings.unsaved": "Modifications non enregistrées",
+  "settings.discard": "Annuler les modifications",
   "settings.issues": "Vérifications de la configuration",
   "settings.aboutTitle": "ULTRON {version}",
   "settings.aboutDesc":
     "Une application native Rust et Tauri qui renomme vos documents d'après leur contenu grâce à l'IA et à l'OCR local. Elle repose sur le moteur ULTRON partagé avec l'outil en ligne de commande.",
   "settings.version": "Version",
   "settings.license": "Licence",
+  "settings.platform": "Plateforme",
   "settings.paths": "Emplacements",
   "settings.configPath": "Configuration",
   "settings.envPath": "Fichier secret (.env)",
@@ -490,6 +508,37 @@ const fr: Record<TranslationKey, string> = {
     "Impossible de joindre le fournisseur d'IA. Vérifiez votre connexion Internet.",
   "errors.offline_blocked": "Cette requête a été bloquée car le mode hors ligne est activé.",
   "errors.unknown": "Une erreur inattendue est survenue.",
+
+  "unsaved.title": "Abandonner les modifications non enregistrées ?",
+  "unsaved.desc":
+    "Vous avez des modifications non enregistrées. Quitter cette page les abandonnera.",
+  "unsaved.discard": "Abandonner et quitter",
+  "unsaved.stay": "Continuer à modifier",
+  "onboarding.setupIncomplete":
+    "La configuration n'est pas encore terminée. Vérifiez le fournisseur, le modèle et la clé API, puis réessayez.",
+  "workspace.clearFilters": "Effacer les filtres",
+  "workspace.noMatchesDesc": "Essayez une autre recherche ou effacez les filtres actifs.",
+  "workspace.selectRow": "Sélectionner {name}",
+  "result.incomplete": "À vérifier",
+  "result.enrichFailed": "Échec de l'enrichissement des métadonnées",
+  "result.learnFailed": "Échec de l'apprentissage du nom",
+  "details.recipient": "Destinataire",
+  "details.warn.needs_review": "Ce document doit être vérifié manuellement.",
+  "details.warn.file_needs_review": "Ce fichier doit être vérifié manuellement.",
+  "details.warn.counterparty_missing":
+    "Aucune société correspondante n'a été trouvée. Vérifiez la société avant d'utiliser ce nom.",
+  "details.warn.direction_uncertain":
+    "ULTRON n'a pas pu confirmer s'il s'agit d'un document reçu ou émis.",
+  "details.warn.currency_missing": "Aucune devise n'a été trouvée près du montant.",
+  "details.warn.low_quality":
+    "La qualité de lecture est faible. Vérifiez le nom proposé par rapport au document.",
+  "details.warn.ocr_models_missing":
+    "Les modèles OCR locaux ne sont pas installés ; les pages numérisées peuvent être incomplètes.",
+  "details.warn.partial_text": "Une partie seulement de ce document a pu être lue.",
+  "details.warn.durability_warning":
+    "Le fichier a été enregistré, mais le dossier n'a pas pu être entièrement synchronisé sur le disque.",
+  "details.warn.conflict_copy":
+    "Un autre programme a modifié ce fichier pendant la mise à jour. Sa version a été conservée.",
 
   "shortcuts.title": "Raccourcis clavier",
   "shortcuts.hint": "Appuyez sur ? pour les raccourcis",

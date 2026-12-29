@@ -17,6 +17,7 @@ export interface AppContextValue {
   toast: (message: string, tone?: ToastTone) => void;
   openOnboarding: () => void;
   navigate: (view: View) => void;
+  setDirtyGuard: (guard: (() => boolean) | null) => void;
   theme: Theme;
   setTheme: (theme: Theme) => void;
 }

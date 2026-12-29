@@ -49,7 +49,7 @@ function draftFromConfig(c: ConfigView): ConfigUpdate {
 export function Settings() {
   const { t, lang, setLang } = useI18n();
   const app = useApp();
-  const { config, appInfo, providers, setConfig, theme, setTheme, toast } = app;
+  const { config, appInfo, providers, setConfig, theme, setTheme, toast, setDirtyGuard } = app;
   const [tab, setTab] = useState<Tab>("general");
   const [draft, setDraft] = useState<ConfigUpdate | null>(config ? draftFromConfig(config) : null);
   const [apiKey, setApiKey] = useState("");
@@ -65,6 +65,8 @@ export function Settings() {
   const [companyDraft, setCompanyDraft] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
   const ocrRequest = useRef(0);
+  const saveInFlight = useRef(false);
+  const copyTimer = useRef<number | null>(null);
 
   const dirty = useMemo(() => {
     if (!config || !draft) return false;
@@ -73,6 +75,11 @@ export function Settings() {
   }, [config, draft, apiKey, deciderKey]);
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+
+  useEffect(() => {
+    setDirtyGuard(() => dirty || saving);
+    return () => setDirtyGuard(null);
+  }, [dirty, saving, setDirtyGuard]);
 
   // Sync from external config updates (onboarding, refresh) without discarding
   // edits the user has not saved yet.
@@ -109,6 +116,7 @@ export function Settings() {
   useEffect(() => {
     return () => {
       ocrRequest.current += 1;
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
     };
   }, []);
 
@@ -121,8 +129,17 @@ export function Settings() {
   const provider = draft?.provider ?? "openai";
   const offline = draft?.privacy === "offline" || provider === "ollama";
 
+  // Deciders are cloud-only; when the draft switches to local/offline mode,
+  // drop a hidden cloud decider selection so it is not saved by accident.
+  useEffect(() => {
+    if (offline && draft && (draft.decider === "jev" || draft.decider === "openai-decisions")) {
+      setDraft((prev) => (prev ? { ...prev, decider: "ai" } : prev));
+      setDeciderKey("");
+    }
+  }, [offline, draft]);
+
   async function saveDraft(showToast = true): Promise<boolean> {
-    if (!draft || !config) return false;
+    if (!draft || !config || saveInFlight.current) return false;
     setFormError(null);
     setFormHint(null);
     const base = draftFromConfig(config);
@@ -135,6 +152,7 @@ export function Settings() {
     if (apiKey.trim()) payload.apiKey = apiKey.trim();
     if (deciderKey.trim()) payload.deciderApiKey = deciderKey.trim();
     if (Object.keys(payload).length === 0) return config.valid;
+    saveInFlight.current = true;
     setSaving(true);
     try {
       const view = await api.saveConfig(payload);
@@ -159,6 +177,7 @@ export function Settings() {
       if (showToast) toast(t("settings.saveFailed"), "error");
       return false;
     } finally {
+      saveInFlight.current = false;
       setSaving(false);
     }
   }
@@ -166,8 +185,18 @@ export function Settings() {
   async function ensureSaved(): Promise<boolean> {
     // OCR pack selection and offline downloads use the saved settings, so
     // persist pending edits before starting a model operation.
+    if (saveInFlight.current) return false;
     if (!dirty) return true;
     return saveDraft(false);
+  }
+
+  function discardChanges() {
+    if (!config) return;
+    setDraft(draftFromConfig(config));
+    setApiKey("");
+    setDeciderKey("");
+    setFormError(null);
+    setFormHint(null);
   }
 
   async function downloadOcr() {
@@ -227,7 +256,11 @@ export function Settings() {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(key);
-      window.setTimeout(() => setCopied((cur) => (cur === key ? null : cur)), 1500);
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => {
+        copyTimer.current = null;
+        setCopied((cur) => (cur === key ? null : cur));
+      }, 1500);
     } catch {
       // clipboard not available
     }
@@ -266,7 +299,10 @@ export function Settings() {
     { value: "on", label: t("settings.toggleOn") },
     { value: "off", label: t("settings.toggleOff") },
   ];
-  const ocrOfflineBlocked = config.privacy === "offline" || draft.privacy === "offline";
+  // Only the offline privacy mode blocks downloads; a cloud-mode Ollama setup
+  // is still allowed to fetch OCR models.
+  const ocrOfflineBlocked = draft?.privacy === "offline";
+  const ocrDownloadBytes = (ocr?.packs ?? []).reduce((sum, pack) => sum + pack.totalSize, 0);
 
   return (
     <div className="view view-settings">
@@ -504,7 +540,11 @@ export function Settings() {
                       id="set-decider"
                       className="input select"
                       value={draft.decider ?? "ai"}
-                      onChange={(e) => patch({ decider: e.target.value })}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        patch({ decider: next });
+                        if (next === "ai" || next === "off") setDeciderKey("");
+                      }}
                     >
                       <option value="ai">{t("settings.deciderAi")}</option>
                       <option value="off">{t("settings.deciderOff")}</option>
@@ -719,7 +759,7 @@ export function Settings() {
                                 icon="upload"
                                 onClick={importOcr}
                                 loading={importing}
-                                disabled={downloading}
+                                disabled={downloading || saving}
                               >
                                 {importing ? t("settings.ocrImporting") : t("settings.ocrImport")}
                               </Button>
@@ -728,14 +768,12 @@ export function Settings() {
                                 icon="download"
                                 onClick={downloadOcr}
                                 loading={downloading}
-                                disabled={ocrOfflineBlocked || importing}
+                                disabled={ocrOfflineBlocked || importing || saving}
                               >
                                 {downloading
                                   ? t("settings.ocrDownloading")
                                   : t("settings.ocrDownload", {
-                                      size: Math.ceil(
-                                        (ocr.packs[0]?.totalSize ?? 0) / 1_000_000 || 42,
-                                      ),
+                                      size: Math.ceil(ocrDownloadBytes / 1_000_000 || 42),
                                     })}
                               </Button>
                             </>
@@ -997,7 +1035,7 @@ export function Settings() {
                   </div>
                   {appInfo && (
                     <div>
-                      <span className="path-label">Platform</span>
+                      <span className="path-label">{t("settings.platform")}</span>
                       <strong>
                         {appInfo.os} · {appInfo.arch}
                       </strong>
@@ -1044,15 +1082,22 @@ export function Settings() {
             </>
           )}
         </span>
-        <Button
-          variant="primary"
-          icon="check"
-          onClick={() => saveDraft(true)}
-          loading={saving}
-          disabled={!dirty || saving}
-        >
-          {saving ? t("common.saving") : t("settings.save")}
-        </Button>
+        <div className="save-actions">
+          {dirty && (
+            <Button variant="ghost" icon="reset" onClick={discardChanges} disabled={saving}>
+              {t("settings.discard")}
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            icon="check"
+            onClick={() => saveDraft(true)}
+            loading={saving}
+            disabled={!dirty || saving}
+          >
+            {saving ? t("common.saving") : t("settings.save")}
+          </Button>
+        </div>
       </footer>
     </div>
   );

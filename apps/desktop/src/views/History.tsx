@@ -15,7 +15,7 @@ export function History() {
   const request = useRef(0);
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [confirm, setConfirm] = useState<{ id?: string; all?: boolean } | null>(null);
   const [undoing, setUndoing] = useState(false);
 
@@ -27,14 +27,17 @@ export function History() {
       const next = await api.listHistory();
       if (id === request.current) setBatches(next);
     } catch (e) {
-      if (id === request.current) setError(errorText(t, e));
+      if (id === request.current) setError(e);
     } finally {
       if (id === request.current) setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
-    load();
+    void load();
+    return () => {
+      request.current += 1;
+    };
   }, [load]);
 
   const activeCount = batches.filter((b) => !b.undone).length;
@@ -82,9 +85,9 @@ export function History() {
           <Icon name="alertCircle" size={18} />
           <div>
             <p>{t("history.loadFailed")}</p>
-            <p className="callout-sub">{error}</p>
+            <p className="callout-sub">{errorText(t, error)}</p>
           </div>
-          <Button size="sm" onClick={load}>
+          <Button size="sm" onClick={() => void load()}>
             {t("common.retry")}
           </Button>
         </div>

@@ -1,6 +1,7 @@
 // biome-ignore-all lint/a11y/useSemanticElements: custom styled radio/button groups use ARIA roles.
 import {
   type ButtonHTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -47,7 +48,9 @@ export function Button({
         icon && <Icon name={icon} size={size === "sm" ? 15 : 17} />
       )}
       {children && <span className="btn-label">{children}</span>}
-      {iconAfter && <Icon name={iconAfter} size={size === "sm" ? 15 : 17} />}
+      {iconAfter && (
+        <Icon name={iconAfter} size={size === "sm" ? 15 : 17} className="btn-icon-after" />
+      )}
     </button>
   );
 }
@@ -120,9 +123,13 @@ export function Field({
 }) {
   return (
     <div className="field">
-      <label className="field-label" htmlFor={htmlFor}>
-        {label}
-      </label>
+      {htmlFor ? (
+        <label className="field-label" htmlFor={htmlFor}>
+          {label}
+        </label>
+      ) : (
+        <span className="field-label">{label}</span>
+      )}
       {children}
       {error ? (
         <p className="field-error">{error}</p>
@@ -146,21 +153,55 @@ export function Segmented<T extends string>({
   ariaLabel: string;
   size?: "sm" | "md";
 }) {
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>, index: number) {
+    const key = event.key;
+    if (
+      key !== "ArrowRight" &&
+      key !== "ArrowLeft" &&
+      key !== "ArrowDown" &&
+      key !== "ArrowUp" &&
+      key !== "Home" &&
+      key !== "End"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const rtl = document.documentElement.dir === "rtl";
+    let next = index;
+    if (key === "Home") next = 0;
+    else if (key === "End") next = options.length - 1;
+    else {
+      const forward = key === "ArrowRight" || key === "ArrowDown";
+      const delta = forward ? 1 : -1;
+      const direction = rtl && (key === "ArrowRight" || key === "ArrowLeft") ? -delta : delta;
+      next = (index + direction + options.length) % options.length;
+    }
+    const group = event.currentTarget.parentElement;
+    const buttons = group?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    buttons?.[next]?.focus();
+    onChange(options[next].value);
+  }
+
   return (
     <div className={`segmented segmented-${size}`} role="radiogroup" aria-label={ariaLabel}>
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          role="radio"
-          aria-checked={value === opt.value}
-          className={`segmented-item ${value === opt.value ? "is-active" : ""}`}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.icon && <Icon name={opt.icon} size={15} />}
-          <span>{opt.label}</span>
-        </button>
-      ))}
+      {options.map((opt, index) => {
+        const selected = value === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            className={`segmented-item ${selected ? "is-active" : ""}`}
+            onClick={() => onChange(opt.value)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
+          >
+            {opt.icon && <Icon name={opt.icon} size={15} />}
+            <span>{opt.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -197,6 +238,33 @@ export function Switch({
 // Modal / dialog
 // ---------------------------------------------------------------------------
 
+// Nested dialogs (for example a preview opened from a details drawer) share one
+// stack: only the topmost dialog handles Escape/Tab, and body scroll is locked
+// until the last dialog closes.
+const dialogStack: symbol[] = [];
+let overflowBeforeDialogs: string | null = null;
+
+function pushDialog(token: symbol) {
+  if (dialogStack.length === 0) {
+    overflowBeforeDialogs = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  dialogStack.push(token);
+}
+
+function removeDialog(token: symbol) {
+  const index = dialogStack.indexOf(token);
+  if (index >= 0) dialogStack.splice(index, 1);
+  if (dialogStack.length === 0 && overflowBeforeDialogs !== null) {
+    document.body.style.overflow = overflowBeforeDialogs;
+    overflowBeforeDialogs = null;
+  }
+}
+
+function isTopDialog(token: symbol): boolean {
+  return dialogStack[dialogStack.length - 1] === token;
+}
+
 /**
  * Shared dialog lifecycle: traps focus, closes on Escape, locks background
  * scroll and restores focus on close. Callbacks live in a ref so re-renders
@@ -212,10 +280,11 @@ export function useDialogLifecycle(
 
   useEffect(() => {
     if (!open) return;
+    const token = Symbol("dialog");
     const previous = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    pushDialog(token);
     const onKey = (e: KeyboardEvent) => {
+      if (!isTopDialog(token)) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         onCloseRef.current();
@@ -245,6 +314,7 @@ export function useDialogLifecycle(
     };
     document.addEventListener("keydown", onKey);
     const timer = window.setTimeout(() => {
+      if (!isTopDialog(token)) return;
       const target =
         dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? dialogRef.current;
       target?.focus();
@@ -252,7 +322,7 @@ export function useDialogLifecycle(
     return () => {
       document.removeEventListener("keydown", onKey);
       window.clearTimeout(timer);
-      document.body.style.overflow = previousOverflow;
+      removeDialog(token);
       previous?.focus?.();
     };
   }, [open, dialogRef]);
@@ -278,6 +348,7 @@ export function Modal({
   tone?: "default" | "danger" | "success" | "accent";
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   const { t } = useI18n();
   useDialogLifecycle(open, onClose, dialogRef);
 
@@ -294,7 +365,7 @@ export function Modal({
         className={`modal modal-${size} modal-tone-${tone}`}
         role="dialog"
         aria-modal="true"
-        aria-label={typeof title === "string" ? title : undefined}
+        aria-labelledby={titleId}
         tabIndex={-1}
       >
         <header className="modal-head">
@@ -303,7 +374,9 @@ export function Modal({
               <Icon name={icon} size={20} />
             </span>
           )}
-          <h2 className="modal-title">{title}</h2>
+          <h2 id={titleId} className="modal-title">
+            {title}
+          </h2>
           <IconButton icon="x" label={t("common.close")} onClick={onClose} />
         </header>
         <div className="modal-body">{children}</div>
@@ -348,14 +421,18 @@ export function ConfirmDialog({
       tone={tone}
       footer={
         <>
-          <Button onClick={onCancel} disabled={busy}>
+          <Button
+            onClick={onCancel}
+            disabled={busy}
+            data-autofocus={tone === "danger" ? true : undefined}
+          >
             {cancelLabel}
           </Button>
           <Button
             variant={tone === "danger" ? "danger" : "primary"}
             onClick={onConfirm}
             loading={busy}
-            data-autofocus
+            data-autofocus={tone === "danger" ? undefined : true}
           >
             {confirmLabel}
           </Button>

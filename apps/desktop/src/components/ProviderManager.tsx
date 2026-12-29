@@ -1,6 +1,15 @@
-// biome-ignore-all lint/a11y/useSemanticElements: provider and privacy pickers are custom radio groups.
+// biome-ignore-all lint/a11y/useSemanticElements: provider/privacy pickers are custom radio groups and the model picker is an ARIA combobox.
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { type MouseEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useApp } from "../app-context";
 import { type Translate, useI18n } from "../i18n";
 import { api, isTauri } from "../lib/api";
@@ -24,9 +33,25 @@ interface ErrorNote {
 
 // Short-lived per-session discovery cache avoids repeating network requests
 // whenever Settings/Onboarding remount for the same endpoint. Manual refresh
-// and connection tests bypass it.
+// and connection tests bypass it. Credential material is hashed so raw keys
+// never sit in cache keys, and a changed key still gets its own entry.
 const MODEL_CACHE_TTL = 5 * 60 * 1000;
 const modelCache = new Map<string, { at: number; models: ModelInfo[] }>();
+
+function pruneModelCache(now = Date.now()) {
+  for (const [key, entry] of modelCache) {
+    if (now - entry.at >= MODEL_CACHE_TTL) modelCache.delete(key);
+  }
+}
+
+function hashKey(value: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
 
 function describeError(t: Translate, err: unknown): ErrorNote {
   const detail =
@@ -34,6 +59,10 @@ function describeError(t: Translate, err: unknown): ErrorNote {
   const message = detail?.message?.trim() || errorText(t, err);
   const hint = detail?.hint ?? errorDetail(err);
   return { message, hint };
+}
+
+function discoveryPath(provider: string): string {
+  return provider === "ollama" ? "/api/tags" : "/models";
 }
 
 /**
@@ -65,9 +94,11 @@ export function ProviderManager({
 }) {
   const { t } = useI18n();
   const { toast } = useApp();
-  const modelListId = useId();
+  const listboxId = useId();
   const refreshId = useRef(0);
   const testId = useRef(0);
+  const modelInputRef = useRef<HTMLInputElement>(null);
+  const lastCloudProvider = useRef<string>("openai");
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsAttempted, setModelsAttempted] = useState(false);
@@ -75,25 +106,45 @@ export function ProviderManager({
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [testError, setTestError] = useState<ErrorNote | null>(null);
+  const [showKey, setShowKey] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   const provider = draft.provider ?? config.provider;
   const privacy = draft.privacy ?? config.privacy;
   const baseUrl = draft.baseUrl ?? "";
+  const modelValue = draft.model ?? "";
   const meta = providerMeta(provider, catalog);
   const local = meta.local;
   const isOffline = privacy === "offline";
   const eligible = isOffline ? catalog.filter((p) => p.local) : catalog;
   const hasStoredKey = config.provider === provider && config.hasApiKey;
-  const hasKey = local || hasStoredKey || apiKey.trim().length > 0;
+  const trimmedKey = apiKey.trim();
+  const hasTypedKey = trimmedKey.length > 0;
+  const hasKey = local || hasStoredKey || hasTypedKey;
   const effectiveBase = (baseUrl.trim() || meta.defaultBaseUrl).replace(/\/+$/, "");
-  const discoveryUrl = `${effectiveBase}${provider === "ollama" ? "/api/tags" : "/models"}`;
+  const discoveryUrl = effectiveBase ? `${effectiveBase}${discoveryPath(provider)}` : "";
+  const credentialKey = hasTypedKey
+    ? `typed-${hashKey(trimmedKey)}`
+    : hasStoredKey
+      ? "stored"
+      : "none";
+  const cacheKey = `${provider}|${privacy}|${effectiveBase}|${credentialKey}`;
+  // Discover automatically for local servers, saved keys and newly entered
+  // keys once they are long enough to be plausible. Debouncing below keeps
+  // typing from firing a request per keystroke.
+  const autoDiscover = local || hasStoredKey || trimmedKey.length >= 8;
+
+  useEffect(() => {
+    if (!local) lastCloudProvider.current = provider;
+  }, [local, provider]);
 
   const probe = useMemo<ProviderProbe>(
     () => ({
       provider,
       model: draft.model ?? "",
       baseUrl,
-      ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+      ...(trimmedKey ? { apiKey: trimmedKey } : {}),
       privacy,
       temperature: draft.temperature ?? config.temperature,
       maxRetries: draft.maxRetries ?? config.maxRetries,
@@ -102,7 +153,7 @@ export function ProviderManager({
       provider,
       draft.model,
       baseUrl,
-      apiKey,
+      trimmedKey,
       privacy,
       draft.temperature,
       draft.maxRetries,
@@ -113,13 +164,13 @@ export function ProviderManager({
   const probeRef = useRef(probe);
   probeRef.current = probe;
   const probeSignature = JSON.stringify(probe);
-  const cacheKey = `${provider}|${privacy}|${effectiveBase}`;
   const cacheKeyRef = useRef(cacheKey);
   cacheKeyRef.current = cacheKey;
 
   const loadModels = useCallback(
     async (force = false) => {
       const key = cacheKeyRef.current;
+      pruneModelCache();
       if (!force) {
         const cached = modelCache.get(key);
         if (cached && Date.now() - cached.at < MODEL_CACHE_TTL) {
@@ -138,6 +189,7 @@ export function ProviderManager({
         const list = await api.discoverModels(probeRef.current);
         if (id !== refreshId.current) return;
         setModels(list);
+        pruneModelCache();
         modelCache.set(key, { at: Date.now(), models: list });
       } catch (e) {
         if (id !== refreshId.current) return;
@@ -151,7 +203,9 @@ export function ProviderManager({
     [t],
   );
 
-  // Provider or policy changes invalidate in-flight discovery and results.
+  // Provider, policy or endpoint changes invalidate in-flight discovery and
+  // results. The endpoint is the normalized value so typing trailing slashes
+  // does not clear a useful list.
   // biome-ignore lint/correctness/useExhaustiveDependencies: these fields intentionally reset local discovery state.
   useEffect(() => {
     refreshId.current += 1;
@@ -159,28 +213,38 @@ export function ProviderManager({
     setModelsAttempted(false);
     setModelsError(null);
     setModelsLoading(false);
-  }, [provider, privacy, baseUrl]);
+    setModelOpen(false);
+    setActiveIndex(-1);
+  }, [provider, privacy, effectiveBase, credentialKey]);
 
   // Auto-discover when a saved key is available or the provider is local.
-  // Typed keys are discovered on request (or automatically after a successful
-  // connection test) so partial keys never trigger spurious requests.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: probe details are read through probeRef.
+  // Endpoint changes are debounced so typing a gateway URL does not fire one
+  // request per keystroke, and cached endpoints render immediately.
   useEffect(() => {
-    if (!(local || hasStoredKey)) return;
+    if (!autoDiscover) return;
+    pruneModelCache();
     const cached = modelCache.get(cacheKey);
     if (cached && Date.now() - cached.at < MODEL_CACHE_TTL) {
       setModels(cached.models);
       setModelsAttempted(true);
       setModelsError(null);
-    } else {
-      void loadModels();
+      setModelsLoading(false);
+      return;
     }
-  }, [provider, privacy, local, hasStoredKey, loadModels]);
+    const timer = window.setTimeout(
+      () => {
+        void loadModels();
+      },
+      hasTypedKey ? 500 : 250,
+    );
+    return () => window.clearTimeout(timer);
+  }, [autoDiscover, cacheKey, hasTypedKey, loadModels]);
 
   // Any edit invalidates a previous test verdict and ignores stale responses.
   // biome-ignore lint/correctness/useExhaustiveDependencies: probeSignature covers all probe inputs.
   useEffect(() => {
     testId.current += 1;
+    setTesting(false);
     setTestResult(null);
     setTestError(null);
   }, [probeSignature]);
@@ -192,9 +256,26 @@ export function ProviderManager({
     };
   }, []);
 
+  const normalizedQuery = modelValue.trim().toLowerCase();
+  const filteredModels = useMemo(() => {
+    if (!normalizedQuery) return models;
+    return models.filter(
+      (model) =>
+        model.id.toLowerCase().includes(normalizedQuery) ||
+        model.label.toLowerCase().includes(normalizedQuery),
+    );
+  }, [models, normalizedQuery]);
+  const showDefaultOption = normalizedQuery.length === 0 && Boolean(meta.defaultModel);
+  const optionOffset = showDefaultOption ? 1 : 0;
+  const optionCount = optionOffset + filteredModels.length;
+  const dropdownOpen =
+    modelOpen && hasKey && (optionCount > 0 || normalizedQuery.length > 0 || modelsLoading);
+  const hasExactMatch = models.some((model) => model.id.toLowerCase() === normalizedQuery);
+
   function chooseProvider(next: string) {
     if (next === provider) return;
     const nextMeta = providerMeta(next, catalog);
+    setShowKey(false);
     onApiKeyChange("");
     patch({
       provider: next,
@@ -219,8 +300,119 @@ export function ProviderManager({
       } else {
         patch({ privacy: "offline" });
       }
+    } else if (local) {
+      const remembered = lastCloudProvider.current;
+      const nextProvider =
+        catalog.find((p) => !p.local && p.id === remembered) ?? catalog.find((p) => !p.local);
+      if (nextProvider && nextProvider.id !== provider) {
+        onApiKeyChange("");
+        patch({
+          privacy: "cloud",
+          provider: nextProvider.id,
+          model: nextProvider.defaultModel,
+          baseUrl: "",
+        });
+      } else {
+        patch({ privacy: "cloud" });
+      }
     } else {
       patch({ privacy: "cloud" });
+    }
+  }
+
+  function handleProviderKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const key = event.key;
+    if (
+      key !== "ArrowRight" &&
+      key !== "ArrowLeft" &&
+      key !== "ArrowDown" &&
+      key !== "ArrowUp" &&
+      key !== "Home" &&
+      key !== "End"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const rtl = document.documentElement.dir === "rtl";
+    let next = index;
+    if (key === "Home") next = 0;
+    else if (key === "End") next = eligible.length - 1;
+    else {
+      const forward = key === "ArrowRight" || key === "ArrowDown";
+      const delta = forward ? 1 : -1;
+      const direction = rtl && (key === "ArrowRight" || key === "ArrowLeft") ? -delta : delta;
+      next = (index + direction + eligible.length) % eligible.length;
+    }
+    const group = event.currentTarget.parentElement;
+    group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+    const item = eligible[next];
+    if (item) chooseProvider(item.id);
+  }
+
+  function selectModel(next: string) {
+    patch({ model: next });
+    setModelOpen(false);
+    setActiveIndex(-1);
+    modelInputRef.current?.focus();
+  }
+
+  function handleModelKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (optionCount === 0) {
+        setModelOpen(true);
+        return;
+      }
+      setModelOpen(true);
+      setActiveIndex((current) => {
+        if (!modelOpen || current < 0) return 0;
+        return current + 1 >= optionCount ? 0 : current + 1;
+      });
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (optionCount === 0) return;
+      setModelOpen(true);
+      setActiveIndex((current) => {
+        if (!modelOpen || current <= 0) return optionCount - 1;
+        return current - 1;
+      });
+      return;
+    }
+    if (event.key === "Enter" && dropdownOpen) {
+      if (activeIndex >= 0 && activeIndex < optionCount) {
+        event.preventDefault();
+        if (showDefaultOption && activeIndex === 0) {
+          selectModel("");
+        } else {
+          const model = filteredModels[activeIndex - optionOffset];
+          if (model) selectModel(model.id);
+        }
+        return;
+      }
+      if (normalizedQuery.length > 0) {
+        // Keep the custom value already stored in the draft and dismiss the list.
+        event.preventDefault();
+        setModelOpen(false);
+        setActiveIndex(-1);
+      }
+      return;
+    }
+    if (event.key === "Escape" && dropdownOpen) {
+      event.preventDefault();
+      setModelOpen(false);
+      setActiveIndex(-1);
+      return;
+    }
+    if (event.key === "Home" && dropdownOpen && optionCount > 0) {
+      event.preventDefault();
+      setActiveIndex(0);
+      return;
+    }
+    if (event.key === "End" && dropdownOpen && optionCount > 0) {
+      event.preventDefault();
+      setActiveIndex(optionCount - 1);
     }
   }
 
@@ -260,6 +452,7 @@ export function ProviderManager({
               className={`choice-card ${!isOffline ? "is-selected" : ""}`}
               onClick={() => choosePrivacy("cloud")}
               aria-pressed={!isOffline}
+              disabled={disabled}
             >
               <Icon name="cloud" size={18} />
               <span>
@@ -272,6 +465,7 @@ export function ProviderManager({
               className={`choice-card ${isOffline ? "is-selected" : ""}`}
               onClick={() => choosePrivacy("offline")}
               aria-pressed={isOffline}
+              disabled={disabled}
             >
               <Icon name="cpu" size={18} />
               <span>
@@ -285,7 +479,7 @@ export function ProviderManager({
 
       <Field label={t("settings.provider")}>
         <div className="provider-cards" role="radiogroup" aria-label={t("settings.provider")}>
-          {eligible.map((p) => {
+          {eligible.map((p, index) => {
             const selected = p.id === provider;
             return (
               <button
@@ -293,8 +487,11 @@ export function ProviderManager({
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                tabIndex={selected ? 0 : -1}
                 className={`provider-card ${selected ? "is-selected" : ""}`}
                 onClick={() => chooseProvider(p.id)}
+                onKeyDown={(event) => handleProviderKeyDown(event, index)}
+                disabled={disabled}
               >
                 <span className="provider-monogram" data-provider={p.id} aria-hidden="true">
                   {p.label.slice(0, 1)}
@@ -319,13 +516,13 @@ export function ProviderManager({
           label={
             <span className="label-row">
               {t("settings.apiKey")}
-              {hasStoredKey ? (
-                <span className="field-ok">
-                  <Icon name="checkCircle" size={13} /> {t("settings.apiKeyStored")}
-                </span>
-              ) : apiKey.trim() ? (
+              {hasTypedKey ? (
                 <span className="field-ok">
                   <Icon name="checkCircle" size={13} /> {t("settings.apiKeyNew")}
+                </span>
+              ) : hasStoredKey ? (
+                <span className="field-ok">
+                  <Icon name="checkCircle" size={13} /> {t("settings.apiKeyStored")}
                 </span>
               ) : (
                 <span className="field-warn">
@@ -348,20 +545,52 @@ export function ProviderManager({
           hint={t("settings.apiKeyHint")}
           htmlFor={`${idPrefix}-key`}
         >
-          <input
-            id={`${idPrefix}-key`}
-            className="input"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={apiKey}
-            onChange={(e) => onApiKeyChange(e.target.value)}
-            placeholder={
-              hasStoredKey ? t("settings.apiKeyPlaceholder") : t("onboarding.apiKeyPlaceholder")
-            }
-            disabled={disabled}
-            dir="ltr"
-          />
+          <div
+            className={`input-affix-group ${hasTypedKey ? "has-two-actions" : "has-one-action"}`}
+          >
+            <input
+              id={`${idPrefix}-key`}
+              className="input has-actions"
+              type={showKey ? "text" : "password"}
+              autoComplete="off"
+              spellCheck={false}
+              value={apiKey}
+              onChange={(e) => onApiKeyChange(e.target.value)}
+              placeholder={
+                hasStoredKey ? t("settings.apiKeyPlaceholder") : t("onboarding.apiKeyPlaceholder")
+              }
+              disabled={disabled}
+              dir="ltr"
+            />
+            <div className="input-affix-actions">
+              {hasTypedKey && (
+                <button
+                  type="button"
+                  className="input-affix-btn"
+                  onClick={() => {
+                    onApiKeyChange("");
+                    setShowKey(false);
+                  }}
+                  aria-label={t("settings.apiKeyClear")}
+                  title={t("settings.apiKeyClear")}
+                  disabled={disabled}
+                >
+                  <Icon name="x" size={15} />
+                </button>
+              )}
+              <button
+                type="button"
+                className="input-affix-btn"
+                onClick={() => setShowKey((visible) => !visible)}
+                aria-label={showKey ? t("settings.apiKeyHide") : t("settings.apiKeyShow")}
+                aria-pressed={showKey}
+                title={showKey ? t("settings.apiKeyHide") : t("settings.apiKeyShow")}
+                disabled={disabled}
+              >
+                <Icon name={showKey ? "eyeOff" : "eye"} size={16} />
+              </button>
+            </div>
+          </div>
         </Field>
       ) : (
         <div className="callout callout-info">
@@ -369,7 +598,7 @@ export function ProviderManager({
           <p>
             {t("onboarding.ollamaHint", {
               url: effectiveBase,
-              model: (draft.model ?? "").trim() || meta.defaultModel,
+              model: modelValue.trim() || meta.defaultModel,
             })}
           </p>
         </div>
@@ -388,13 +617,18 @@ export function ProviderManager({
           placeholder={meta.defaultBaseUrl}
           disabled={disabled}
           dir="ltr"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
         />
       </Field>
 
       <div className="provider-model">
         <div className="provider-model-head">
           <div>
-            <span className="field-label">{t("settings.model")}</span>
+            <label className="field-label" htmlFor={`${idPrefix}-model`}>
+              {t("settings.model")}
+            </label>
             <p className="field-hint">{t("settings.modelPickerHint")}</p>
           </div>
           <Button
@@ -408,24 +642,135 @@ export function ProviderManager({
             {modelsLoading ? t("settings.modelsLoading") : t("settings.modelsRefresh")}
           </Button>
         </div>
-        <input
-          id={`${idPrefix}-model`}
-          className="input"
-          list={modelListId}
-          value={draft.model ?? ""}
-          onChange={(e) => patch({ model: e.target.value })}
-          placeholder={meta.defaultModel}
-          disabled={disabled}
-          dir="ltr"
-        />
-        <datalist id={modelListId}>
-          {models.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label !== m.id ? m.label : m.id}
-            </option>
-          ))}
-        </datalist>
-        <div className="provider-model-meta">
+        <div className="model-combobox">
+          <div className={`input-affix-group ${modelValue ? "has-one-action" : ""}`}>
+            <input
+              ref={modelInputRef}
+              id={`${idPrefix}-model`}
+              className="input has-actions"
+              role="combobox"
+              aria-expanded={dropdownOpen}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                dropdownOpen && activeIndex >= 0 && activeIndex < optionCount
+                  ? `${listboxId}-opt-${activeIndex}`
+                  : undefined
+              }
+              aria-label={t("settings.model")}
+              value={modelValue}
+              onChange={(e) => {
+                patch({ model: e.target.value });
+                setModelOpen(true);
+                setActiveIndex(-1);
+              }}
+              onFocus={() => setModelOpen(true)}
+              onClick={() => setModelOpen(true)}
+              onBlur={() => {
+                setModelOpen(false);
+                setActiveIndex(-1);
+              }}
+              onKeyDown={handleModelKeyDown}
+              placeholder={meta.defaultModel || t("settings.modelSearchPlaceholder")}
+              disabled={disabled}
+              dir="ltr"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {modelValue && (
+              <div className="input-affix-actions">
+                <button
+                  type="button"
+                  className="input-affix-btn"
+                  onClick={() => selectModel("")}
+                  aria-label={t("settings.modelUseDefault")}
+                  title={t("settings.modelUseDefault")}
+                  disabled={disabled}
+                >
+                  <Icon name="x" size={15} />
+                </button>
+              </div>
+            )}
+          </div>
+          {dropdownOpen && (
+            <div
+              id={listboxId}
+              className="model-options model-options-popover"
+              role="listbox"
+              aria-label={t("settings.modelSearchAria")}
+            >
+              {showDefaultOption && (
+                <button
+                  type="button"
+                  id={`${listboxId}-opt-0`}
+                  role="option"
+                  aria-selected={modelValue === ""}
+                  tabIndex={-1}
+                  className={`model-option is-default ${
+                    activeIndex === 0 ? "is-active" : ""
+                  } ${modelValue === "" ? "is-selected" : ""}`}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setActiveIndex(0)}
+                  onClick={() => selectModel("")}
+                  disabled={disabled}
+                >
+                  <span className="model-option-text">
+                    <strong>{t("settings.modelUseDefault")}</strong>
+                    <small>{meta.defaultModel}</small>
+                  </span>
+                  {modelValue === "" && <Icon name="check" size={14} />}
+                </button>
+              )}
+              {filteredModels.map((model, index) => {
+                const optionIndex = index + optionOffset;
+                const selected = modelValue === model.id;
+                return (
+                  <button
+                    key={model.id}
+                    id={`${listboxId}-opt-${optionIndex}`}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    tabIndex={-1}
+                    className={`model-option ${activeIndex === optionIndex ? "is-active" : ""} ${
+                      selected ? "is-selected" : ""
+                    }`}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setActiveIndex(optionIndex)}
+                    onClick={() => selectModel(model.id)}
+                    disabled={disabled}
+                    title={model.id}
+                  >
+                    <span className="model-option-text">
+                      <strong>{model.label}</strong>
+                      {model.label !== model.id && <small>{model.id}</small>}
+                    </span>
+                    {model.vision === true && (
+                      <span className="model-cap">{t("settings.visionCapability")}</span>
+                    )}
+                    {selected && <Icon name="check" size={14} />}
+                  </button>
+                );
+              })}
+              {normalizedQuery.length > 0 && !hasExactMatch && (
+                <div className="model-options-empty" role="status">
+                  {filteredModels.length === 0 && (
+                    <p>{t("settings.modelSearchEmpty", { query: modelValue.trim() })}</p>
+                  )}
+                  <p className="model-options-hint">{t("settings.modelCustomHint")}</p>
+                </div>
+              )}
+              {normalizedQuery.length === 0 &&
+                filteredModels.length === 0 &&
+                !showDefaultOption && (
+                  <div className="model-options-empty" role="status">
+                    <p>{modelsLoading ? t("settings.modelsLoading") : t("settings.modelsEmpty")}</p>
+                  </div>
+                )}
+            </div>
+          )}
+        </div>
+        <div className="provider-model-meta" aria-live="polite">
           {!hasKey ? (
             <span>{t("settings.modelsNeedKey")}</span>
           ) : modelsLoading ? (
@@ -444,43 +789,27 @@ export function ProviderManager({
         {modelsError && (
           <div className="callout callout-error provider-callout" role="alert">
             <Icon name="alertCircle" size={17} />
-            <div>
+            <div className="provider-callout-body">
               <p>{modelsError.message}</p>
               {modelsError.hint && <p className="callout-sub">{modelsError.hint}</p>}
             </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon="refresh"
+              loading={modelsLoading}
+              disabled={disabled || testing}
+              onClick={() => void loadModels(true)}
+            >
+              {t("settings.modelsRetry")}
+            </Button>
           </div>
         )}
-        {models.length > 0 && (
-          <div className="model-options" role="listbox" aria-label={t("settings.model")}>
-            {models.map((m) => {
-              const selected = (draft.model ?? "") === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="option"
-                  aria-selected={selected}
-                  className={`model-option ${selected ? "is-selected" : ""}`}
-                  onClick={() => patch({ model: m.id })}
-                  disabled={disabled}
-                  title={m.id}
-                >
-                  <span className="model-option-text">
-                    <strong>{m.label}</strong>
-                    {m.label !== m.id && <small>{m.id}</small>}
-                  </span>
-                  {m.vision === true && (
-                    <span className="model-cap">{t("settings.visionCapability")}</span>
-                  )}
-                  {selected && <Icon name="check" size={14} />}
-                </button>
-              );
-            })}
-          </div>
+        {discoveryUrl && (
+          <p className="provider-endpoint">
+            {t("settings.discoveryEndpoint", { url: discoveryUrl })}
+          </p>
         )}
-        <p className="provider-endpoint">
-          {t("settings.discoveryEndpoint", { url: discoveryUrl })}
-        </p>
       </div>
 
       <div className="provider-actions">
@@ -489,7 +818,7 @@ export function ProviderManager({
           icon="sparkles"
           onClick={() => void handleTest()}
           loading={testing}
-          disabled={disabled || !hasKey || modelsLoading}
+          disabled={disabled || !hasKey}
         >
           {testing ? t("common.testing") : t("common.test")}
         </Button>
@@ -507,7 +836,7 @@ export function ProviderManager({
         {testError && (
           <div className="callout callout-error provider-callout" role="alert">
             <Icon name="alertCircle" size={17} />
-            <div>
+            <div className="provider-callout-body">
               <p>{t("settings.testFailedTitle")}</p>
               <p className="callout-sub">{testError.message}</p>
               {testError.hint && <p className="callout-sub">{testError.hint}</p>}

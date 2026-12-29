@@ -59,7 +59,20 @@ export function providerMeta(
   id: string,
   catalog: ProviderInfo[] = FALLBACK_PROVIDERS,
 ): ProviderInfo {
-  return catalog.find((p) => p.id === id) ?? catalog[0] ?? FALLBACK_PROVIDERS[0];
+  const known = catalog.find((p) => p.id === id) ?? FALLBACK_PROVIDERS.find((p) => p.id === id);
+  if (known) return known;
+  // Never silently alias an unknown provider to an unrelated one: a stale
+  // config should surface the missing entry instead of showing OpenAI's
+  // endpoint, key hint and default model.
+  return {
+    id,
+    label: id || "Provider",
+    defaultModel: "",
+    defaultBaseUrl: "",
+    keyVar: null,
+    keyUrl: null,
+    local: id === "ollama",
+  };
 }
 
 export const DEFAULT_OLLAMA_URL = "http://localhost:11434";

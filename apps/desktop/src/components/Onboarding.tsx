@@ -14,7 +14,6 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { config, providers, setConfig, toast } = useApp();
   const shellRef = useRef<HTMLDivElement>(null);
-  useDialogLifecycle(true, onClose, shellRef);
   const cloudProvider = config && config.provider !== "ollama" ? config.provider : "openai";
 
   const [step, setStep] = useState(0);
@@ -26,7 +25,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
     config?.model &&
       (mode === "offline" ? config.provider === "ollama" : config.provider !== "ollama")
       ? config.model
-      : providerMeta(provider).defaultModel,
+      : providerMeta(provider, providers).defaultModel,
   );
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState(config?.baseUrl ?? "");
@@ -37,6 +36,15 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   const [companies, setCompanies] = useState<string[]>(config?.companyNames ?? []);
   const [companyDraft, setCompanyDraft] = useState("");
   const [profile, setProfile] = useState(config?.profile ?? "business");
+  const savingRef = useRef(saving);
+  savingRef.current = saving;
+  useDialogLifecycle(
+    true,
+    () => {
+      if (!savingRef.current) onClose();
+    },
+    shellRef,
+  );
 
   const hasSavedKey = Boolean(config?.hasApiKey) && config?.provider === provider;
   const isOffline = mode === "offline";
@@ -149,7 +157,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
         toast(t("settings.saved"), "success");
         onClose();
       } else {
-        setError(issue?.message ?? t("onboarding.testFailed"));
+        setError(issue?.message ?? t("onboarding.setupIncomplete"));
         setErrorHint(issue?.hint ?? null);
       }
     } catch (e) {
@@ -210,7 +218,14 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             <span className="onboarding-progress-label">
               {t("onboarding.stepOf", { current: step + 1, total: 3 })}
             </span>
-            <button type="button" className="link-btn" onClick={onClose}>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                if (!saving) onClose();
+              }}
+              disabled={saving}
+            >
               {t("common.skip")}
             </button>
           </header>

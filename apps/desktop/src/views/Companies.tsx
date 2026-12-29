@@ -13,7 +13,7 @@ export function Companies() {
   const request = useRef(0);
   const [view, setView] = useState<NamesView | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   const [addOpen, setAddOpen] = useState(false);
@@ -33,14 +33,17 @@ export function Companies() {
       const next = await api.listNames(null);
       if (id === request.current) setView(next);
     } catch (e) {
-      if (id === request.current) setError(errorText(t, e));
+      if (id === request.current) setError(e);
     } finally {
       if (id === request.current) setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
-    load();
+    void load();
+    return () => {
+      request.current += 1;
+    };
   }, [load]);
 
   const entries = useMemo(() => view?.entries ?? [], [view]);
@@ -49,10 +52,12 @@ export function Companies() {
 
   async function run(action: () => Promise<NamesView>, successMessage: string) {
     if (busy) return;
+    const actionId = ++request.current;
     setBusy(true);
     setFormError(null);
     try {
       const next = await action();
+      if (actionId !== request.current) return;
       setView(next);
       toast(successMessage, "success");
       void refreshConfig();
@@ -63,10 +68,12 @@ export function Companies() {
       setNewName("");
       setNewAliases("");
     } catch (e) {
-      setFormError(errorText(t, e));
-      toast(errorText(t, e), "error");
+      if (actionId !== request.current) return;
+      const message = errorText(t, e);
+      setFormError(message);
+      toast(message, "error");
     } finally {
-      setBusy(false);
+      if (actionId === request.current) setBusy(false);
     }
   }
 
@@ -146,9 +153,9 @@ export function Companies() {
           <Icon name="alertCircle" size={18} />
           <div>
             <p>{t("companies.actionFailed")}</p>
-            <p className="callout-sub">{error}</p>
+            <p className="callout-sub">{errorText(t, error)}</p>
           </div>
-          <Button size="sm" onClick={load}>
+          <Button size="sm" onClick={() => void load()}>
             {t("common.retry")}
           </Button>
         </div>

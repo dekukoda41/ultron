@@ -3,7 +3,7 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
@@ -71,7 +71,7 @@ const intlLocale: Record<Lang, string> = { en: "en-GB", fr: "fr-FR", ar: "ar" };
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => initialLanguage());
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dir = directionOf(lang);
     const root = document.documentElement;
     root.lang = lang;

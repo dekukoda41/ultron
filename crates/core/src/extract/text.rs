@@ -144,6 +144,7 @@ impl<'a> PdfiumLibraryBindingsAccessor<'a> for Raw {}
 /// Decode one PDFium char (UTF-16 unit) into text; `None` = skip.
 fn decode_unit(u: u32, hyphen: bool, pending_high: &mut Option<u32>) -> Option<String> {
     if hyphen {
+        *pending_high = None;
         return Some("-".into());
     }
     if (0xD800..0xDC00).contains(&u) {
@@ -154,6 +155,9 @@ fn decode_unit(u: u32, hyphen: bool, pending_high: &mut Option<u32>) -> Option<S
         let h = pending_high.take()?;
         return char::from_u32(0x10000 + ((h - 0xD800) << 10) + (u - 0xDC00)).map(String::from);
     }
+    // A normal BMP character ends any dangling high surrogate so a later low
+    // surrogate cannot pair with a stale code unit.
+    *pending_high = None;
     match char::from_u32(u) {
         Some('\0') | None => None,
         Some(c) => Some(c.to_string()),

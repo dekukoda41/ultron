@@ -12,6 +12,14 @@ function skipReason(t: Translate, reason: string): string {
   return t("details.skip.other", { reason });
 }
 
+function warningText(t: Translate, warning: string): string {
+  const code = warning.split(":", 1)[0]?.trim() ?? warning;
+  const key = `details.warn.${code}` as TranslationKey;
+  const text = t(key);
+  if (text !== key) return text;
+  return warning;
+}
+
 function fieldLabel(t: Translate, key: string): string {
   const map: Record<string, TranslationKey> = {
     document_date: "details.date",
@@ -21,7 +29,7 @@ function fieldLabel(t: Translate, key: string): string {
     currency: "details.currency",
     description: "details.description",
     issuer: "details.source",
-    recipient: "details.company",
+    recipient: "details.recipient",
   };
   if (map[key]) return t(map[key]);
   return key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -103,7 +111,9 @@ export function DetailsDrawer({
               </h3>
               <ul className="warning-list">
                 {item.warnings.map((w, i) => (
-                  <li key={`${w}-${i}`}>{w}</li>
+                  <li key={`${w}-${i}`} title={w}>
+                    {warningText(t, w)}
+                  </li>
                 ))}
               </ul>
             </section>

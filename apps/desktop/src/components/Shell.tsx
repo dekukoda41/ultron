@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useApp, type View } from "../app-context";
 import type { TranslationKey } from "../i18n";
 import { LANGUAGES, type Lang, useI18n } from "../i18n";
@@ -32,6 +33,47 @@ export function Sidebar({
   const { t } = useI18n();
   const { view, navigate, config, appInfo, openOnboarding, busy } = useApp();
   const ready = Boolean(config?.ready);
+  const asideRef = useRef<HTMLElement>(null);
+  const closeRef = useRef(onCloseMobile);
+  closeRef.current = onCloseMobile;
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 980px)").matches);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 980px)");
+    const onChange = () => setIsMobile(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        closeRef.current();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const timer = window.setTimeout(() => {
+      const target =
+        asideRef.current?.querySelector<HTMLElement>(".nav-item.is-active") ??
+        asideRef.current?.querySelector<HTMLElement>(".nav-item:not([disabled])");
+      target?.focus();
+    }, 30);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.clearTimeout(timer);
+      document.body.style.overflow = previousOverflow;
+      previous?.focus?.();
+    };
+  }, [mobileOpen]);
+
+  const hiddenOnMobile = isMobile && !mobileOpen;
+  const aiTarget = () => (ready ? navigate("settings") : openOnboarding());
 
   return (
     <>
@@ -40,18 +82,20 @@ export function Sidebar({
         <div className="sidebar-scrim" onClick={onCloseMobile} role="presentation" />
       )}
       <aside
+        ref={asideRef}
+        id="app-sidebar"
         className={`sidebar ${collapsed ? "is-collapsed" : ""} ${mobileOpen ? "is-mobile-open" : ""}`}
         aria-label={t("nav.main")}
+        aria-hidden={hiddenOnMobile ? true : undefined}
+        inert={hiddenOnMobile ? true : undefined}
       >
         <div className="sidebar-brand">
           <BrandMark size={34} />
-          {!collapsed && (
-            <div className="sidebar-brand-text">
-              <span className="brand-name">{t("app.name")}</span>
-              <span className="brand-tagline">{t("app.tagline")}</span>
-              <span className="brand-version">v{appInfo?.version ?? "0.0.1-beta"}</span>
-            </div>
-          )}
+          <div className="sidebar-brand-text">
+            <span className="brand-name">{t("app.name")}</span>
+            <span className="brand-tagline">{t("app.tagline")}</span>
+            <span className="brand-version">v{appInfo?.version ?? "0.0.1-beta"}</span>
+          </div>
           <IconButton
             icon="panel"
             label={collapsed ? t("nav.expand") : t("nav.collapse")}
@@ -77,42 +121,37 @@ export function Sidebar({
               <span className="nav-icon">
                 <Icon name={item.icon} size={19} />
               </span>
-              {!collapsed && <span className="nav-label">{t(item.labelKey)}</span>}
+              <span className="nav-label">{t(item.labelKey)}</span>
             </button>
           ))}
         </nav>
 
         <div className="sidebar-foot">
-          {!collapsed ? (
-            <button
-              type="button"
-              className={`ai-card ${ready ? "is-ready" : "is-warning"}`}
-              disabled={busy}
-              onClick={() => (ready ? navigate("settings") : openOnboarding())}
-            >
-              <span className="ai-card-icon">
-                <Icon name={ready ? "sparkles" : "alert"} size={17} />
-              </span>
-              <span className="ai-card-text">
-                <strong>{ready ? t("header.aiReady") : t("header.aiNotReady")}</strong>
-                <small>
-                  {config ? `${config.provider} · ${config.model}` : t("common.loading")}
-                </small>
-              </span>
-              <Icon name="chevronRight" size={15} className="ai-card-arrow" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={`ai-dot ${ready ? "is-ready" : "is-warning"}`}
-              disabled={busy}
-              onClick={() => (ready ? navigate("settings") : openOnboarding())}
-              aria-label={ready ? t("header.aiReady") : t("header.aiNotReady")}
-              title={ready ? t("header.aiReady") : t("header.aiNotReady")}
-            >
+          <button
+            type="button"
+            className={`ai-card ${ready ? "is-ready" : "is-warning"}`}
+            disabled={busy}
+            onClick={aiTarget}
+          >
+            <span className="ai-card-icon">
               <Icon name={ready ? "sparkles" : "alert"} size={17} />
-            </button>
-          )}
+            </span>
+            <span className="ai-card-text">
+              <strong>{ready ? t("header.aiReady") : t("header.aiNotReady")}</strong>
+              <small>{config ? `${config.provider} · ${config.model}` : t("common.loading")}</small>
+            </span>
+            <Icon name="chevronRight" size={15} className="ai-card-arrow" />
+          </button>
+          <button
+            type="button"
+            className={`ai-dot ${ready ? "is-ready" : "is-warning"}`}
+            disabled={busy}
+            onClick={aiTarget}
+            aria-label={ready ? t("header.aiReady") : t("header.aiNotReady")}
+            title={ready ? t("header.aiReady") : t("header.aiNotReady")}
+          >
+            <Icon name={ready ? "sparkles" : "alert"} size={17} />
+          </button>
         </div>
       </aside>
     </>
@@ -120,9 +159,11 @@ export function Sidebar({
 }
 
 export function Header({
+  mobileOpen,
   onOpenMobileNav,
   onShowShortcuts,
 }: {
+  mobileOpen: boolean;
   onOpenMobileNav: () => void;
   onShowShortcuts: () => void;
 }) {
@@ -146,6 +187,8 @@ export function Header({
           label={t("nav.main")}
           className="mobile-menu-btn"
           onClick={onOpenMobileNav}
+          aria-expanded={mobileOpen}
+          aria-controls="app-sidebar"
         />
         <nav className="breadcrumbs" aria-label={t("nav.main")}>
           <span className="crumb-root">{t("app.name")}</span>

@@ -4682,3 +4682,177 @@ html[dir="rtl"] .toast {
   opacity: 0.55;
   cursor: progress;
 }
+
+/* Provider manager: model combobox and input affordances */
+.input-affix-group {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+.input-affix-group .input.has-actions {
+  width: 100%;
+  padding-inline-end: 40px;
+}
+.input-affix-group.has-two-actions .input.has-actions {
+  padding-inline-end: 72px;
+}
+.input-affix-actions {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translateY(-50%);
+}
+.input-affix-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition:
+    background 120ms var(--ease),
+    color 120ms var(--ease);
+}
+.input-affix-btn:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.input-affix-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.input-affix-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.model-combobox {
+  position: relative;
+}
+.model-options-popover {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  z-index: 35;
+  max-height: min(280px, 42dvh);
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  overscroll-behavior: contain;
+}
+.model-option.is-active {
+  background: var(--surface-hover);
+}
+.model-option.is-active.is-selected {
+  background: var(--accent-soft);
+}
+.model-option.is-default strong {
+  font-weight: 650;
+}
+.model-options-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+.model-options-empty p {
+  margin: 0;
+}
+.model-options-hint {
+  color: var(--text-2);
+}
+.provider-callout-body {
+  flex: 1;
+  min-width: 0;
+}
+.provider-callout .callout-body,
+.provider-callout > div {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .input-affix-btn {
+    transition: none;
+  }
+}
+
+.save-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Error recovery */
+.error-details {
+  max-width: 560px;
+  margin-top: var(--space-2);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-align: start;
+}
+.error-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.error-details code {
+  display: block;
+  margin-top: var(--space-2);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Sidebar visibility: labels stay mounted so mobile always shows the full
+   navigation, while desktop collapse hides them via CSS. */
+.sidebar.is-collapsed .nav-label {
+  display: none;
+}
+.sidebar-foot .ai-dot {
+  display: none;
+}
+.sidebar.is-collapsed .ai-card {
+  display: none;
+}
+.sidebar.is-collapsed .ai-dot {
+  display: grid;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+html[dir="rtl"] .btn-icon-after {
+  transform: scaleX(-1);
+}
+@media (max-width: 980px) {
+  .sidebar.is-collapsed .nav-label {
+    display: initial;
+  }
+  .sidebar.is-collapsed .ai-card {
+    display: flex;
+  }
+  .sidebar.is-collapsed .ai-dot {
+    display: none;
+  }
+}

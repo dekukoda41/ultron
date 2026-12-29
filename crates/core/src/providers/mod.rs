@@ -717,11 +717,12 @@ fn parse_model_list(provider: Provider, body: &Value) -> Vec<ModelInfo> {
     out
 }
 
-/// `model` is installed (`gemma4` also matches `gemma4:latest`).
+/// `model` is installed (`gemma4` and `gemma4:latest` are equivalent).
 pub fn ollama_has_model(installed: &[String], model: &str) -> bool {
+    let wanted = model.strip_suffix(":latest").unwrap_or(model);
     installed
         .iter()
-        .any(|m| m == model || m.strip_suffix(":latest") == Some(model))
+        .any(|m| m.strip_suffix(":latest").unwrap_or(m) == wanted)
 }
 
 /// Refuse a non-local endpoint under `privacy: offline`.

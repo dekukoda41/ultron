@@ -921,8 +921,9 @@ pub async fn test_connection(
         .ok_or_else(|| Error::General("Could not build the test request".into()))?;
         let started = Instant::now();
         // Connection tests should fail fast instead of waiting the full
-        // extraction timeout when an endpoint is unreachable.
+        // extraction timeout and retry budget when an endpoint is unreachable.
         provider_settings.timeout = std::time::Duration::from_secs(45);
+        provider_settings.retry.max_retries = 0;
         let resp = ultron_core::providers::extract(&req, &provider_settings)?;
         Ok(TestResult {
             ok: true,

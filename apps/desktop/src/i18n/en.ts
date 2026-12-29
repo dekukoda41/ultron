@@ -23,6 +23,7 @@ const en = {
   "common.next": "Continue",
   "common.finish": "Finish",
   "common.retry": "Try again",
+  "common.reload": "Reload window",
   "common.loading": "Loading…",
   "common.search": "Search",
   "common.all": "All",
@@ -42,6 +43,10 @@ const en = {
   "common.warning": "Warning",
   "common.loadingFailed": "Something went wrong",
   "common.unknown": "Unknown",
+
+  "errorBoundary.title": "Something went wrong",
+  "errorBoundary.desc": "ULTRON hit an unexpected error. Your files and settings are safe.",
+  "errorBoundary.details": "Technical details",
 
   "format.pdf": "PDF",
   "format.image": "Image",
@@ -338,6 +343,16 @@ const en = {
   "settings.baseUrlOfflineHint":
     "Leave empty for Ollama on this computer. Offline mode only allows local addresses.",
   "settings.modelPickerHint": "Pick a discovered model or type a model ID.",
+  "settings.modelSearchPlaceholder": "Search models or type an ID",
+  "settings.modelSearchAria": "Available models",
+  "settings.modelSearchEmpty": 'No discovered model matches "{query}".',
+  "settings.modelCustomHint": "Press Enter to use this custom model ID.",
+  "settings.modelDefaultOption": "Provider default ({model})",
+  "settings.modelUseDefault": "Use provider default",
+  "settings.modelsRetry": "Try again",
+  "settings.apiKeyShow": "Show key",
+  "settings.apiKeyHide": "Hide key",
+  "settings.apiKeyClear": "Clear",
   "settings.modelsLoading": "Loading models…",
   "settings.modelsRefresh": "Refresh models",
   "settings.modelsNeedKey": "Add an API key to load available models.",
@@ -433,12 +448,14 @@ const en = {
   "settings.saved": "Settings saved.",
   "settings.saveFailed": "Could not save settings.",
   "settings.unsaved": "Unsaved changes",
+  "settings.discard": "Discard changes",
   "settings.issues": "Configuration checks",
   "settings.aboutTitle": "ULTRON {version}",
   "settings.aboutDesc":
     "A native Rust and Tauri application that renames documents from their content using AI and local OCR. Built on the ULTRON core engine shared with the command line tool.",
   "settings.version": "Version",
   "settings.license": "License",
+  "settings.platform": "Platform",
   "settings.paths": "Locations",
   "settings.configPath": "Configuration",
   "settings.envPath": "Secret file (.env)",
@@ -466,6 +483,36 @@ const en = {
   "errors.network_error": "The AI provider could not be reached. Check your internet connection.",
   "errors.offline_blocked": "This request was blocked because offline mode is enabled.",
   "errors.unknown": "An unexpected error occurred.",
+
+  "unsaved.title": "Discard unsaved changes?",
+  "unsaved.desc": "You have unsaved settings changes. Leaving this page will discard them.",
+  "unsaved.discard": "Discard and leave",
+  "unsaved.stay": "Keep editing",
+  "onboarding.setupIncomplete":
+    "Setup is not complete yet. Check the provider, model and API key, then try again.",
+  "workspace.clearFilters": "Clear filters",
+  "workspace.noMatchesDesc": "Try a different search or clear the active filters.",
+  "workspace.selectRow": "Select {name}",
+  "result.incomplete": "Needs attention",
+  "result.enrichFailed": "Metadata enrichment failed",
+  "result.learnFailed": "Name learning failed",
+  "details.recipient": "Recipient",
+  "details.warn.needs_review": "This document needs a manual check.",
+  "details.warn.file_needs_review": "This file needs a manual check.",
+  "details.warn.counterparty_missing":
+    "No counterparty company was found. Check the company before using this name.",
+  "details.warn.direction_uncertain":
+    "ULTRON could not confirm whether this is an incoming or outgoing document.",
+  "details.warn.currency_missing": "No currency was found next to the amount.",
+  "details.warn.low_quality":
+    "The reading quality was low. Check the proposed name against the document.",
+  "details.warn.ocr_models_missing":
+    "Local OCR models are not installed, so scanned pages may be incomplete.",
+  "details.warn.partial_text": "Only part of this document could be read.",
+  "details.warn.durability_warning":
+    "The file was saved, but the folder could not be fully synced to disk.",
+  "details.warn.conflict_copy":
+    "Another program changed this file during the update. Its version was kept.",
 
   "shortcuts.title": "Keyboard shortcuts",
   "shortcuts.hint": "Press ? for shortcuts",

@@ -17,6 +17,11 @@ on:
         required: false
         default: ultron
         type: string
+      targets:
+        description: "'all' or a comma-separated subset of linux-x64, windows-x64, macos-arm64"
+        required: false
+        default: all
+        type: string
 
 permissions:
   contents: read
@@ -29,25 +34,53 @@ env:
   MACOSX_DEPLOYMENT_TARGET: "13.4"
 
 jobs:
+  # Tauri bundles must be built on their native OS (macOS and Windows cannot be
+  # cross-bundled from Linux). This job materializes the native matrix so CI can
+  # run a single Linux compile check on pull requests while release tags still
+  # build every platform in parallel.
+  plan:
+    name: Plan build matrix
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Resolve target matrix
+        id: matrix
+        env:
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const platforms = {
+            'linux-x64': 'ubuntu-24.04',
+            'windows-x64': 'windows-latest',
+            // ONNX Runtime (ocr feature) has no x86_64 macOS prebuilt binary;
+            // Apple Silicon is the supported macOS target. macos-15 is the
+            // generally available arm64 pool; macos-26 still has very limited
+            // capacity and can stay queued indefinitely.
+            'macos-arm64': 'macos-15',
+          };
+          const requested = (process.env.TARGETS || 'all').split(',').map((value) => value.trim()).filter(Boolean);
+          const wanted = requested.includes('all') ? Object.keys(platforms) : requested;
+          const include = wanted.map((platform) => {
+            if (!platforms[platform]) {
+              throw new Error(`Unknown desktop target: ${platform}`);
+            }
+            return { platform, os: platforms[platform] };
+          });
+          if (include.length === 0) throw new Error('No desktop targets selected');
+          console.log(`Building: ${include.map((entry) => `${entry.platform} (${entry.os})`).join(', ')}`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include })}\n`);
+          NODE
+
   build:
     name: ${{ inputs.mode == 'release' && 'Release build' || 'Test build' }} (${{ matrix.platform }})
+    needs: plan
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: linux-x64
-            os: ubuntu-24.04
-          - platform: windows-x64
-            os: windows-latest
-          # ONNX Runtime (ocr feature) has no x86_64 macOS prebuilt binary;
-          # Apple Silicon is the supported macOS target. macos-26 is the
-          # current arm64 image (macos-15 has a large queue and macos-14 is
-          # retired as of Nov 2026).
-          - platform: macos-arm64
-            # macos-15 is the generally available arm64 pool; macos-26 still
-            # has very limited capacity and can stay queued indefinitely.
-            os: macos-15
-    runs-on: ${{ matrix.os }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - name: Validate mode
         if: inputs.mode != 'test' && inputs.mode != 'release'
@@ -74,6 +107,9 @@ jobs:
         with:
           shared-key: ${{ inputs.mode }}-${{ matrix.platform }}
           cache-on-failure: true
+          cache-bin: false
+          # Pull-request runs only restore caches; main/tags seed them.
+          save-if: ${{ github.event_name != 'pull_request' }}
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -96,14 +132,6 @@ jobs:
         run: |
           $root = if ("${{ inputs.mode }}" -eq "release") { "target/release/build" } else { "target/debug/build" }
           New-Item -ItemType Directory -Force -Path "$root/examples", "$root/deps" | Out-Null
-
-      - name: Test engine and CLI
-        if: inputs.mode == 'test'
-        run: cargo test --locked --no-fail-fast -p ultron-core -p ultron-cli
-
-      - name: Smoke-test CLI binary
-        if: inputs.mode == 'test'
-        run: cargo run --locked -p ultron-cli -- --version
 
       - name: Build desktop application (debug, no bundles)
         if: inputs.mode == 'test'

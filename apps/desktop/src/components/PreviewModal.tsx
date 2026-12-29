@@ -10,11 +10,11 @@ import { Button, Modal, Spinner } from "./ui";
 export function PreviewModal({ path, onClose }: { path: string | null; onClose: () => void }) {
   const { t } = useI18n();
   const [data, setData] = useState<PreviewData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: preview is loaded once per path/retry; errors are translated when they occur.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: preview is loaded once per path/retry; errors are translated when rendered.
   useEffect(() => {
     let alive = true;
     if (!path) {
@@ -32,7 +32,7 @@ export function PreviewModal({ path, onClose }: { path: string | null; onClose: 
         if (alive) setData(result);
       })
       .catch((e) => {
-        if (alive) setError(errorText(t, e));
+        if (alive) setError(e);
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -53,12 +53,12 @@ export function PreviewModal({ path, onClose }: { path: string | null; onClose: 
             <span>{t("preview.loading")}</span>
           </div>
         )}
-        {error && (
+        {error !== null && (
           <div className="callout callout-error">
             <Icon name="alertCircle" size={18} />
             <div>
               <p>{t("preview.failed")}</p>
-              <p className="callout-sub">{error}</p>
+              <p className="callout-sub">{errorText(t, error)}</p>
             </div>
             <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
               {t("common.retry")}

@@ -23,8 +23,9 @@ env:
 
 jobs:
   rust-quality:
-    name: Rust format & Clippy
+    name: Rust checks & tests
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,6 +65,8 @@ jobs:
         with:
           shared-key: rust-quality
           cache-on-failure: true
+          cache-bin: false
+          save-if: ${{ github.event_name != 'pull_request' }}
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -71,9 +74,18 @@ jobs:
       - name: Lint workspace
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
+      # Run engine/CLI tests once on Linux instead of repeating them on every
+      # OS leg of the desktop matrix. The desktop build legs only compile.
+      - name: Test engine and CLI
+        run: cargo test --locked --no-fail-fast -p ultron-core -p ultron-cli
+
+      - name: Smoke-test CLI binary
+        run: cargo run --locked -p ultron-cli -- --version
+
   frontend:
     name: Frontend checks
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,10 +121,15 @@ jobs:
     uses: ./.github/workflows/desktop-build.yml
     with:
       mode: test
+      # Pull requests only compile the Linux desktop shell so feedback stays
+      # fast; pushes to main and manual runs exercise the full native matrix.
+      # Release tags always build every platform via release.yml.
+      targets: ${{ github.event_name == 'pull_request' && 'linux-x64' || 'all' }}
 
   audit:
     name: Dependency audit
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: read
       checks: write

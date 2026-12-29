@@ -890,7 +890,7 @@ pub fn provider_issues(config: &Value) -> Vec<Issue> {
     }
     let provider = str_at(config, "ai", "provider");
     let api_key = str_at(config, "ai", "api_key");
-    if provider != "ollama" && api_key.is_empty() {
+    if provider != "ollama" && api_key.trim().is_empty() {
         issues.push(
             Issue::error("ai.api_key", "API key required for non-ollama providers")
                 .hint("Set ai.api_key, e.g. \"${OPENAI_API_KEY}\" with the key in .env beside config.yaml."),

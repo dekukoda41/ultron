@@ -24,6 +24,20 @@ const extOf = (name: string) => {
   return i > 0 ? name.slice(i + 1).toLowerCase() : "";
 };
 
+const FILE_EXTENSIONS = [
+  "pdf",
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+  "tif",
+  "tiff",
+  "bmp",
+  "gif",
+  "docx",
+  "xlsx",
+];
+
 const REVIEW_WARNINGS = [
   "needs_review",
   "counterparty_missing",
@@ -95,6 +109,7 @@ export function Workspace() {
   const [undoing, setUndoing] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
+  const cancelEditRef = useRef(false);
   const dragDepth = useRef(0);
   const pathsRef = useRef(paths);
   pathsRef.current = paths;
@@ -207,19 +222,7 @@ export function Workspace() {
         filters: [
           {
             name: t("settings.supportedTitle"),
-            extensions: [
-              "pdf",
-              "png",
-              "jpg",
-              "jpeg",
-              "webp",
-              "tif",
-              "tiff",
-              "bmp",
-              "gif",
-              "docx",
-              "xlsx",
-            ],
+            extensions: FILE_EXTENSIONS,
           },
         ],
       });
@@ -276,11 +279,13 @@ export function Workspace() {
       );
       setFilter("all");
       setQuery("");
+      setCancelling(false);
       setPhase("review");
       if (result.summary.failed > 0 && result.summary.rename === 0) {
         toast(t("workspace.summaryFailed", { n: result.summary.failed }), "error");
       }
     } catch (e) {
+      setCancelling(false);
       toast(errorText(t, e), "error");
       // Keep the previous review available if re-analysis fails.
       setPhase(hadPlan ? "review" : "select");
@@ -297,6 +302,12 @@ export function Workspace() {
         multiple: true,
         directory: false,
         title: t("workspace.chooseFiles"),
+        filters: [
+          {
+            name: t("settings.supportedTitle"),
+            extensions: FILE_EXTENSIONS,
+          },
+        ],
       });
       if (!picked) return;
       const more = Array.isArray(picked) ? picked : [picked];
@@ -340,12 +351,20 @@ export function Workspace() {
   }
 
   function beginEdit(item: PlanItem) {
+    cancelEditRef.current = false;
     setEditingSource(item.source);
     setEditValue(item.proposed_name ?? "");
     setEditError(false);
   }
 
+  function cancelEdit() {
+    cancelEditRef.current = true;
+    setEditingSource(null);
+    setEditError(false);
+  }
+
   function commitEdit(item: PlanItem) {
+    cancelEditRef.current = false;
     const value = editValue.trim();
     if (value === (item.proposed_name ?? "")) {
       setEditingSource(null);
@@ -383,8 +402,6 @@ export function Workspace() {
     () => actionable.filter((i) => selected.has(i.source)),
     [actionable, selected],
   );
-  const selectedRenameCount = selectedItems.filter((i) => i.status === "rename").length;
-
   async function applySelected() {
     if (!plan || selectedItems.length === 0) return;
     if (selectedItems.some((i) => validateName(i.source, i.proposed_name ?? ""))) {
@@ -406,12 +423,18 @@ export function Workspace() {
     try {
       const result = await api.applyPlan(applyPlan, false, false);
       setReport(result);
+      setCancelling(false);
       setPhase("result");
       refreshConfig().catch(() => {});
-      if (result.summary.failed === 0) {
+      const partial =
+        result.summary.failed > 0 || result.summary.cancelled > 0 || result.summary.incomplete > 0;
+      if (partial) {
+        toast(t("result.titlePartial"), "error");
+      } else {
         toast(t("result.title"), "success");
       }
     } catch (e) {
+      setCancelling(false);
       toast(errorText(t, e), "error");
       setPhase("review");
     }
@@ -422,9 +445,13 @@ export function Workspace() {
     setUndoing(true);
     try {
       const result = await api.undoOperation(report.batch_id);
-      toast(t("result.undoDone", { n: result.restored }), "success");
       refreshConfig().catch(() => {});
-      startOver();
+      if (result.failed > 0) {
+        toast(t("result.undoFailed"), "error");
+      } else {
+        toast(t("result.undoDone", { n: result.restored }), "success");
+        startOver();
+      }
     } catch (e) {
       toast(errorText(t, e), "error");
     } finally {
@@ -434,9 +461,13 @@ export function Workspace() {
 
   const counts = useMemo(() => {
     const items = plan?.items ?? [];
+    const rename = items.filter((i) => i.status === "rename").length;
+    const unchanged = items.filter((i) => i.status === "unchanged").length;
     return {
       all: items.length,
-      rename: items.filter((i) => i.status === "rename" || i.status === "unchanged").length,
+      rename,
+      unchanged,
+      ready: rename + unchanged,
       review: items.filter(needsReview).length,
       failed: items.filter((i) => i.status === "failed" || i.status === "cancelled").length,
     };
@@ -679,8 +710,11 @@ export function Workspace() {
   // -------------------------------------------------------------------------
   if (phase === "result" && report) {
     const s = report.summary;
-    const incomplete = s.failed > 0 || s.cancelled > 0;
-    const failedFiles = report.files.filter((f) => f.error && f.rename_status !== "cancelled");
+    const incomplete =
+      s.failed > 0 || s.cancelled > 0 || s.incomplete > 0 || report.warnings.length > 0;
+    const failedFiles = report.files.filter(
+      (f) => (f.error || f.enrich_error || f.learn_error) && f.rename_status !== "cancelled",
+    );
     const cancelledFiles = report.files.filter((f) => f.rename_status === "cancelled");
     const changedFiles = report.files.filter((f) => f.rename_status === "renamed");
     return (
@@ -723,6 +757,12 @@ export function Workspace() {
             <span className="stat-label">{t("result.failed")}</span>
             <span className="stat-value">{s.failed}</span>
           </div>
+          {s.incomplete > 0 && (
+            <div className="stat-card stat-danger">
+              <span className="stat-label">{t("result.incomplete")}</span>
+              <span className="stat-value">{s.incomplete}</span>
+            </div>
+          )}
           {s.cancelled > 0 && (
             <div className="stat-card">
               <span className="stat-label">{t("result.cancelled")}</span>
@@ -744,6 +784,17 @@ export function Workspace() {
             {t("result.batch", { id: "" })}
             <code>{report.batch_id}</code>
           </p>
+        )}
+
+        {report.warnings.length > 0 && (
+          <div className="callout callout-warning result-warnings">
+            <Icon name="alert" size={18} />
+            <ul>
+              {[...new Set(report.warnings)].map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {failedFiles.length > 0 && (
@@ -786,6 +837,7 @@ export function Workspace() {
   // Render: review table
   // -------------------------------------------------------------------------
   const showing = visibleItems;
+  const filtersActive = filter !== "all" || query.trim().length > 0;
   return (
     <div className="view view-workspace">
       <header className="view-head review-head">
@@ -816,9 +868,7 @@ export function Workspace() {
         </div>
         <div className="summary-pill">
           <span className="summary-dot" />
-          {t("workspace.summaryUnchanged", {
-            n: (plan?.items ?? []).filter((i) => i.status === "unchanged").length,
-          })}
+          {t("workspace.summaryUnchanged", { n: counts.unchanged })}
         </div>
         {counts.review > 0 && (
           <div className="summary-pill summary-warning">
@@ -838,7 +888,7 @@ export function Workspace() {
             variant="primary"
             icon="check"
             onClick={applySelected}
-            disabled={selectedRenameCount === 0}
+            disabled={selectedItems.length === 0}
           >
             {selectedItems.length > 0
               ? t("workspace.renameSelected", { count: selectedItems.length })
@@ -875,7 +925,7 @@ export function Workspace() {
           size="sm"
           options={[
             { value: "all", label: `${t("workspace.filterAll")} ${counts.all}` },
-            { value: "rename", label: `${t("workspace.filterRename")} ${counts.rename}` },
+            { value: "rename", label: `${t("workspace.filterRename")} ${counts.ready}` },
             { value: "review", label: `${t("workspace.filterReview")} ${counts.review}` },
             { value: "failed", label: `${t("workspace.filterFailed")} ${counts.failed}` },
           ]}
@@ -898,7 +948,21 @@ export function Workspace() {
         <EmptyState
           icon="search"
           title={t("workspace.noMatches")}
-          description={t("workspace.noPlanDesc")}
+          description={filtersActive ? t("workspace.noMatchesDesc") : t("workspace.noPlanDesc")}
+          action={
+            filtersActive ? (
+              <Button
+                size="sm"
+                icon="x"
+                onClick={() => {
+                  setFilter("all");
+                  setQuery("");
+                }}
+              >
+                {t("workspace.clearFilters")}
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <ul className="plan-list">
@@ -924,7 +988,7 @@ export function Workspace() {
                       disabled={!canSelect}
                       checked={checked}
                       onChange={() => toggleSelected(item.source)}
-                      aria-label={`${t("workspace.selectAll")}: ${basename(item.source)}`}
+                      aria-label={t("workspace.selectRow", { name: basename(item.source) })}
                     />
                   </label>
                 </div>
@@ -959,15 +1023,20 @@ export function Workspace() {
                           setEditValue(e.target.value);
                           setEditError(false);
                         }}
-                        onBlur={() => commitEdit(item)}
+                        onBlur={() => {
+                          if (cancelEditRef.current) {
+                            cancelEditRef.current = false;
+                            return;
+                          }
+                          commitEdit(item);
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
                             e.preventDefault();
                             commitEdit(item);
                           } else if (e.key === "Escape") {
                             e.preventDefault();
-                            setEditingSource(null);
-                            setEditError(false);
+                            cancelEdit();
                           }
                         }}
                         aria-label={t("workspace.newName")}
@@ -985,6 +1054,12 @@ export function Workspace() {
                         dir="auto"
                         title={item.proposed_name}
                         onDoubleClick={() => beginEdit(item)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === "F2") {
+                            e.preventDefault();
+                            beginEdit(item);
+                          }
+                        }}
                       >
                         {item.proposed_name}
                       </button>
@@ -1076,10 +1151,11 @@ function ResultFile({ file, showReveal }: { file: FileReport; showReveal?: boole
   const renamed = file.rename_status === "renamed";
   const oldName = basename(file.source);
   const newName = basename(target);
+  const hasProblem = Boolean(file.error || file.enrich_error || file.learn_error);
   return (
-    <li className={`result-file ${file.error ? "is-failed" : ""}`}>
+    <li className={`result-file ${hasProblem ? "is-failed" : ""}`}>
       <span className={`file-badge file-badge-${extOf(oldName) === "pdf" ? "pdf" : "file"}`}>
-        <Icon name={file.error ? "alertCircle" : "checkCircle"} size={18} />
+        <Icon name={hasProblem ? "alertCircle" : "checkCircle"} size={18} />
       </span>
       <div className="result-file-text">
         {renamed ? (
@@ -1104,6 +1180,16 @@ function ResultFile({ file, showReveal }: { file: FileReport; showReveal?: boole
             <Badge tone="neutral">{t("workspace.statusCancelled")}</Badge>
           )}
           {file.error && <span className="row-error">{file.error.message}</span>}
+          {file.enrich_error && (
+            <span className="row-error">
+              {t("result.enrichFailed")}: {file.enrich_error.message}
+            </span>
+          )}
+          {file.learn_error && (
+            <span className="row-error">
+              {t("result.learnFailed")}: {file.learn_error.message}
+            </span>
+          )}
         </div>
       </div>
       {showReveal && isTauri() && (

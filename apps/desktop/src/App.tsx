@@ -6,10 +6,11 @@ import {
   type ToastTone,
   type View,
 } from "./app-context";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon } from "./components/Icons";
 import { Onboarding } from "./components/Onboarding";
 import { Header, Sidebar } from "./components/Shell";
-import { Modal, Spinner, type ToastItem, Toasts } from "./components/ui";
+import { ConfirmDialog, Modal, Spinner, type ToastItem, Toasts } from "./components/ui";
 import { useI18n } from "./i18n";
 import { api } from "./lib/api";
 import { errorText } from "./lib/errors";
@@ -45,11 +46,13 @@ export default function App() {
   const [theme, setThemeState] = useState<Theme>(() => initialTheme());
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [pendingView, setPendingView] = useState<View | null>(null);
   const [booted, setBooted] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
   const toastId = useRef(0);
+  const toastTimers = useRef<number[]>([]);
   const autoOpened = useRef(false);
-  const mainRef = useRef<HTMLElement>(null);
+  const dirtyGuardRef = useRef<(() => boolean) | null>(null);
   const busyRef = useRef(false);
   busyRef.current = busy;
 
@@ -70,13 +73,23 @@ export default function App() {
   const toast = useCallback((message: string, tone: ToastTone = "info") => {
     const id = ++toastId.current;
     setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
+      toastTimers.current = toastTimers.current.filter((item) => item !== timer);
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 4200);
+    toastTimers.current.push(timer);
   }, []);
 
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const timers = toastTimers;
+    return () => {
+      for (const timer of timers.current) window.clearTimeout(timer);
+      timers.current = [];
+    };
   }, []);
 
   // Initial load.
@@ -154,7 +167,7 @@ export default function App() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the active view triggers the scroll reset.
   useEffect(() => {
     setMobileOpen(false);
-    mainRef.current?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
   }, [view]);
 
   useEffect(() => {
@@ -166,16 +179,41 @@ export default function App() {
     return () => media.removeEventListener("change", onChange);
   }, []);
 
+  const setDirtyGuard = useCallback((guard: (() => boolean) | null) => {
+    dirtyGuardRef.current = guard;
+  }, []);
+
   // Navigation is paused while a planning/applying operation owns the active
   // Workspace view, so progress and results are never silently discarded.
-  const navigate = useCallback((next: View) => {
-    if (busyRef.current) return;
-    setView(next);
-  }, []);
+  // Views with unsaved edits confirm before leaving.
+  const navigate = useCallback(
+    (next: View) => {
+      if (busyRef.current) return;
+      if (next === view) return;
+      if (dirtyGuardRef.current?.()) {
+        setPendingView(next);
+        return;
+      }
+      setView(next);
+    },
+    [view],
+  );
   const openOnboarding = useCallback(() => {
     if (busyRef.current) return;
     setOnboardingOpen(true);
   }, []);
+
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!dirtyGuardRef.current?.()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
+
+  const setTheme = useCallback((next: Theme) => setThemeState(next), []);
 
   const contextValue = useMemo<AppContextValue>(
     () => ({
@@ -190,8 +228,9 @@ export default function App() {
       toast,
       openOnboarding,
       navigate,
+      setDirtyGuard,
       theme,
-      setTheme: (next: Theme) => setThemeState(next),
+      setTheme,
     }),
     [
       view,
@@ -204,7 +243,9 @@ export default function App() {
       toast,
       openOnboarding,
       navigate,
+      setDirtyGuard,
       theme,
+      setTheme,
     ],
   );
 
@@ -227,10 +268,11 @@ export default function App() {
         />
         <div className="app-main">
           <Header
+            mobileOpen={mobileOpen}
             onOpenMobileNav={() => setMobileOpen(true)}
             onShowShortcuts={() => setShortcutsOpen(true)}
           />
-          <main ref={mainRef} className="app-content" id="main-content" tabIndex={-1}>
+          <main className="app-content" id="main-content" tabIndex={-1}>
             {!booted ? (
               <div className="boot-screen">
                 <Spinner size={24} />
@@ -249,14 +291,18 @@ export default function App() {
                   {t("common.retry")}
                 </button>
               </div>
-            ) : view === "workspace" ? (
-              <Workspace />
-            ) : view === "history" ? (
-              <History />
-            ) : view === "companies" ? (
-              <Companies />
             ) : (
-              <Settings />
+              <ErrorBoundary key={view}>
+                {view === "workspace" ? (
+                  <Workspace />
+                ) : view === "history" ? (
+                  <History />
+                ) : view === "companies" ? (
+                  <Companies />
+                ) : (
+                  <Settings />
+                )}
+              </ErrorBoundary>
             )}
           </main>
         </div>
@@ -297,6 +343,22 @@ export default function App() {
             </div>
           </dl>
         </Modal>
+
+        <ConfirmDialog
+          open={pendingView !== null}
+          title={t("unsaved.title")}
+          description={t("unsaved.desc")}
+          confirmLabel={t("unsaved.discard")}
+          cancelLabel={t("unsaved.stay")}
+          tone="danger"
+          icon="alert"
+          onConfirm={() => {
+            const next = pendingView;
+            setPendingView(null);
+            if (next) setView(next);
+          }}
+          onCancel={() => setPendingView(null)}
+        />
 
         <Toasts items={toasts} onDismiss={dismissToast} />
       </div>
