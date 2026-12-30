@@ -41,6 +41,8 @@ function decodeEntities(value) {
 const required = [
   "index.html",
   "404.html",
+  "fr/404/index.html",
+  "ar/404/index.html",
   "guide/index.html",
   "providers/index.html",
   "cli/index.html",
@@ -66,6 +68,7 @@ const required = [
   "robots.txt",
   "og.png",
   "icon.svg",
+  "favicon.svg",
   "pagefind/pagefind.js",
 ];
 for (const file of required) {
@@ -203,6 +206,48 @@ if (home.length > 0 && gzipSync(Buffer.from(home)).length > 45 * 1024) {
   fail("landing page HTML exceeds 45 KB gzip budget");
 }
 
+const forbidden = ["sentinel", "Sentinel", "Anton", "anton-", "fontsource/anton"];
+for (const file of walk(dist).filter((f) => /\.(?:html|css|js|svg|txt|xml)$/.test(f))) {
+  const text = readFileSync(file, "utf8");
+  for (const word of forbidden) {
+    if (text.includes(word)) fail(`${relative(dist, file)}: obsolete reference "${word}"`);
+  }
+}
+
+for (const [file, path] of [
+  ["404.html", ""],
+  ["fr/404/index.html", "fr/"],
+  ["ar/404/index.html", "ar/"],
+]) {
+  const content = readFileSync(join(dist, file), "utf8");
+  if (!content.includes('name="robots" content="noindex"')) fail(`${file}: missing noindex`);
+  if (!content.includes(`/ultron/${path}"`)) fail(`${file}: missing localized home link`);
+}
+
+for (const file of walk(dist).filter((f) => f.endsWith(".html"))) {
+  const content = readFileSync(file, "utf8");
+  const h1Count = (content.match(/<h1\b/gi) || []).length;
+  if (h1Count !== 1) fail(`${relative(dist, file)}: expected exactly one h1, found ${h1Count}`);
+}
+
+for (const file of ["index.html", "fr/index.html", "ar/index.html"]) {
+  const content = readFileSync(join(dist, file), "utf8");
+  if (
+    !content.includes('name="color-scheme" content="dark"') &&
+    !content.includes("color-scheme: dark")
+  ) {
+    fail(`${file}: landing page should declare a dark color scheme`);
+  }
+}
+
+const releases = readFileSync(join(dist, "releases/index.html"), "utf8");
+for (const requiredLink of [
+  "https://github.com/dekukoda41/ultron/releases/download/v0.0.1-beta/SHA256SUMS.txt",
+  "https://github.com/dekukoda41/ultron/releases",
+]) {
+  if (!releases.includes(requiredLink)) fail(`releases page missing link ${requiredLink}`);
+}
+
 const robots = readFileSync(join(dist, "robots.txt"), "utf8");
 if (!robots.includes("Sitemap: https://dekukoda41.github.io/ultron/sitemap-index.xml")) {
   fail("robots.txt missing project sitemap URL");
@@ -236,7 +281,8 @@ function resolveTarget(fromFile, pathname) {
   } else {
     target = resolve(dirname(fromFile), clean);
   }
-  if (!target.startsWith(dist)) return { error: `link escapes dist/: ${pathname}` };
+  if (target !== dist && !target.startsWith(`${dist}/`))
+    return { error: `link escapes dist/: ${pathname}` };
   if (clean.endsWith("/") || (existsSync(target) && statSync(target).isDirectory())) {
     target = join(target, "index.html");
   }
@@ -297,6 +343,15 @@ for (const file of htmlFiles) {
     if (/^(https?:)?\/\//i.test(match[1]))
       fail(`${relative(dist, file)}: third-party asset ${match[1]}`);
   }
+  for (const attrMatch of stripped.matchAll(/\s(srcset|imagesrcset)="([^"]+)"/g)) {
+    for (const candidate of attrMatch[2].split(",")) {
+      const url = candidate.trim().split(/\s+/)[0];
+      if (/^(https?:)?\/\//i.test(url))
+        fail(`${relative(dist, file)}: third-party responsive asset ${url}`);
+      if (url.startsWith("/") && !url.startsWith(base))
+        fail(`${relative(dist, file)}: root-absolute responsive asset outside ${base}: ${url}`);
+    }
+  }
   for (const match of html.matchAll(/<link\b[^>]*\shref="([^"]+)"[^>]*>/gi)) {
     const tag = match[0];
     if (
@@ -308,17 +363,37 @@ for (const file of htmlFiles) {
   }
 }
 
+// CSS may not pull runtime assets from third-party hosts either.
+for (const file of walk(dist).filter((f) => extname(f) === ".css")) {
+  for (const match of readFileSync(file, "utf8").matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+    const url = match[1];
+    if (/^(https?:)?\/\//i.test(url) || url.startsWith("//")) {
+      fail(`${relative(dist, file)}: third-party CSS asset ${url}`);
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 4. Bundle report
 // ---------------------------------------------------------------------------
 const assetsDir = join(dist, "_astro");
 if (existsSync(assetsDir)) {
   const assets = readdirSync(assetsDir);
-  if (!assets.some((file) => file.startsWith("noto-sans-arabic") && file.endsWith(".woff2"))) {
-    fail("missing self-hosted Noto Sans Arabic font asset");
+  for (const font of [
+    "space-grotesk-latin",
+    "jetbrains-mono-latin",
+    "noto-sans-arabic",
+    "noto-kufi-arabic",
+  ]) {
+    if (!assets.some((file) => file.startsWith(font) && file.endsWith(".woff2"))) {
+      fail(`missing self-hosted font asset: ${font}`);
+    }
   }
-  if (!assets.some((file) => file.startsWith("anton-") && file.endsWith(".woff2"))) {
-    fail("missing self-hosted Anton display font asset");
+  const fontBytes = assets
+    .filter((file) => file.endsWith(".woff2"))
+    .reduce((sum, file) => sum + statSync(join(assetsDir, file)).size, 0);
+  if (fontBytes > 500 * 1024) {
+    fail(`font payload exceeds 500 KB budget (${(fontBytes / 1024).toFixed(1)} KB)`);
   }
   const arHome = existsSync(join(dist, "ar/index.html"))
     ? readFileSync(join(dist, "ar/index.html"), "utf8")

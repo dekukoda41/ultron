@@ -500,14 +500,14 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Inter
+### Space Grotesk
 
-- Version: subset of the upstream release
-- Source: https://github.com/rsms/inter
+- Version: self-hosted variable subset
+- Source: https://github.com/floriankarsten/space-grotesk
 - License: OFL-1.1
 
 ```text
-Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2018 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -601,6 +601,18 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
+
+### Noto Sans Arabic
+
+- Version: self-hosted variable subset
+- Source: https://github.com/notofonts/arabic
+- License: OFL-1.1 (same SIL Open Font License text as below)
+
+### Noto Kufi Arabic
+
+- Version: self-hosted variable subset
+- Source: https://github.com/notofonts/arabic
+- License: OFL-1.1 (same SIL Open Font License text as below)
 
 ### JetBrains Mono
 
@@ -1030,7 +1042,7 @@ SOFTWARE.
 ### ONNX Runtime
 
 - Version: 1.28.0 (statically linked prebuilt via ort / ort-sys 2.0.0-rc.15; DirectML build on Windows)
-- Source: https://github.com/microsoft/onnxruntime/tree/v1.28.0
+- Source: https://github.com/microsoft/onnxruntime/tree/v1.31.0
 - License: MIT
 
 
@@ -1058,7 +1070,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Third-party components bundled in ONNX Runtime v1.28.0 (its `ThirdPartyNotices.txt`):
+Third-party components bundled in ONNX Runtime v1.31.0 (its `ThirdPartyNotices.txt`):
 
 ```text
 THIRD PARTY SOFTWARE NOTICES AND INFORMATION
@@ -10499,7 +10511,7 @@ Apache License 2.0. Used by:
 - wgpu-types 30.0.1 (https://github.com/gfx-rs/wgpu)
 - wgpu 30.0.1 (https://github.com/gfx-rs/wgpu)
 - zune-inflate 0.2.54
-- chrono 0.4.45 (https://github.com/chronotope/chrono)
+- chrono 0.4.46 (https://github.com/chronotope/chrono)
 
 
 ```text

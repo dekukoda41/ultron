@@ -24,21 +24,8 @@ if [ -n "${PDFIUM_TRIPLE:-}" ]; then
   TRIPLE="${PDFIUM_TRIPLE}"
 fi
 
-DEST="${ROOT}/vendor/pdfium/${TRIPLE}"
-if [ -f "${DEST}/$(basename "${MEMBER}")" ]; then
-  echo "PDFium is already present in ${DEST}"
-  exit 0
-fi
-
-TMP="$(mktemp -d)"
-trap 'rm -rf "${TMP}"' EXIT
-
-echo "Downloading ${ASSET} (PDFium ${VERSION})..."
-curl -fSL --retry 3 --retry-delay 2 --proto '=https' --tlsv1.2 \
-  -o "${TMP}/${ASSET}" "${BASE_URL}/${ASSET}"
-
 # SHA-256 of every pinned archive (chromium/8125). Verification is mandatory:
-# never unpack an unauthenticated binary into the build tree.
+# never unpack or reuse an unauthenticated binary in the build tree.
 case "${ASSET}" in
   pdfium-linux-x64.tgz)  EXPECTED="e1c3ce6e270cb5e0c20816b379ad9f2c1309972697c505f508de92bf5e7d6659" ;;
   pdfium-linux-arm64.tgz) EXPECTED="8b8818f2ec57d1b213d952ca6d7f0ffeca9d0110487d0e20ad83ba918bc92efa" ;;
@@ -48,15 +35,41 @@ case "${ASSET}" in
   *) echo "No pinned checksum for ${ASSET}" >&2; exit 1 ;;
 esac
 
-if command -v sha256sum >/dev/null 2>&1; then
-  ACTUAL="$(sha256sum "${TMP}/${ASSET}" | cut -d' ' -f1)"
-elif command -v shasum >/dev/null 2>&1; then
-  ACTUAL="$(shasum -a 256 "${TMP}/${ASSET}" | cut -d' ' -f1)"
-else
-  echo "Need sha256sum or shasum to verify ${ASSET}" >&2
-  exit 1
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | cut -d' ' -f1
+  else
+    echo "Need sha256sum or shasum to verify $1" >&2
+    exit 1
+  fi
+}
+
+DEST="${ROOT}/vendor/pdfium/${TRIPLE}"
+LIB_NAME="$(basename "${MEMBER}")"
+STAMP="${DEST}/.pdfium-${VERSION}.sha256"
+
+# Reuse a cached library only when its recorded archive checksum matches the
+# pinned one and the library bytes still match the hash captured at install.
+if [ -f "${DEST}/${LIB_NAME}" ] && [ -f "${STAMP}" ]; then
+  read -r STAMP_ARCHIVE STAMP_LIBRARY < "${STAMP}" || true
+  if [ "${STAMP_ARCHIVE:-}" = "${EXPECTED}" ] && [ -n "${STAMP_LIBRARY:-}" ] \
+     && [ "$(sha256_of "${DEST}/${LIB_NAME}")" = "${STAMP_LIBRARY}" ]; then
+    echo "PDFium ${VERSION} is already present and verified in ${DEST}"
+    exit 0
+  fi
+  echo "Cached PDFium in ${DEST} failed verification; reinstalling." >&2
 fi
 
+TMP="$(mktemp -d)"
+trap 'rm -rf "${TMP}"' EXIT
+
+echo "Downloading ${ASSET} (PDFium ${VERSION})..."
+curl -fSL --retry 3 --retry-delay 2 --proto '=https' --tlsv1.2 \
+  -o "${TMP}/${ASSET}" "${BASE_URL}/${ASSET}"
+
+ACTUAL="$(sha256_of "${TMP}/${ASSET}")"
 if [ "${ACTUAL}" != "${EXPECTED}" ]; then
   echo "Checksum mismatch for ${ASSET}: expected ${EXPECTED}, got ${ACTUAL}" >&2
   exit 1
@@ -65,4 +78,6 @@ fi
 mkdir -p "${DEST}"
 tar -xzf "${TMP}/${ASSET}" -C "${TMP}" "${MEMBER}"
 cp "${TMP}/${MEMBER}" "${DEST}/"
-echo "Installed $(basename "${MEMBER}") into ${DEST}"
+LIB_SHA="$(sha256_of "${DEST}/${LIB_NAME}")"
+printf '%s %s\n' "${EXPECTED}" "${LIB_SHA}" > "${STAMP}"
+echo "Installed verified $(basename "${MEMBER}") into ${DEST}"

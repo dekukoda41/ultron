@@ -14,7 +14,13 @@ fn journal_path() -> std::result::Result<std::path::PathBuf, ApiError> {
 }
 
 #[tauri::command]
-pub fn list_history() -> std::result::Result<Vec<BatchSummary>, ApiError> {
+pub async fn list_history() -> std::result::Result<Vec<BatchSummary>, ApiError> {
+    tauri::async_runtime::spawn_blocking(list_history_sync)
+        .await
+        .map_err(|e| ApiError::new("task_error", e.to_string()))?
+}
+
+fn list_history_sync() -> std::result::Result<Vec<BatchSummary>, ApiError> {
     let path = journal_path()?;
     if !path.is_file() {
         return Ok(Vec::new());

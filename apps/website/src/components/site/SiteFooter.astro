@@ -60,7 +60,7 @@ const year = new Date().getFullYear();
       <div class="footer-brand">
         <Logo locale={locale} />
         <p>{t.footer.intro}</p>
-        <span class="footer-version">v{SITE.version} · {t.footer.version}</span>
+        <span class="footer-version"><i aria-hidden="true"></i>v{SITE.version} · {t.footer.version}</span>
       </div>
       <nav class="footer-columns" aria-label={t.footer.footerAria}>
         {columns.map((column) => (

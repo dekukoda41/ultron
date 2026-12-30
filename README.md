@@ -135,7 +135,7 @@ cargo build --release -p ultron-cli
 
 ```bash
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --locked --no-fail-fast -p ultron-core -p ultron-cli
 cd apps/desktop && npm run lint && npm run build && npm test
 cd apps/website && npm run lint && npm run build && npm run validate
@@ -185,12 +185,12 @@ Renamed files always keep their original extension. Unsupported or unreadable fi
 - Document text, PDF layers and OCR run locally.
 - Only the extracted text and, when local reading is insufficient, page images are sent to the configured AI provider.
 - `privacy: offline` (or `--offline`) blocks cloud requests entirely and only permits a local or LAN Ollama server.
-- API keys live in a private `.env` file beside `config.yaml` (mode `0600`), never in the main configuration or logs.
+- API keys live in a private `.env` file beside `config.yaml` (owner-only mode `0600` on Unix; Windows relies on folder ACLs), never in the main configuration or logs.
 - PDF enrichment adds metadata; it never rewrites existing document content. Signed, encrypted and archival PDFs are left byte-identical.
 
 ## Localization
 
-The desktop interface ships with complete English, French and Arabic dictionaries. Language switching is instant and persisted; Arabic switches the document direction to RTL and uses the Noto Sans Arabic typeface. Document *field* language (used by the AI for labels in filenames) can be configured independently in Settings.
+The desktop interface ships with complete English, French and Arabic dictionaries. Language switching is instant and persisted; Arabic switches the document direction to RTL and uses Noto Sans Arabic for text and Noto Kufi Arabic for headings. Document *field* language (used by the AI for labels in filenames) can be configured independently in Settings.
 
 ## Configuration and data locations
 
@@ -230,13 +230,13 @@ Project policies and contributor references:
 Version tags (`v<version>`) trigger the release workflow: it verifies that `Cargo.toml`, `apps/desktop/package.json`, `tauri.conf.json` and `apps/website/package.json` agree, then calls the shared `desktop-build.yml` matrix for Linux x64, Windows x64 and macOS arm64. Each platform produces:
 
 - native installers: `.deb`/`.rpm`/AppImage (Linux), `.msi`/NSIS setup (Windows), `.dmg` (macOS);
-- portable desktop archives `ULTRON-<version>-<platform>-portable.tar.gz` (Linux) and `.zip` (Windows with `ULTRON.exe`, macOS with `ULTRON.app`), each containing the pinned PDFium library, `ultron.portable` marker, CLI and licenses;
+- portable desktop archives `ULTRON-<version>-<platform>-portable.tar.gz` (Linux) and `.zip` (Windows with `ULTRON.exe` and `ultron-cli.exe`; macOS with `ULTRON.app`), each containing the pinned PDFium library, `ultron.portable` marker, CLI and licenses. The Windows desktop archive names the CLI `ultron-cli.exe` so it cannot collide with `ULTRON.exe` on case-insensitive filesystems;
 - portable CLI archives `ULTRON-<version>-<platform>-cli.*` with the pinned PDFium library, plus standalone `ultron-<version>-<platform>` binaries (for package managers or existing PDFium installations; point `ULTRON_PDFIUM_DIR` at a library or install PDFium system-wide).
 
-Tauri bundles include PDFium through the platform-specific `tauri.<platform>.conf.json` resource maps, and the core loader finds it next to the executable or in the installed resource directory. The publish job generates `SHA256SUMS.txt` and creates a draft GitHub release; tags with a pre-release suffix such as `v0.0.1-beta` are marked as GitHub pre-releases. Windows MSI uses a numeric `bundle.windows.wix.version` override because WiX does not accept non-numeric pre-release identifiers. All supported platforms verify pinned PDFium checksums during the build.
+Tauri bundles include PDFium through the platform-specific `tauri.<platform>.conf.json` resource maps, and the core loader finds it next to the executable or in the installed resource directory. The publish job verifies the complete 15-file asset set, generates `SHA256SUMS.txt`, attaches GitHub build provenance attestations and creates a draft GitHub release; tags with a pre-release suffix such as `v0.0.1-beta` are marked as GitHub pre-releases. Windows MSI uses a numeric `bundle.windows.wix.version` override because WiX does not accept non-numeric pre-release identifiers. All supported platforms verify pinned PDFium checksums during the build, and Windows release CI extracts the portable archive and runs `ULTRON.exe --smoke-test` to catch packaging regressions before publishing.
 
 Beta installers are **not code-signed or notarized yet**, so operating systems may show a warning. Download only from the [GitHub releases page](https://github.com/dekukoda41/ultron/releases), compare files with `SHA256SUMS.txt`, and keep a backup of important archives before a large batch.
 
 ## License
 
-ULTRON is released under the [MIT License](LICENSE). It bundles or links [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause), and with the OCR feature ONNX Runtime (MIT); OCR models are PaddleOCR (Apache-2.0). Fonts (Inter, JetBrains Mono, Noto Sans Arabic in the desktop app; Anton, Space Grotesk and JetBrains Mono on the website) are distributed under the SIL Open Font License 1.1. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [`assets/licenses/`](assets/licenses). The original sentinel artwork is synthetic project artwork; ULTRON is not affiliated with Marvel or any AI provider named in the app or docs.
+ULTRON is released under the [MIT License](LICENSE). It bundles or links [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause), and with the OCR feature ONNX Runtime (MIT); OCR models are PaddleOCR (Apache-2.0). Self-hosted subset fonts (Space Grotesk, JetBrains Mono, Noto Sans Arabic and Noto Kufi Arabic, shared by the desktop app and website) are distributed under the SIL Open Font License 1.1. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [`assets/licenses/`](assets/licenses). The icon and Scan Channel artwork are original abstract project artwork; ULTRON is not affiliated with Marvel or any AI provider named in the app or docs.

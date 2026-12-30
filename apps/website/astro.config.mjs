@@ -21,7 +21,7 @@ export default defineConfig({
         ar: { label: "العربية", lang: "ar", dir: "rtl" },
       },
       logo: { src: "./src/assets/icon.svg", alt: "ULTRON" },
-      favicon: "/icon.svg",
+      favicon: "/favicon.svg",
       social: [
         {
           icon: "github",
@@ -98,7 +98,7 @@ export default defineConfig({
       ],
       head: [
         { tag: "meta", attrs: { property: "og:type", content: "website" } },
-        { tag: "meta", attrs: { name: "theme-color", content: "#0b0b0d" } },
+        { tag: "meta", attrs: { name: "theme-color", content: "#07090d" } },
         { tag: "meta", attrs: { property: "og:image", content: ogImage } },
         {
           tag: "meta",

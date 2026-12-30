@@ -48,6 +48,38 @@ describe("localization", () => {
     expect(interpolate("Hello {missing}", { count: 1 })).toBe("Hello {missing}");
   });
 
+  it("translates every backend error code the UI can receive", () => {
+    const codes = [
+      "busy",
+      "no_paths",
+      "no_content",
+      "unsupported_format",
+      "config_error",
+      "auth_error",
+      "provider_error",
+      "ocr_models_missing",
+      "pdfium_missing",
+      "network_error",
+      "offline_blocked",
+      "image_decode",
+      "ocr_failed",
+      "ocr_language_unsupported",
+      "ocr_model_download",
+      "ocr_model_download_cancelled",
+      "ocr_model_integrity",
+      "ocr_unavailable",
+      "pdf_preview_failed",
+      "source_changed",
+      "unknown",
+    ];
+    for (const [lang, dict] of Object.entries({ en, fr, ar })) {
+      for (const code of codes) {
+        const key = `errors.${code}` as keyof typeof en;
+        expect(dict[key], `${lang}: ${key}`).toBeTruthy();
+      }
+    }
+  });
+
   it("Arabic is right-to-left", () => {
     expect(directionOf("ar")).toBe("rtl");
     expect(directionOf("en")).toBe("ltr");

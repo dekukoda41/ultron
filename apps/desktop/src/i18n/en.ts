@@ -482,6 +482,16 @@ const en = {
     "The PDF engine (PDFium) was not found. Install it or run `ultron models` setup.",
   "errors.network_error": "The AI provider could not be reached. Check your internet connection.",
   "errors.offline_blocked": "This request was blocked because offline mode is enabled.",
+  "errors.image_decode": "The image could not be decoded.",
+  "errors.ocr_failed": "Local OCR failed on this document.",
+  "errors.ocr_language_unsupported": "The selected OCR language is not supported.",
+  "errors.ocr_model_download":
+    "Could not download the OCR models. Check your connection and try again.",
+  "errors.ocr_model_download_cancelled": "OCR model download was cancelled.",
+  "errors.ocr_model_integrity": "The downloaded OCR models did not pass the integrity check.",
+  "errors.ocr_unavailable": "OCR is not available in this build.",
+  "errors.pdf_preview_failed": "Could not render the document preview.",
+  "errors.source_changed": "The source file changed after it was analyzed. Run the analysis again.",
   "errors.unknown": "An unexpected error occurred.",
 
   "unsaved.title": "Discard unsaved changes?",

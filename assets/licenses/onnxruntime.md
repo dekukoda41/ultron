@@ -1,7 +1,7 @@
 ### ONNX Runtime
 
-- Version: 1.28.0 (statically linked prebuilt from pyke ort 2.0.0-rc.13; DirectML build on Windows)
-- Source: https://github.com/microsoft/onnxruntime/tree/v1.28.0
+- Version: 1.31.0 (statically linked prebuilt from ort-sys 2.0.0-rc.15; DirectML build on Windows)
+- Source: https://github.com/microsoft/onnxruntime/tree/v1.31.0
 - License: MIT
 
 

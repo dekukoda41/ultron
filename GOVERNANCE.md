@@ -22,8 +22,9 @@ promising a corporate structure the project does not have.
 ## Protected branches and releases
 
 - `main` is protected: changes land through pull requests with the required CI checks passing.
-- Releases are cut from signed tags (`v<version>`) by a maintainer. The release workflow builds native platform
-  artifacts and creates a draft GitHub release for review before it is published.
+- Releases are cut from version tags (`v<version>`) on `main` by a maintainer. The release workflow verifies that
+  the tag is on `main`, builds native platform artifacts, attests their provenance and creates a draft GitHub release
+  for review before it is published.
 - Security reports are handled privately as described in [SECURITY.md](SECURITY.md).
 
 ## Changing this document

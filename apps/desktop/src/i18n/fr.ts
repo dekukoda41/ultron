@@ -507,6 +507,17 @@ const fr: Record<TranslationKey, string> = {
   "errors.network_error":
     "Impossible de joindre le fournisseur d'IA. Vérifiez votre connexion Internet.",
   "errors.offline_blocked": "Cette requête a été bloquée car le mode hors ligne est activé.",
+  "errors.image_decode": "L'image n'a pas pu être décodée.",
+  "errors.ocr_failed": "L'OCR local a échoué sur ce document.",
+  "errors.ocr_language_unsupported": "La langue OCR sélectionnée n'est pas prise en charge.",
+  "errors.ocr_model_download":
+    "Impossible de télécharger les modèles OCR. Vérifiez votre connexion et réessayez.",
+  "errors.ocr_model_download_cancelled": "Le téléchargement des modèles OCR a été annulé.",
+  "errors.ocr_model_integrity":
+    "Les modèles OCR téléchargés n'ont pas réussi le contrôle d'intégrité.",
+  "errors.ocr_unavailable": "L'OCR n'est pas disponible dans cette version.",
+  "errors.pdf_preview_failed": "Impossible de générer l'aperçu du document.",
+  "errors.source_changed": "Le fichier source a changé après son analyse. Relancez l'analyse.",
   "errors.unknown": "Une erreur inattendue est survenue.",
 
   "unsaved.title": "Abandonner les modifications non enregistrées ?",

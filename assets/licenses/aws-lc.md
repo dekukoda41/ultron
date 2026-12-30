@@ -1,10 +1,10 @@
 ### AWS-LC (aws-lc-sys, aws-lc-rs)
 
-- Version: aws-lc-sys 0.47.0 / aws-lc-rs 1.19.0
+- Version: aws-lc-sys 0.48.0 / aws-lc-rs 1.20.0
 - Source: https://github.com/aws/aws-lc ; https://github.com/aws/aws-lc-rs
 - License: Apache-2.0 OR ISC, with retained BoringSSL (ISC, Apache-2.0), OpenSSL, Jitter Entropy and other component notices
 
-Complete LICENSE file of aws-lc-sys 0.47.0:
+Complete LICENSE file of aws-lc-sys 0.48.0:
 
 ````text
 AWS Libcrypto (AWS-LC)

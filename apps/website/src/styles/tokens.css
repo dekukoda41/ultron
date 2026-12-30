@@ -1,54 +1,69 @@
-/* ULTRON brand tokens — shared by the landing page and documentation. */
+/* ULTRON design tokens — shared by the landing pages and documentation.
+   Dark-first, obsidian precision instrument: machined surfaces, hairline rules,
+   signal red reserved for action and status, cyan used only for telemetry. */
 :root {
-  /* Paper (editorial light) */
-  --paper: #f2ecdf;
-  --paper-deep: #e9e1d0;
-  --paper-card: #fbf8f1;
-  --ink: #111114;
-  --ink-soft: #26262c;
-  --muted: #625c52;
-  --line: #cdc4b1;
-  --line-strong: #111114;
+  color-scheme: dark;
 
-  /* Obsidian (dark bands and dark theme) */
-  --obsidian: #0b0b0d;
-  --obsidian-2: #131318;
-  --obsidian-card: #1a1a21;
-  --obsidian-line: #2d2d36;
-  --bone: #f4efe4;
-  --bone-muted: #a9a294;
+  /* Obsidian surfaces */
+  --bg: #07090d;
+  --bg-elevated: #0a0e15;
+  --surface-1: #0c1017;
+  --surface-2: #121925;
+  --surface-3: #182130;
+  --line: #1e2836;
+  --line-strong: #2e3b4e;
+
+  /* Text */
+  --text: #eef2f6;
+  --text-2: #a7b0be;
+  --text-3: #7d8898;
+  --text-invert: #07090d;
 
   /* Signal */
-  --signal: #c91432;
-  --signal-strong: #a30f26;
-  --signal-bright: #ff3d5a;
-  --signal-soft: #ffb3bd;
-  --cyan: #22d3ee;
-  --cyan-ink: #0b6f7c;
-  --yellow: #f4c430;
-  --ok: #0f7a52;
-  --ok-bright: #3ddc97;
+  --signal: #d51f3d;
+  --signal-strong: #e6243c;
+  --signal-bright: #ff5c70;
+  --signal-soft: rgba(230, 36, 60, 0.12);
+  --signal-border: rgba(230, 36, 60, 0.32);
+  --cyan: #45d6e8;
+  --cyan-soft: rgba(69, 214, 232, 0.1);
+  --cyan-border: rgba(69, 214, 232, 0.26);
+  --ok: #3ddc97;
+  --warn: #f5c24b;
+
+  /* Light surface for docs theme */
+  --paper: #f4f6f8;
+  --paper-2: #e9edf2;
+  --paper-line: #d3dae3;
+  --paper-text: #0a0f16;
+  --paper-text-2: #4e5a6b;
+  --paper-text-3: #6b7686;
+  --paper-signal: #c41632;
 
   /* Type */
-  --font-display: "Anton", "Arial Narrow", sans-serif;
+  --font-display: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
   --font-body: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Shape */
-  --radius-sm: 4px;
-  --radius: 8px;
-  --radius-lg: 14px;
-  --shadow-hard: 6px 6px 0 var(--ink);
-  --shadow-red: 6px 6px 0 var(--signal);
-  --shadow-soft: 0 24px 60px -32px rgb(17 17 20 / 45%);
-  --maxw: 1180px;
+  /* Shape & rhythm */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --shadow-panel: 0 24px 70px -32px rgb(0 0 0 / 0.85), 0 2px 8px rgb(0 0 0 / 0.35);
+  --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.04), 0 30px 90px -40px rgb(230 36 60 / 0.35);
+  --maxw: 1240px;
   --gutter: clamp(20px, 4vw, 48px);
+  --header-h: 64px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --focus-ring: 0 0 0 3px var(--bg), 0 0 0 5px var(--cyan);
 }
 
-/* Arabic: switch body and display faces to Noto Sans Arabic and keep Latin code faces as fallback. */
+/* Arabic: Kufi for display, Noto Sans Arabic for UI/body, Latin faces as fallback. */
 html[lang="ar"] {
-  --font-body: "Noto Sans Arabic Variable", "Noto Sans Arabic", system-ui, sans-serif;
   --font-display:
-    "Noto Kufi Arabic Variable", "Noto Sans Arabic Variable", "Noto Sans Arabic", sans-serif;
+    "Noto Kufi Arabic Variable", "Noto Sans Arabic Variable", "Space Grotesk Variable", sans-serif;
+  --font-body: "Noto Sans Arabic Variable", "Space Grotesk Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "Noto Sans Arabic Variable", ui-monospace, monospace;
 }

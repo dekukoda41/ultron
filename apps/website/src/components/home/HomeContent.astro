@@ -7,19 +7,31 @@ interface Props {
 }
 const { locale = "en" } = Astro.props;
 const t = getDictionary(locale);
-const featureGlyphs = ["▤", "▧", "⚑", "↺", "◎", ">_"];
-const providerTones = ["#10a37f", "#d97757", "#4285f4", "#9ca3af", "#22d3ee"];
+const providerTones = ["#10a37f", "#d97757", "#4285f4", "#9ca3af", "#45d6e8"];
 const docPaths = ["guide/", "providers/", "cli/", "architecture/"];
-const docArrows = ["→", "→", "→", "→"];
 const cliCommands = [
   "ultron inspect ~/Scans/invoice.pdf",
   "ultron rename --plan plan.json ~/Scans",
   "ultron apply plan.json",
   "ultron undo",
 ];
+const featureIcons = [
+  "M4 4h16v16H4zM9 9h6M9 13h6M9 17h3",
+  "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7",
+  "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4",
+  "M4 9a8 8 0 1 1 2 6M4 9V4m0 5h5",
+  "M4 5h16v11H8l-4 4zM8 9h8M8 12h5",
+  "M4 5l7 7-7 7M12 19h8",
+];
+const privacyIcons = {
+  local: "M4 4h16v16H4zM8 9h8M8 13h5",
+  remote: "M7 18a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8z",
+  check: "M3 8.5l3.2 3.2L13 4.5",
+  provider: "M12 3l8 5v8l-8 5-8-5V8z",
+};
 ---
 
-<section class="facts" aria-label={t.facts.map((fact) => fact.title).join(" · ")}>
+<section class="facts" aria-label={t.facts.map((fact) => `${fact.value} ${fact.title}`).join(" · ")}>
   <div class="shell facts-grid">
     {t.facts.map((fact) => (
       <div class="fact">
@@ -33,8 +45,8 @@ const cliCommands = [
 <section id="how" class="section" aria-labelledby="how-title">
   <div class="shell">
     <div class="section-head">
-      <p class="eyebrow">{t.how.eyebrow}</p>
-      <h2 id="how-title">{t.how.titleLines[0]}<br />{t.how.titleLines[1]}</h2>
+      <p class="eyebrow"><span>01</span>{t.how.eyebrow}</p>
+      <h2 id="how-title">{t.how.titleLines[0]} {t.how.titleLines[1]}</h2>
       <p>{t.how.intro}</p>
     </div>
     <ol class="steps" role="list">
@@ -49,29 +61,44 @@ const cliCommands = [
   </div>
 </section>
 
-<section id="privacy" class="section section-obsidian" aria-labelledby="privacy-title">
+<section id="privacy" class="section section-tinted" aria-labelledby="privacy-title">
   <div class="shell privacy-grid">
     <div class="privacy-copy">
-      <p class="eyebrow eyebrow-light">{t.privacy.eyebrow}</p>
-      <h2 id="privacy-title">{t.privacy.titleLines[0]}<br />{t.privacy.titleLines[1]}</h2>
+      <p class="eyebrow"><span>02</span>{t.privacy.eyebrow}</p>
+      <h2 id="privacy-title">{t.privacy.titleLines[0]} {t.privacy.titleLines[1]}</h2>
       <p class="section-lede">{t.privacy.lede}</p>
       <ul class="check-list" role="list">
-        {t.privacy.checks.map((check) => <li>{check}</li>)}
+        {t.privacy.checks.map((check) => (
+          <li>
+            <span class="check-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="11" height="11"><path d={privacyIcons.check} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
+            {check}
+          </li>
+        ))}
       </ul>
     </div>
     <div class="boundary-card" aria-label={t.privacy.eyebrow}>
+      <div class="boundary-grid" aria-hidden="true"></div>
       <div class="boundary-row">
-        <span class="boundary-icon" aria-hidden="true">▣</span>
+        <span class="boundary-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d={privacyIcons.local} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
         <div><strong>{t.privacy.localTitle}</strong><span>{t.privacy.localDesc}</span></div>
         <em>{t.privacy.localTag}</em>
       </div>
       <div class="boundary-divider"><span>{t.privacy.divider}</span></div>
       <div class="boundary-row boundary-row-cloud">
-        <span class="boundary-icon" aria-hidden="true">✦</span>
+        <span class="boundary-icon boundary-icon-cyan" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d={privacyIcons.remote} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
         <div><strong>{t.privacy.remoteTitle}</strong><span>{t.privacy.remoteDesc}</span></div>
         <em>{t.privacy.remoteTag}</em>
       </div>
-      <p class="boundary-note">{t.privacy.note}</p>
+      <p class="boundary-note">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d={privacyIcons.provider} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg>
+        {t.privacy.note}
+      </p>
     </div>
   </div>
 </section>
@@ -80,8 +107,8 @@ const cliCommands = [
   <div class="shell">
     <div class="section-head section-head-split">
       <div>
-        <p class="eyebrow">{t.features.eyebrow}</p>
-        <h2 id="features-title">{t.features.titleLines[0]}<br />{t.features.titleLines[1]}</h2>
+        <p class="eyebrow"><span>03</span>{t.features.eyebrow}</p>
+        <h2 id="features-title">{t.features.titleLines[0]} {t.features.titleLines[1]}</h2>
       </div>
       <p>{t.features.intro}</p>
     </div>
@@ -89,15 +116,17 @@ const cliCommands = [
       {t.features.items.map((f, index) => (
         <article class:list={["feature", index === 0 && "feature-wide"]}>
           <div class="feature-top">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19"><path d={featureIcons[index]} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
             <span class="feature-tag">{f.tag}</span>
-            <span class="feature-glyph" aria-hidden="true">{featureGlyphs[index]}</span>
           </div>
           <h3>{f.title}</h3>
           <p>{f.body}</p>
           {index === 0 && (
             <div class="feature-receipt" aria-hidden="true">
               <span class="mini-file">PDF</span>
-              <span class="mini-path">~/Archive/2024/AP/</span>
+              <span class="mini-path" dir="ltr">~/Archive/2024/AP/</span>
               <span class="mini-name" dir="ltr">20240315_ACME_AP_EUR_4258.80.pdf</span>
               <span class="mini-badge">{t.features.badge}</span>
             </div>
@@ -108,12 +137,12 @@ const cliCommands = [
   </div>
 </section>
 
-<section id="providers" class="section section-deep" aria-labelledby="providers-title">
+<section id="providers" class="section section-tinted" aria-labelledby="providers-title">
   <div class="shell">
     <div class="section-head section-head-split">
       <div>
-        <p class="eyebrow eyebrow-light">{t.providers.eyebrow}</p>
-        <h2 id="providers-title">{t.providers.titleLines[0]}<br />{t.providers.titleLines[1]}</h2>
+        <p class="eyebrow"><span>04</span>{t.providers.eyebrow}</p>
+        <h2 id="providers-title">{t.providers.titleLines[0]} {t.providers.titleLines[1]}</h2>
       </div>
       <p>{t.providers.intro}</p>
     </div>
@@ -143,22 +172,29 @@ const cliCommands = [
 <section class="section section-cli" aria-labelledby="cli-title">
   <div class="shell cli-grid">
     <div class="cli-copy">
-      <p class="eyebrow">{t.cli.eyebrow}</p>
+      <p class="eyebrow"><span>05</span>{t.cli.eyebrow}</p>
       <h2 id="cli-title">{t.cli.title}</h2>
       <p>{t.cli.body}</p>
-      <ul class="check-list check-list-dark" role="list">
-        {t.cli.bullets.map((bullet) => <li>{bullet}</li>)}
+      <ul class="check-list" role="list">
+        {t.cli.bullets.map((bullet) => (
+          <li>
+            <span class="check-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="11" height="11"><path d={privacyIcons.check} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
+            {bullet}
+          </li>
+        ))}
       </ul>
       <a class="text-link" href={localizedHref(locale, "cli/")}>{t.cli.link} <span aria-hidden="true">→</span></a>
     </div>
     <div class="terminal" dir="ltr" aria-label={t.cli.bar}>
       <div class="terminal-bar">
         <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>{t.cli.bar}</span>
+        <span class="terminal-title">{t.cli.bar}</span>
         <span class="terminal-copy">{t.cli.barTag}</span>
       </div>
       <pre class="terminal-body"><code>{cliCommands.map((command, index) => (
-        <Fragment>{index > 0 ? "\n\n" : ""}<span class="c-dim">{t.cli.comments[index]}</span>{"\n"}<span class="c-prompt">$</span> {command}</Fragment>
+        <Fragment>{index > 0 ? "\n\n" : ""}<span class="c-dim">{t.cli.comments[index]}</span>{"\n"}<span class="c-prompt">$</span> <span class="c-cmd">{command}</span></Fragment>
       ))}</code></pre>
       <div class="terminal-foot">
         <span class="ok-dot" aria-hidden="true"></span>
@@ -171,7 +207,7 @@ const cliCommands = [
 <section class="section section-docs" aria-labelledby="docs-title">
   <div class="shell">
     <div class="section-head">
-      <p class="eyebrow">{t.docs.eyebrow}</p>
+      <p class="eyebrow"><span>06</span>{t.docs.eyebrow}</p>
       <h2 id="docs-title">{t.docs.title}</h2>
     </div>
     <div class="docs-cards">
@@ -180,7 +216,7 @@ const cliCommands = [
           <span class="doc-index">{card.index}</span>
           <h3>{card.title}</h3>
           <p>{card.body}</p>
-          <span class="doc-more">{card.more} <span class="btn-arrow" aria-hidden="true">{docArrows[index]}</span></span>
+          <span class="doc-more">{card.more} <span class="btn-arrow" aria-hidden="true">→</span></span>
         </a>
       ))}
     </div>
@@ -193,7 +229,7 @@ const cliCommands = [
 <section class="section section-faq" aria-labelledby="faq-title">
   <div class="shell faq-grid">
     <div class="faq-head">
-      <p class="eyebrow">{t.faq.eyebrow}</p>
+      <p class="eyebrow"><span>07</span>{t.faq.eyebrow}</p>
       <h2 id="faq-title">{t.faq.title}</h2>
     </div>
     <div class="faq-list">

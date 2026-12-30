@@ -58,6 +58,15 @@ if [[ ! -f "${PDFIUM}" ]]; then
   exit 1
 fi
 
+if [[ -z "${OUT}" || "${OUT}" == "/" || "${OUT}" == "." || "${OUT}" == ".." ]]; then
+  echo "Refusing to use unsafe output directory: ${OUT}" >&2
+  exit 2
+fi
+OUT_PARENT="$(mkdir -p "$(dirname "${OUT}")" && cd "$(dirname "${OUT}")" && pwd)"
+if [[ "${OUT_PARENT}/$(basename "${OUT}")" == "${ROOT}" ]]; then
+  echo "Refusing to replace the repository root" >&2
+  exit 2
+fi
 rm -rf "${OUT}"
 mkdir -p "${OUT}"
 OUT="$(cd "${OUT}" && pwd)"
@@ -72,14 +81,20 @@ require_file() {
 }
 
 first_match() {
-  local found
-  # shellcheck disable=SC2086
-  found="$(compgen -G "$1" | head -n 1 || true)"
-  if [[ -z "${found}" ]]; then
+  local matches
+  local count
+  # shellcheck disable=SC2207
+  matches=($(compgen -G "$1" || true))
+  count="${#matches[@]}"
+  if [[ "${count}" -eq 0 ]]; then
     echo "No file matched $1" >&2
     exit 1
   fi
-  printf '%s' "${found}"
+  if [[ "${count}" -gt 1 ]]; then
+    echo "Ambiguous build artifacts for $1: ${matches[*]}" >&2
+    exit 1
+  fi
+  printf '%s' "${matches[0]}"
 }
 
 copy_licenses() {
@@ -90,15 +105,61 @@ copy_licenses() {
   fi
 }
 
+verify_windows_zip() {
+  local zip="$1"
+  local distinct_pair="$2"
+  shift 2
+  ZIP_PATH="${zip}" REQUIRED_FILES="$*" DISTINCT_PAIR="${distinct_pair}" pwsh -NoProfile -NonInteractive -Command '
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [System.IO.Compression.ZipFile]::OpenRead($env:ZIP_PATH)
+    try {
+      $entries = @{}
+      foreach ($entry in $archive.Entries) {
+        if ($entry.FullName.EndsWith("/")) { continue }
+        $name = [System.IO.Path]::GetFileName($entry.FullName)
+        $entries[$name] = $entry
+        # Reading to end forces CRC validation of the compressed stream.
+        $stream = $entry.Open()
+        try {
+          $buffer = New-Object byte[] 81920
+          while ($stream.Read($buffer, 0, $buffer.Length) -gt 0) {}
+        } finally {
+          $stream.Dispose()
+        }
+      }
+      foreach ($required in ($env:REQUIRED_FILES -split " ")) {
+        if (-not $entries.ContainsKey($required)) {
+          throw "Archive $($env:ZIP_PATH) is missing required file: $required"
+        }
+      }
+      if ($env:DISTINCT_PAIR) {
+        $pair = $env:DISTINCT_PAIR -split ","
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $hashes = @()
+        foreach ($name in $pair) {
+          $stream = $entries[$name].Open()
+          try { $hashes += [Convert]::ToHexString($sha.ComputeHash($stream)) } finally { $stream.Dispose() }
+        }
+        if ($hashes[0] -eq $hashes[1]) {
+          throw "Archive $($env:ZIP_PATH) has identical $($pair[0]) and $($pair[1]) binaries"
+        }
+      }
+    } finally {
+      $archive.Dispose()
+    }
+  '
+}
+
 write_readme() {
   local dest="$1" launcher="$2" cli="$3"
   cat > "${dest}" <<EOF
 ULTRON ${VERSION} - portable distribution (${PLATFORM})
 ==============================================================
 
-Everything needed to run ULTRON is in this folder. Keep the folder together
-and move it anywhere (including a USB drive); do not separate the PDFium
-library from the application.
+Everything needed to run ULTRON is in this folder. Extract the archive
+completely before launching, keep every file together, and move the folder
+anywhere (including a USB drive). Do not separate the PDFium library
+from the application.
 
 Start the desktop app: ${launcher}
 Optional command line tool: ${cli}
@@ -115,7 +176,8 @@ The presence of the "ultron.portable" marker switches ULTRON to portable mode:
 
 OCR model packs are not bundled. Download one from Settings > Processing
 (or run "ultron models fetch") or import a pre-downloaded pack; files are
-stored in data/models and then OCR works offline. PDFium is already bundled.
+stored in data/models and then OCR works offline. The pinned PDFium library
+is already bundled next to the applications.
 
 Verify downloads
 ----------------
@@ -133,6 +195,7 @@ add_cli_portable() {
   write_readme "${stage}/README-PORTABLE.txt" "not included - this archive contains the CLI" "./${name}"
   if [[ "${PLATFORM}" == "windows-x64" ]]; then
     package_zip "${stage}" "ULTRON-${VERSION}-${PLATFORM}-cli.zip"
+    verify_windows_zip "${OUT}/ULTRON-${VERSION}-${PLATFORM}-cli.zip" "" "${name}" "${PDFIUM_NAME}" "ultron.portable"
   else
     package_tar "${stage}" "ULTRON-${VERSION}-${PLATFORM}-cli.tar.gz"
   fi
@@ -183,13 +246,25 @@ case "${PLATFORM}" in
     require_file "${CLI}"
     STAGE_DIR="${STAGE}/ULTRON-${VERSION}-${PLATFORM}-portable"
     mkdir -p "${STAGE_DIR}"
+    # Windows paths are case-insensitive: staging the CLI as "ultron.exe"
+    # would overwrite the desktop "ULTRON.exe" and ship the CLI in its place.
     cp "${BIN}" "${STAGE_DIR}/ULTRON.exe"
-    cp "${CLI}" "${STAGE_DIR}/ultron.exe"
+    cp "${CLI}" "${STAGE_DIR}/ultron-cli.exe"
     cp "${PDFIUM}" "${STAGE_DIR}/${PDFIUM_NAME}"
     printf 'ULTRON portable distribution\n' > "${STAGE_DIR}/ultron.portable"
     copy_licenses "${STAGE_DIR}"
-    write_readme "${STAGE_DIR}/README-PORTABLE.txt" "ULTRON.exe" "ultron.exe"
+    if cmp -s "${STAGE_DIR}/ULTRON.exe" "${STAGE_DIR}/ultron-cli.exe"; then
+      echo "Desktop and CLI binaries are identical after staging" >&2
+      exit 1
+    fi
+    if [[ "$(find "${STAGE_DIR}" -maxdepth 1 -iname '*.exe' | wc -l)" -ne 2 ]]; then
+      echo "Expected exactly two Windows executables in the portable archive" >&2
+      exit 1
+    fi
+    write_readme "${STAGE_DIR}/README-PORTABLE.txt" "ULTRON.exe" "ultron-cli.exe"
     package_zip "${STAGE_DIR}" "ULTRON-${VERSION}-${PLATFORM}-portable.zip"
+    verify_windows_zip "${OUT}/ULTRON-${VERSION}-${PLATFORM}-portable.zip" \
+      "ULTRON.exe,ultron-cli.exe" "ULTRON.exe" "ultron-cli.exe" "${PDFIUM_NAME}" "ultron.portable"
 
     cp "${CLI}" "${OUT}/ultron-${VERSION}-${PLATFORM}.exe"
     add_cli_portable "${CLI}" "ultron.exe"

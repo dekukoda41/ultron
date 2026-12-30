@@ -22,8 +22,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Root docs links, issue templates, PR checklist and contributor guides now point to the built documentation site.
 - `THIRD_PARTY_NOTICES.md` header, dependency versions and outdated non-ULTRON content corrected; portable archives now include `AUTHORS`.
 
+- **Obsidian Instrument** redesign: dark-first obsidian surfaces, hairline rules, signal-red actions and cyan telemetry shared by the landing page and Starlight docs, with self-hosted subset Space Grotesk, JetBrains Mono and Noto Sans/Kufi Arabic fonts, responsive navigation drawer, localized 404 pages and a regenerated social card.
+- New abstract **Scan Channel** brand mark (steel U-channel crossed by a signal slit) across the master SVG, favicons, generated app icons, desktop `BrandMark` and social image; the humanoid artwork and old Anton/Inter typography were removed.
+- Desktop tokens, fonts and Arabic display typography aligned with the website; primary/accent contrast fixed for WCAG AA in light and dark themes.
+- Security hardening: restrictive Tauri CSP with a separate dev CSP, least-privilege capabilities (open dialog only, opener URL allowlist, event core), HTTPS-only remote provider endpoints, redirects disabled on provider clients, link-local addresses excluded from offline mode, bounded provider responses (16 MiB) and Office XML/package caps (64/256 MiB), OCR download timeout, strict `.env` parsing, and startup smoke-test flag.
+- Release supply chain: build provenance attestations, exact 15-asset release verification, cargo-audit action migration, persisted credentials disabled in all workflows, Windows runner pinned to `windows-2025`, lockfile immutability check and a Windows portable archive smoke test.
+- Version checker now covers lockfiles, website release links and the WiX base version; Dependabot cooldowns added; Node engine range recorded in both apps.
+- Linux dependency advisories updated (`zbus` 5.19.2, `zvariant` 5.15.2) and `reqwest` updated to 0.13.6.
+
 ### Fixed
 
+- **Windows portable desktop archive**: staging `ultron.exe` beside `ULTRON.exe` on case-insensitive NTFS overwrote the desktop binary with the CLI. The desktop archive now ships `ultron-cli.exe`, verifies the two binaries differ, checks ZIP CRCs and runs `ULTRON.exe --smoke-test` in Windows CI.
+- Website mobile navigation duplicate Docs link, missing alt/one-H1, localized 404 pages, and stale brand/font references across docs, README, licenses and third-party notices.
 - Website and docs use only valid CLI examples (`rename --dry-run`, `rename --plan`, `apply`, `undo`) and current filename examples.
 
 ## [0.0.1-beta] - 2026-12-29

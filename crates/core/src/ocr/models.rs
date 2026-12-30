@@ -263,7 +263,7 @@ pub fn fetch(
     ensure_dir(&dir)?;
     let client = reqwest::blocking::Client::builder()
         .connect_timeout(std::time::Duration::from_secs(30))
-        .timeout(None)
+        .timeout(std::time::Duration::from_secs(600))
         .user_agent(concat!("ultron/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| Error::General(format!("HTTP client: {e}")))?;

@@ -56,9 +56,13 @@ fn read_view(field: &str) -> CoreResult<NamesView> {
 }
 
 #[tauri::command]
-pub fn list_names(field: Option<String>) -> std::result::Result<NamesView, ApiError> {
-    let field = resolve_field(field).map_err(ApiError::from)?;
-    read_view(&field).map_err(ApiError::from)
+pub async fn list_names(field: Option<String>) -> std::result::Result<NamesView, ApiError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let field = resolve_field(field).map_err(ApiError::from)?;
+        read_view(&field).map_err(ApiError::from)
+    })
+    .await
+    .map_err(|e| ApiError::new("task_error", e.to_string()))?
 }
 
 #[derive(Debug, Deserialize)]

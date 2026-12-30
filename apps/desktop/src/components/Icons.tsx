@@ -351,86 +351,46 @@ export function BrandMark({ size = 34 }: { size?: number }) {
       <defs>
         <linearGradient
           id="ultron-obsidian"
-          x1="6"
+          x1="14"
           y1="4"
-          x2="58"
-          y2="62"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="#252a3a" />
-          <stop offset="0.5" stopColor="#11141f" />
-          <stop offset="1" stopColor="#05060b" />
-        </linearGradient>
-        <linearGradient
-          id="ultron-rim"
-          x1="4"
-          y1="4"
-          x2="60"
+          x2="50"
           y2="60"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor="#22d3ee" stopOpacity="0.8" />
-          <stop offset="0.5" stopColor="#5b6478" stopOpacity="0.3" />
-          <stop offset="1" stopColor="#ff2d55" stopOpacity="0.8" />
+          <stop stopColor="#1b2333" />
+          <stop offset="0.55" stopColor="#0c1018" />
+          <stop offset="1" stopColor="#070a0f" />
         </linearGradient>
         <linearGradient
-          id="ultron-crimson"
-          x1="14"
-          y1="10"
-          x2="52"
-          y2="56"
+          id="ultron-steel"
+          x1="15"
+          y1="15"
+          x2="49"
+          y2="49"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor="#ff5a36" />
-          <stop offset="0.55" stopColor="#ff2d55" />
-          <stop offset="1" stopColor="#c8102e" />
+          <stop stopColor="#ffffff" />
+          <stop offset="1" stopColor="#cbd4e3" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="15" fill="url(#ultron-obsidian)" />
+      <rect width="64" height="64" rx="14" fill="url(#ultron-obsidian)" />
       <rect
-        x="2.5"
-        y="2.5"
-        width="59"
-        height="59"
-        rx="13"
+        x="0.75"
+        y="0.75"
+        width="62.5"
+        height="62.5"
+        rx="13.25"
         fill="none"
-        stroke="url(#ultron-rim)"
-        strokeWidth="1.2"
+        stroke="#ffffff"
+        strokeOpacity="0.08"
+        strokeWidth="1.5"
       />
       <path
-        d="M32 10.5A21.5 21.5 0 0 1 50.6 21.2"
-        stroke="url(#ultron-crimson)"
-        strokeWidth="4.4"
-        strokeLinecap="round"
+        fill="url(#ultron-steel)"
+        fillRule="evenodd"
+        d="M15 15H49V35A14 14 0 0 1 35 49H29A14 14 0 0 1 15 35Z M23 15H41V35A6 6 0 0 1 35 41H29A6 6 0 0 1 23 35Z"
       />
-      <path
-        d="M32 53.5A21.5 21.5 0 0 1 13.4 42.8"
-        stroke="url(#ultron-crimson)"
-        strokeWidth="4.4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M16.5 29.5A15.6 15.6 0 0 1 28 17.8"
-        stroke="#22d3ee"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        opacity="0.9"
-      />
-      <path
-        d="M47.5 34.5A15.6 15.6 0 0 1 36 46.2"
-        stroke="#22d3ee"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        opacity="0.9"
-      />
-      <path
-        d="M22 22.5V34.5C22 40.2 25.8 44 32 44C38.2 44 42 40.2 42 34.5V22.5"
-        stroke="#e6ebf5"
-        strokeWidth="5.2"
-        strokeLinecap="round"
-      />
-      <path d="M32 28.5 36.2 34.5 32 40.5 27.8 34.5Z" fill="url(#ultron-crimson)" />
-      <circle cx="32" cy="34.5" r="1.5" fill="#22d3ee" />
+      <rect x="26" y="26" width="12" height="6" rx="3" fill="#e6243c" />
     </svg>
   );
 }

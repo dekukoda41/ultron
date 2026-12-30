@@ -1,7 +1,7 @@
 ### JetBrains Mono
 
 - Source: https://github.com/JetBrains/JetBrainsMono
-- Packaged via Fontsource (`@fontsource/...`)
+- Self-hosted subset from the upstream release
 - License: SIL Open Font License 1.1 (OFL-1.1)
 
 ```text
