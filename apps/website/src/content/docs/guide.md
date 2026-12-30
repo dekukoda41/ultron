@@ -12,8 +12,8 @@ Reading is local first. For PDFs, each page in the first `pdf.max_pages` pages (
 | Step | What happens | Cost | Setting |
 |---|---|---|---|
 | 1. Text layer | PDFium extracts text with reading-order and broken-character repair, then readability is scored. | Free, local | Always |
-| 2. Local OCR | The rendered page is read on the CPU with the PP-OCRv6 model pack. | Free, offline, ~0.5 s per page | `pdf.ocr`: `auto`, `on`, `off` |
-| 3. AI vision | Page images are sent to the configured multimodal model. | Provider price per image | `pdf.vision`: `auto`, `on`, `off` |
+| 2. Local OCR | The rendered page is read on the CPU with the PP-OCRv6 model pack. | Free, offline, ~0.5 s per page | `pdf.ocr`: `auto`, `true`, `false` (`on`/`off` accepted aliases) |
+| 3. AI vision | Page images are sent to the configured multimodal model. | Provider price per image | `pdf.vision`: `auto`, `true`, `false` (`on`/`off` accepted aliases) |
 
 `auto` runs OCR when the text score is below the threshold, and runs vision when the page is still below the threshold after OCR. Pages containing large pictures or drawings are capped at 0.75 so a logo or stamp is re-read by local OCR first; a clean text layer with a logo never goes to a paid vision model.
 

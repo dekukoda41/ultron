@@ -8,7 +8,7 @@ Thanks for using ULTRON. Here is where to look first and where to ask.
 - [Setup guide](https://dekukoda41.github.io/ultron/guide/) — install, first run, configuration and formats
 - [Providers & models](https://dekukoda41.github.io/ultron/providers/) — API keys, model discovery, connection tests and offline mode
 - [CLI & automation](https://dekukoda41.github.io/ultron/cli/) — commands, plans, JSON output and exit codes
-- [Troubleshooting](https://dekukoda41.github.io/ultron/guide/#troubleshooting) and `ultron <command> --help`
+- [Troubleshooting](https://dekukoda41.github.io/ultron/providers/#troubleshooting) and `ultron <command> --help`
 
 ## Ask a question or report a bug
 

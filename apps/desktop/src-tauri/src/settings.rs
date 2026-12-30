@@ -390,8 +390,10 @@ fn has_api_key_or_offline(tree: &Value, provider: &str) -> bool {
 }
 
 #[tauri::command]
-pub fn get_config() -> std::result::Result<ConfigView, ApiError> {
-    load_config_view().map_err(ApiError::from)
+pub async fn get_config() -> std::result::Result<ConfigView, ApiError> {
+    tauri::async_runtime::spawn_blocking(|| load_config_view().map_err(ApiError::from))
+        .await
+        .map_err(|e| ApiError::new("task_error", e.to_string()))?
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -438,7 +440,13 @@ fn toggle_yaml(value: &str) -> std::result::Result<String, ApiError> {
 }
 
 #[tauri::command]
-pub fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiError> {
+pub async fn save_config(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiError> {
+    tauri::async_runtime::spawn_blocking(move || save_config_sync(update))
+        .await
+        .map_err(|e| ApiError::new("task_error", e.to_string()))?
+}
+
+fn save_config_sync(update: ConfigUpdate) -> std::result::Result<ConfigView, ApiError> {
     let loc = config_location();
     let path = loc.path.clone();
     if let Some(parent) = path.parent()

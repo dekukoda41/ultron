@@ -1,80 +1,77 @@
-@import "@fontsource/anton/400.css";
-@import "@fontsource-variable/space-grotesk/index.css";
-@import "@fontsource-variable/jetbrains-mono/index.css";
-@import "@fontsource-variable/noto-sans-arabic/index.css";
+@import "./fonts.css";
 @import "./tokens.css";
 
-/* Map the ULTRON palette onto Starlight's design tokens for both themes. */
+/* Map the ULTRON obsidian palette onto Starlight tokens for both themes. */
 :root,
 :root[data-theme="dark"] {
-  --sl-color-bg: #0b0b0d;
-  --sl-color-bg-nav: #0d0d10;
-  --sl-color-bg-sidebar: #111116;
-  --sl-color-bg-inline-code: #1c1c24;
-  --sl-color-bg-accent: #c91432;
-  --sl-color-hairline: #2d2d36;
-  --sl-color-hairline-light: #23232b;
-  --sl-color-hairline-shade: #050506;
-  --sl-color-text: #f4efe4;
-  --sl-color-text-accent: #ffb3bd;
-  --sl-color-text-invert: #0b0b0d;
-  --sl-color-white: #f4efe4;
-  --sl-color-black: #0b0b0d;
-  --sl-color-gray-1: #f4efe4;
-  --sl-color-gray-2: #d8d1c4;
-  --sl-color-gray-3: #aba496;
-  --sl-color-gray-4: #7d776c;
-  --sl-color-gray-5: #3a3a45;
-  --sl-color-gray-6: #1c1c23;
-  --sl-color-gray-7: #131318;
-  --sl-color-accent-low: #3d0e19;
+  --sl-color-bg: #07090d;
+  --sl-color-bg-nav: #090c12;
+  --sl-color-bg-sidebar: #0a0e15;
+  --sl-color-bg-inline-code: #141c28;
+  --sl-color-bg-accent: #e6243c;
+  --sl-color-hairline: #1e2836;
+  --sl-color-hairline-light: #141c28;
+  --sl-color-hairline-shade: #05070a;
+  --sl-color-text: #eef2f6;
+  --sl-color-text-accent: #ff8a9b;
+  --sl-color-text-invert: #07090d;
+  --sl-color-white: #eef2f6;
+  --sl-color-black: #07090d;
+  --sl-color-gray-1: #eef2f6;
+  --sl-color-gray-2: #c6ceda;
+  --sl-color-gray-3: #a7b0be;
+  --sl-color-gray-4: #7d8898;
+  --sl-color-gray-5: #2e3b4e;
+  --sl-color-gray-6: #121925;
+  --sl-color-gray-7: #0c1017;
+  --sl-color-accent-low: #2d0c14;
   --sl-color-accent: #ff3d5a;
   --sl-color-accent-high: #ffb3bd;
-  --sl-color-orange-low: #3a260e;
-  --sl-color-orange: #f4c430;
-  --sl-color-orange-high: #ffe7a3;
-  --sl-color-green-low: #10301f;
+  --sl-color-orange-low: #2e2210;
+  --sl-color-orange: #f5c24b;
+  --sl-color-orange-high: #ffe6ad;
+  --sl-color-green-low: #0c2a1d;
   --sl-color-green: #3ddc97;
   --sl-color-green-high: #b9f3d9;
-  --sl-color-blue-low: #122b31;
-  --sl-color-blue: #22d3ee;
+  --sl-color-blue-low: #0c2830;
+  --sl-color-blue: #45d6e8;
   --sl-color-blue-high: #b5f2fb;
-  --sl-color-purple-low: #2a1736;
+  --sl-color-purple-low: #241634;
   --sl-color-purple: #d4a5ff;
   --sl-color-purple-high: #eed9ff;
-  --sl-color-red-low: #3d0e19;
+  --sl-color-red-low: #2d0c14;
   --sl-color-red: #ff3d5a;
   --sl-color-red-high: #ffb3bd;
-  --sl-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
-  --sl-shadow-md: 0 12px 30px -12px rgb(0 0 0 / 65%);
-  --sl-shadow-lg: 0 28px 60px -24px rgb(0 0 0 / 75%);
+  --sl-shadow-sm: 0 1px 2px rgb(0 0 0 / 45%);
+  --sl-shadow-md: 0 16px 40px -18px rgb(0 0 0 / 70%);
+  --sl-shadow-lg: 0 30px 70px -30px rgb(0 0 0 / 80%);
 }
 
 :root[data-theme="light"] {
-  --sl-color-bg: #f7f3ea;
-  --sl-color-bg-nav: #f7f3ea;
-  --sl-color-bg-sidebar: #efe8d9;
-  --sl-color-bg-inline-code: #e9e1d1;
-  --sl-color-bg-accent: #a30f26;
-  --sl-color-hairline: #d5ccba;
-  --sl-color-hairline-light: #e4dccd;
-  --sl-color-hairline-shade: #bdb29d;
-  --sl-color-text: #17171b;
-  --sl-color-text-accent: #a30f26;
-  --sl-color-text-invert: #fbf8f1;
-  --sl-color-white: #111114;
-  --sl-color-black: #f7f3ea;
-  --sl-color-gray-1: #17171b;
-  --sl-color-gray-2: #2e2e35;
-  --sl-color-gray-3: #5f594f;
-  --sl-color-gray-4: #817a6d;
-  --sl-color-gray-5: #c9bfab;
-  --sl-color-gray-6: #e9e1d1;
-  --sl-color-gray-7: #f1ebdf;
-  --sl-color-accent-low: #f7dde1;
-  --sl-color-accent: #a30f26;
-  --sl-color-accent-high: #6f0818;
-  --sl-color-orange-low: #fbedcd;
+  --sl-color-bg: #f4f6f8;
+  --sl-color-bg-nav: #f4f6f8;
+  --sl-color-bg-sidebar: #e9edf2;
+  --sl-color-bg-inline-code: #e3e8ef;
+  --sl-color-bg-accent: #b3122b;
+  --sl-color-hairline: #d3dae3;
+  --sl-color-hairline-light: #e2e7ee;
+  --sl-color-hairline-shade: #b8c2cf;
+  --sl-color-text: #0a0f16;
+  --sl-color-text-accent: #a81028;
+  --sl-color-text-invert: #fcfbf7;
+  --sl-color-white: #0a0f16;
+  --sl-color-black: #f4f6f8;
+  --sl-color-gray-1: #0a0f16;
+  --sl-color-gray-2: #273140;
+  --sl-color-gray-3: #4e5a6b;
+  --sl-color-gray-4: #6b7686;
+  --sl-color-gray-5: #c3ccd8;
+  --sl-color-gray-6: #e3e8ef;
+  --sl-color-gray-7: #eef2f6;
+  --sl-color-accent-low: #f8dbe1;
+  --sl-color-accent: #b3122b;
+  --sl-color-accent-high: #7d0b1e;
+  --sl-color-orange-low: #f9edcf;
   --sl-color-orange: #7a5200;
   --sl-color-orange-high: #543800;
   --sl-color-green-low: #dff3e8;
@@ -86,25 +83,30 @@
   --sl-color-purple-low: #efe2fc;
   --sl-color-purple: #5e2b8f;
   --sl-color-purple-high: #451f6b;
-  --sl-color-red-low: #f7dde1;
-  --sl-color-red: #a30f26;
-  --sl-color-red-high: #6f0818;
-  --sl-shadow-sm: 0 1px 2px rgb(17 17 20 / 10%);
-  --sl-shadow-md: 0 12px 30px -16px rgb(17 17 20 / 28%);
-  --sl-shadow-lg: 0 28px 60px -28px rgb(17 17 20 / 35%);
+  --sl-color-red-low: #f8dbe1;
+  --sl-color-red: #b3122b;
+  --sl-color-red-high: #7d0b1e;
+  --sl-shadow-sm: 0 1px 2px rgb(10 15 22 / 8%);
+  --sl-shadow-md: 0 14px 32px -18px rgb(10 15 22 / 25%);
+  --sl-shadow-lg: 0 28px 60px -28px rgb(10 15 22 / 32%);
 }
 
 :root {
+  color-scheme: dark;
   --sl-font: var(--font-body);
   --sl-font-mono: var(--font-mono);
   --sl-content-width: 52rem;
   --sl-sidebar-width: 17.5rem;
-  --sl-nav-height: 4.25rem;
+  --sl-nav-height: 4rem;
   --sl-nav-pad-x: 1.1rem;
   --sl-text-h1: 2.35rem;
   --sl-text-h2: 1.75rem;
   --sl-text-h3: 1.25rem;
-  --sl-line-height: 1.65;
+  --sl-line-height: 1.68;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @media (min-width: 50rem) {
@@ -123,8 +125,8 @@ h2,
 h3,
 h4,
 .site-title {
-  font-family: var(--font-body);
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
 }
 
 h1 {
@@ -133,7 +135,7 @@ h1 {
 
 h2 {
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .main-pane h2 {
@@ -153,16 +155,10 @@ h2 {
   text-decoration-thickness: 1px;
 }
 
-/* Header override */
+/* Header chrome */
 .header .brand {
   color: var(--sl-color-text);
   text-decoration: none;
-}
-
-.header .brand-word {
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  color: var(--sl-color-text);
 }
 
 /* Sidebar refinements */
@@ -229,20 +225,25 @@ starlight-toc a[aria-current="true"] {
 }
 
 .sl-link-button.primary {
-  background: var(--sl-color-accent);
-  border-color: var(--sl-color-accent);
-  color: #fff;
+  background: #c41632;
+  border-color: #c41632;
+  color: #fcfbf7;
   font-weight: 700;
 }
 
 .sl-link-button.primary:hover {
-  background: var(--sl-color-accent-high);
-  border-color: var(--sl-color-accent-high);
-  color: #fff;
+  background: #a81028;
+  border-color: #a81028;
+  color: #fcfbf7;
 }
 
 .sl-link-button.secondary {
   border-color: var(--sl-color-hairline-shade);
+  color: var(--sl-color-text);
+}
+
+.sl-link-button.secondary:hover {
+  border-color: var(--sl-color-accent);
   color: var(--sl-color-text);
 }
 
@@ -255,7 +256,6 @@ starlight-toc a[aria-current="true"] {
   font-size: 0.86rem;
 }
 
-/* Landing page is standalone; these tokens keep docs consistent if embedded. */
 .sl-markdown-content blockquote {
   border-inline-start: 3px solid var(--sl-color-accent);
   color: var(--sl-color-gray-2);
@@ -270,9 +270,9 @@ kbd {
   background: var(--sl-color-gray-6);
 }
 
-/* Arabic docs: Noto Sans Arabic body, relaxed leading and no letter-spacing on script. */
+/* Arabic docs: Kufi headings, Noto Sans Arabic body, relaxed leading. */
 html[lang="ar"] {
-  --sl-font: "Noto Sans Arabic Variable", "Noto Sans Arabic", system-ui, sans-serif;
+  --sl-font: "Noto Sans Arabic Variable", "Space Grotesk Variable", system-ui, sans-serif;
 }
 
 html[lang="ar"] body {
@@ -283,12 +283,14 @@ html[lang="ar"] h1,
 html[lang="ar"] h2,
 html[lang="ar"] h3,
 html[lang="ar"] h4,
-html[lang="ar"] .site-title {
+html[lang="ar"] .site-title,
+html[lang="ar"] .not-found h1 {
+  font-family: var(--font-display);
   letter-spacing: 0;
 }
 
 html[lang="ar"] h1 {
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 html[lang="ar"] h2,
@@ -316,14 +318,45 @@ samp {
   unicode-bidi: isolate;
 }
 
-/* Keep header controls tidy on small docs viewports. */
+/* Localized not-found page */
+.not-found {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 0 4rem;
+}
+
+.not-found h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  margin: 0 0 1rem;
+}
+
+html[lang="ar"] .not-found h1 {
+  line-height: 1.3;
+}
+
+.not-found p {
+  color: var(--sl-color-gray-2);
+  font-size: 1.08rem;
+  max-width: 38rem;
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
 @media (max-width: 50rem) {
   .docs-header .title-wrapper {
     min-width: 0;
   }
 }
 
-/* RTL: small optical corrections for custom docs chrome. */
 [dir="rtl"] .docs-header-links {
   padding-inline-start: 0;
 }
@@ -338,4 +371,15 @@ samp {
 
 starlight-menu-button button {
   color: var(--sl-color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

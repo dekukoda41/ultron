@@ -23,9 +23,13 @@ jobs:
   preflight:
     name: Verify release metadata
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -43,6 +47,12 @@ jobs:
             node scripts/verify-version.mjs
           fi
 
+      - name: Verify tag is on main
+        if: github.ref_type == 'tag'
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "${GITHUB_SHA}" origin/main
+
   build:
     name: Release build
     needs: preflight
@@ -57,8 +67,11 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       # gh release create --generate-notes needs a git repository with tags and history.
       - name: Checkout
@@ -73,6 +86,42 @@ jobs:
           path: release
           merge-multiple: true
 
+      - name: Verify complete release asset set
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          expected=(
+            "ULTRON-${VERSION}-linux-x64-portable.tar.gz"
+            "ULTRON-${VERSION}-linux-x64-cli.tar.gz"
+            "ultron-${VERSION}-linux-x64"
+            "ULTRON-${VERSION}-linux-x64.deb"
+            "ULTRON-${VERSION}-linux-x64.rpm"
+            "ULTRON-${VERSION}-linux-x64.AppImage"
+            "ULTRON-${VERSION}-windows-x64-portable.zip"
+            "ULTRON-${VERSION}-windows-x64-cli.zip"
+            "ultron-${VERSION}-windows-x64.exe"
+            "ULTRON-${VERSION}-windows-x64.msi"
+            "ULTRON-${VERSION}-windows-x64-setup.exe"
+            "ULTRON-${VERSION}-macos-arm64-portable.zip"
+            "ULTRON-${VERSION}-macos-arm64-cli.tar.gz"
+            "ultron-${VERSION}-macos-arm64"
+            "ULTRON-${VERSION}-macos-arm64.dmg"
+          )
+          actual="$(find release -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort)"
+          for file in "${expected[@]}"; do
+            if [[ ! -f "release/${file}" ]]; then
+              echo "Missing release asset: ${file}" >&2
+              exit 1
+            fi
+          done
+          if [[ "$(find release -maxdepth 1 -type f | wc -l)" -ne "${#expected[@]}" ]]; then
+            echo "Unexpected files in release artifact set:" >&2
+            printf '%s\n' "${actual}" >&2
+            exit 1
+          fi
+
       - name: Generate checksums
         run: |
           cd release
@@ -80,6 +129,11 @@ jobs:
             | LC_ALL=C sort \
             | xargs sha256sum > SHA256SUMS.txt
           cat SHA256SUMS.txt
+
+      - name: Attest release artifacts
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/*
 
       - name: Create or update draft release
         env:

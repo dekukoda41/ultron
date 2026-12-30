@@ -11,7 +11,7 @@ use quick_xml::events::{BytesStart, Event};
 
 use crate::{Error, Result};
 
-use super::office::{read_entry, resolve_general_ref, text_extraction};
+use super::office::{read_entry, read_zip_file, resolve_general_ref, text_extraction};
 use super::{ExtractConfig, Extraction};
 
 const CODE: &str = "xlsx_invalid";
@@ -22,7 +22,7 @@ const MAX_TOTAL_CHARS: usize = 250_000;
 
 /// Extract text from an `.xlsx` workbook.
 pub(super) fn extract_xlsx(path: &Path, cfg: &ExtractConfig) -> Result<Extraction> {
-    let bytes = std::fs::read(path).map_err(|e| Error::io(path, e))?;
+    let bytes = read_zip_file(path, CODE)?;
     let Some(workbook) = read_entry(&bytes, "xl/workbook.xml", CODE)? else {
         return Err(Error::Extract {
             code: CODE,

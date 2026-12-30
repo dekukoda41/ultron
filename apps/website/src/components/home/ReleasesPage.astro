@@ -14,21 +14,22 @@ const r = t.releases;
 <SiteLayout locale={locale} pagePath="releases/" title={r.metaTitle} description={r.description}>
   <div class="simple-page">
     <div class="shell">
-      <p class="eyebrow">{r.eyebrow}</p>
-      <h1>{r.title}</h1>
-      <p class="simple-lede">{r.lede}</p>
-
-      <div class="simple-actions">
-        <a class="btn btn-signal" href={SITE.release}>{r.primary.replace("{version}", SITE.version)} <span aria-hidden="true">↗</span></a>
-        <a class="btn btn-ghost" href={SITE.checksums}>{r.checksums}</a>
-        <a class="btn btn-ghost" href={SITE.releases}>{r.all}</a>
-      </div>
+      <header class="page-head">
+        <p class="eyebrow"><span>↓</span>{r.eyebrow}</p>
+        <h1>{r.title}</h1>
+        <p class="simple-lede">{r.lede}</p>
+        <div class="simple-actions">
+          <a class="btn btn-signal" href={SITE.release}>{r.primary.replace("{version}", SITE.version)} <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-ghost" href={SITE.checksums}>{r.checksums}</a>
+          <a class="btn btn-ghost" href={SITE.releases}>{r.all}</a>
+        </div>
+      </header>
 
       <div class="simple-grid">
         {r.cards.map((card) => (
           <article class="simple-card">
             <h2>{card.title}</h2>
-            <ul>
+            <ul role="list">
               {card.items.map((item) => <li>{item}</li>)}
             </ul>
           </article>

@@ -16,6 +16,7 @@ const en = {
     primaryAria: "Primary",
     mobileAria: "Mobile navigation",
     openNav: "Open navigation",
+    closeNav: "Close navigation",
     how: "How it works",
     privacy: "Privacy",
     features: "Features",
@@ -47,7 +48,7 @@ const en = {
       { label: "Amount", value: "EUR 4,258.80" },
     ],
     receiptFoot: "Reviewed in Workspace · nothing applied yet",
-    artCaption: ["Signal core / original artwork", "Status: scanning"],
+    artCaption: ["Abstract signal channel artwork", "Status: scanning"],
     stamp: "Local by default",
   },
   facts: [
@@ -291,7 +292,7 @@ const en = {
     footerAria: "Footer",
     bottom1: "ULTRON contributors. Source available under the MIT License.",
     bottom2:
-      "Original project artwork. Not affiliated with Marvel, Disney, or any AI provider named on this site. Provider names are trademarks of their respective owners.",
+      "Original abstract project artwork. Not affiliated with Marvel, Disney, or any AI provider named on this site. Provider names are trademarks of their respective owners.",
   },
   docsShell: {
     badge: "Docs",
@@ -301,7 +302,7 @@ const en = {
     source: "Source",
     notices: "Notices",
     footer:
-      "MIT License · Original synthetic artwork. Not affiliated with Marvel or any AI provider named in the app or docs.",
+      "MIT License · Original abstract artwork. Not affiliated with Marvel or any AI provider named in the app or docs.",
   },
   releases: {
     metaTitle: "Releases & downloads — ULTRON",
@@ -382,6 +383,7 @@ const fr: Dictionary = {
     primaryAria: "Navigation principale",
     mobileAria: "Navigation mobile",
     openNav: "Ouvrir la navigation",
+    closeNav: "Fermer la navigation",
     how: "Fonctionnement",
     privacy: "Confidentialité",
     features: "Fonctions",
@@ -413,7 +415,7 @@ const fr: Dictionary = {
       { label: "Montant", value: "4 258,80 EUR" },
     ],
     receiptFoot: "Vérifié dans l’espace de travail · rien n’est encore appliqué",
-    artCaption: ["Cœur signal / œuvre originale", "Statut : analyse"],
+    artCaption: ["Illustration abstraite du canal de signal", "Statut : analyse"],
     stamp: "Local par défaut",
   },
   facts: [
@@ -665,7 +667,7 @@ const fr: Dictionary = {
     footerAria: "Pied de page",
     bottom1: "Contributeurs ULTRON. Code source disponible sous licence MIT.",
     bottom2:
-      "Illustration originale du projet. Sans affiliation avec Marvel, Disney ou un fournisseur d’IA cité sur ce site. Les noms des fournisseurs sont des marques de leurs propriétaires respectifs.",
+      "Illustration abstraite originale du projet. Sans affiliation avec Marvel, Disney ou un fournisseur d’IA cité sur ce site. Les noms des fournisseurs sont des marques de leurs propriétaires respectifs.",
   },
   docsShell: {
     badge: "Docs",
@@ -675,7 +677,7 @@ const fr: Dictionary = {
     source: "Source",
     notices: "Mentions",
     footer:
-      "Licence MIT · Illustration synthétique originale. Sans affiliation avec Marvel ou un fournisseur d’IA cité dans l’application ou la documentation.",
+      "Licence MIT · Illustration abstraite originale. Sans affiliation avec Marvel ou un fournisseur d’IA cité dans l’application ou la documentation.",
   },
   releases: {
     metaTitle: "Versions et téléchargements — ULTRON",
@@ -754,6 +756,7 @@ const ar: Dictionary = {
     primaryAria: "التنقل الرئيسي",
     mobileAria: "قائمة الجوال",
     openNav: "فتح قائمة التنقل",
+    closeNav: "إغلاق قائمة التنقل",
     how: "كيف يعمل",
     privacy: "الخصوصية",
     features: "المزايا",
@@ -785,7 +788,7 @@ const ar: Dictionary = {
       { label: "المبلغ", value: "4,258.80 EUR" },
     ],
     receiptFoot: "روعي في مساحة العمل · لم يُطبَّق أي تغيير بعد",
-    artCaption: ["نواة الإشارة / عمل فني أصلي", "الحالة: يمسح"],
+    artCaption: ["عمل فني تجريدي لقناة الإشارة", "الحالة: يمسح"],
     stamp: "محلي افتراضيًا",
   },
   facts: [
@@ -1027,7 +1030,7 @@ const ar: Dictionary = {
     footerAria: "تذييل الصفحة",
     bottom1: "مساهمو ULTRON. الشفرة المصدرية متاحة بموجب رخصة MIT.",
     bottom2:
-      "عمل فني أصلي للمشروع. لا ارتباط مع Marvel أو Disney أو أي مزوّد ذكاء اصطناعي مذكور في هذا الموقع. أسماء المزوّدين علامات تجارية لأصحابها.",
+      "عمل فني تجريدي أصلي للمشروع. لا ارتباط مع Marvel أو Disney أو أي مزوّد ذكاء اصطناعي مذكور في هذا الموقع. أسماء المزوّدين علامات تجارية لأصحابها.",
   },
   docsShell: {
     badge: "التوثيق",
@@ -1037,7 +1040,7 @@ const ar: Dictionary = {
     source: "المصدر",
     notices: "الإشعارات",
     footer:
-      "رخصة MIT · عمل فني اصطناعي أصلي. لا ارتباط مع Marvel أو أي مزوّد ذكاء اصطناعي مذكور في التطبيق أو التوثيق.",
+      "رخصة MIT · عمل فني تجريدي أصلي. لا ارتباط مع Marvel أو أي مزوّد ذكاء اصطناعي مذكور في التطبيق أو التوثيق.",
   },
   releases: {
     metaTitle: "الإصدارات والتنزيلات — ULTRON",

@@ -1,7 +1,7 @@
 ### Noto Kufi Arabic
 
 - Source: https://github.com/notofonts/arabic
-- Packaged via Fontsource (`@fontsource-variable/noto-kufi-arabic`)
+- Self-hosted subset from the upstream release
 - License: SIL Open Font License 1.1 (OFL-1.1)
 
 ```text

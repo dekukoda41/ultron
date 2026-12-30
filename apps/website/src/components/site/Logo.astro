@@ -12,7 +12,7 @@ const { wordmark = true, class: className = "", locale = "en" } = Astro.props;
 ---
 
 <a class:list={["brand", className]} href={localizedHref(locale)} aria-label="ULTRON">
-  <img src={href("icon.svg")} alt="" width="34" height="34" />
+  <img src={href("icon.svg")} alt="" width="32" height="32" />
   {wordmark && <span class="brand-word">ULTRON</span>}
 </a>
 
@@ -20,20 +20,26 @@ const { wordmark = true, class: className = "", locale = "en" } = Astro.props;
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.65rem;
     color: inherit;
     text-decoration: none;
     line-height: 1;
+    border-radius: var(--radius-sm);
+  }
+  .brand:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
   .brand img {
     display: block;
     border-radius: 7px;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
   }
   .brand-word {
-    font-family: "Anton", "Arial Narrow", sans-serif;
-    font-size: 1.55rem;
-    letter-spacing: 0.045em;
+    font-family: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    transform: translateY(1px);
   }
 </style>

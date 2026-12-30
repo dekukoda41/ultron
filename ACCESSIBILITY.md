@@ -15,7 +15,8 @@ This file records what the project does today, how to test it, and where gaps re
 - **Direction and language**: Arabic switches the interface to `dir="rtl"`; layout uses logical CSS properties.
 - **Motion**: animations and smooth scrolling respect `prefers-reduced-motion`. Status messages are announced through
   polite live regions where practical.
-- **Colour**: the website palette was checked for WCAG AA text and focus contrast. The desktop app shares the palette; contrast is reviewed when its tokens change, but has not been exhaustively checked on every screen.
+- **Colour**: both the website and desktop palettes were adjusted for WCAG AA text and focus contrast (deep signal red for primary controls, tuned muted text, cyan focus rings, distinct light/dark tokens). Contrast is reviewed when tokens change, but has not been exhaustively audited on every screen.
+- **Website**: landing pages and docs use one `h1` per page, localized 404 pages with `noindex`, a focus-trapped mobile navigation drawer that closes on Escape/outside click/resize, RTL logical properties and self-hosted subset fonts. Build validation enforces links, fragments, metadata and accessibility-adjacent structural rules.
 
 ## Known limitations
 

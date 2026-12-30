@@ -41,6 +41,7 @@ jobs:
   plan:
     name: Plan build matrix
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
@@ -53,7 +54,7 @@ jobs:
           const fs = require('node:fs');
           const platforms = {
             'linux-x64': 'ubuntu-24.04',
-            'windows-x64': 'windows-latest',
+            'windows-x64': 'windows-2025',
             // ONNX Runtime (ocr feature) has no x86_64 macOS prebuilt binary;
             // Apple Silicon is the supported macOS target. macos-15 is the
             // generally available arm64 pool; macos-26 still has very limited
@@ -88,6 +89,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Linux desktop dependencies
         if: runner.os == 'Linux'
@@ -129,8 +132,10 @@ jobs:
       - name: Prepare ONNX Runtime target directories (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          MODE: ${{ inputs.mode }}
         run: |
-          $root = if ("${{ inputs.mode }}" -eq "release") { "target/release/build" } else { "target/debug/build" }
+          $root = if ($env:MODE -eq "release") { "target/release/build" } else { "target/debug/build" }
           New-Item -ItemType Directory -Force -Path "$root/examples", "$root/deps" | Out-Null
 
       - name: Build desktop application (debug, no bundles)
@@ -159,6 +164,31 @@ jobs:
             --platform "${PLATFORM}" \
             --version "${VERSION}" \
             --out dist-assets
+
+      - name: Verify lockfiles stayed unchanged
+        if: inputs.mode == 'test' || inputs.mode == 'release'
+        shell: bash
+        run: git diff --exit-code -- Cargo.lock apps/desktop/package-lock.json
+
+      - name: Smoke-test Windows portable archive
+        if: matrix.platform == 'windows-x64' && inputs.mode == 'release'
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist-assets -Filter "ULTRON-*-windows-x64-portable.zip" | Select-Object -First 1
+          if (-not $zip) { throw "Portable Windows archive was not produced" }
+          $extract = Join-Path $env:RUNNER_TEMP "ultron-smoke"
+          Remove-Item -Recurse -Force $extract -ErrorAction SilentlyContinue
+          Expand-Archive -Path $zip.FullName -DestinationPath $extract
+          $app = Get-ChildItem $extract -Recurse -Filter "ULTRON.exe" | Select-Object -First 1
+          $cli = Get-ChildItem $extract -Recurse -Filter "ultron-cli.exe" | Select-Object -First 1
+          $pdf = Get-ChildItem $extract -Recurse -Filter "pdfium.dll" | Select-Object -First 1
+          if (-not $app -or -not $cli -or -not $pdf) { throw "Portable archive is missing required binaries" }
+          if ((Get-FileHash $app.FullName).Hash -eq (Get-FileHash $cli.FullName).Hash) {
+            throw "Desktop and CLI binaries in the portable archive are identical"
+          }
+          $proc = Start-Process -FilePath $app.FullName -ArgumentList "--smoke-test" -PassThru -Wait
+          if ($proc.ExitCode -ne 0) { throw "ULTRON.exe smoke test exited with $($proc.ExitCode)" }
+          Write-Host "Windows portable archive smoke test passed."
 
       - name: Upload build artifacts
         if: inputs.mode == 'release' && inputs.upload_artifacts

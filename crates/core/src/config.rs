@@ -561,12 +561,26 @@ pub fn parse_yaml(text: &str) -> std::result::Result<Value, String> {
     serde_saphyr::from_str_with_options::<Value>(text, options).map_err(|e| e.to_string())
 }
 
-/// `KEY=VALUE` pairs from `.env` beside the config (never applied to the process env).
-pub fn read_dotenv(config_path: &Path) -> HashMap<String, String> {
+/// Parse `KEY=VALUE` pairs from `.env` beside the config, surfacing malformed
+/// lines instead of silently dropping them. Never applied to the process env.
+pub fn try_read_dotenv(config_path: &Path) -> std::result::Result<HashMap<String, String>, String> {
     let path = config_dir_of(config_path).join(".env");
-    dotenvy::from_path_iter(&path)
-        .map(|it| it.flatten().collect())
-        .unwrap_or_default()
+    if !path.exists() {
+        return Ok(HashMap::new());
+    }
+    let iter = dotenvy::from_path_iter(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut map = HashMap::new();
+    for item in iter {
+        let (key, value) = item.map_err(|e| format!("{}: {e}", path.display()))?;
+        map.insert(key, value);
+    }
+    Ok(map)
+}
+
+/// `KEY=VALUE` pairs from `.env` beside the config; malformed lines are
+/// ignored for callers that only need a best-effort lookup.
+pub fn read_dotenv(config_path: &Path) -> HashMap<String, String> {
+    try_read_dotenv(config_path).unwrap_or_default()
 }
 
 /// Load with the process environment; `.env` beside the config fills gaps only.
@@ -578,7 +592,7 @@ pub fn load(path: &Path) -> Result<LoadedConfig> {
 /// `${VAR}` expansion, as if the file said so (a new provider brings its own
 /// key variable, see [`apply_overrides`]).
 pub fn load_with_overrides(path: &Path, o: &Overrides) -> Result<LoadedConfig> {
-    let dotenv = read_dotenv(path);
+    let dotenv = try_read_dotenv(path).map_err(Error::config)?;
     load_inner(path, o, &|name| {
         std::env::var(name)
             .ok()
@@ -933,20 +947,21 @@ pub fn provider_issues(config: &Value) -> Vec<Issue> {
 }
 
 fn is_http_url(s: &str) -> bool {
-    let Some((scheme, rest)) = s.split_once("://") else {
-        return false;
-    };
-    if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
+    if s.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return false;
     }
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let authority = authority.rsplit('@').next().unwrap_or("");
-    let host = if let Some(v6) = authority.strip_prefix('[') {
-        v6.split(']').next().unwrap_or("")
-    } else {
-        authority.split(':').next().unwrap_or("")
+    let Ok(url) = reqwest::Url::parse(s) else {
+        return false;
     };
-    !host.is_empty() && !host.chars().any(char::is_whitespace)
+    matches!(url.scheme(), "http" | "https") && url.host_str().is_some()
+}
+
+/// Cloud endpoints must use HTTPS so API keys never travel in clear text.
+/// Plain HTTP stays available for loopback/LAN Ollama-style servers.
+fn is_secure_or_local_url(s: &str) -> bool {
+    reqwest::Url::parse(s)
+        .map(|u| u.scheme() == "https" || (u.scheme() == "http" && is_local_url(s)))
+        .unwrap_or(false)
 }
 
 fn int_in_u32(config: &Value, section: &str, key: &str) -> Option<u32> {
@@ -974,6 +989,14 @@ pub fn validate_base(config: &Value, profile_override: Option<&str>) -> Validati
                 format!("ai.base_url must be an http:// or https:// URL, got {base_url:?}"),
             )
             .hint("Leave empty for the provider default, or enter a full endpoint URL."),
+        );
+    } else if !base_url.is_empty() && !is_secure_or_local_url(base_url) {
+        issues.push(
+            Issue::error(
+                "ai.base_url",
+                format!("ai.base_url must use https:// for remote endpoints, got {base_url:?}"),
+            )
+            .hint("Plain http:// is only accepted for localhost or private-network servers such as Ollama."),
         );
     }
     if let Some(temp) = config
@@ -1481,7 +1504,9 @@ pub fn settings(tree: &Value, profile_override: Option<&str>) -> Result<Settings
 // Network locality
 // ---------------------------------------------------------------------------
 
-/// Loopback, private (RFC 1918 / ULA) or link-local address.
+/// Loopback or private (RFC 1918 / ULA) address. Link-local ranges are
+/// deliberately excluded: 169.254.0.0/16 and fe80::/10 include cloud
+/// metadata endpoints, which offline mode must never contact.
 pub fn is_local_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => is_local_v4(v4),
@@ -1490,13 +1515,13 @@ pub fn is_local_ip(ip: IpAddr) -> bool {
                 return is_local_v4(v4);
             }
             let seg0 = v6.segments()[0];
-            v6 == Ipv6Addr::LOCALHOST || (seg0 & 0xfe00) == 0xfc00 || (seg0 & 0xffc0) == 0xfe80
+            v6 == Ipv6Addr::LOCALHOST || (seg0 & 0xfe00) == 0xfc00
         }
     }
 }
 
 fn is_local_v4(ip: Ipv4Addr) -> bool {
-    ip.is_loopback() || ip.is_private() || ip.is_link_local()
+    ip.is_loopback() || ip.is_private()
 }
 
 /// Local host *name* (not an IP literal): `localhost`, `*.localhost`, mDNS
@@ -1579,9 +1604,9 @@ mod tests {
             ("http://10.0.0.5", true),
             ("http://172.16.4.1", true),
             ("http://172.32.0.1", false),
-            ("http://169.254.1.1", true),
+            ("http://169.254.1.1", false),
             ("http://[fd00::1]/", true),
-            ("http://[fe80::1]/", true),
+            ("http://[fe80::1]/", false),
             ("http://[::ffff:192.168.0.1]/", true),
             ("http://nas.local:11434", true),
             ("http://box.lan", true),
@@ -2250,6 +2275,10 @@ mod tests {
         let cases = [
             (
                 json!({"ai": {"base_url": "ftp://example.com"}}),
+                "ai.base_url",
+            ),
+            (
+                json!({"ai": {"base_url": "http://example.com/v1"}}),
                 "ai.base_url",
             ),
             (json!({"ai": {"temperature": 3.0}}), "ai.temperature"),

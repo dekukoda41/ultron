@@ -8,31 +8,35 @@ interface Props {
 const { locale = "en" } = Astro.props;
 const t = getDictionary(locale);
 const r = t.release;
+const andWord = locale === "en" ? "and" : locale === "fr" ? "et" : "و";
 ---
 
 <section class="release" aria-labelledby="release-title">
-  <div class="shell release-grid">
-    <div class="release-copy">
-      <p class="eyebrow eyebrow-light">{r.eyebrow}</p>
-      <h2 id="release-title">{r.titlePrefix} <span dir="ltr" class="version-inline">v{SITE.version}</span>{r.titleSuffix}</h2>
-      <p>{r.body}</p>
-      <div class="release-actions">
-        <a class="btn btn-paper" href={SITE.release}>
-          {r.primary}
-          <span aria-hidden="true">↗</span>
-        </a>
-        <a class="btn btn-outline-light" href={localizedHref(locale, "releases/")}>{r.secondary}</a>
+  <div class="shell">
+    <div class="release-panel">
+      <div class="release-glow" aria-hidden="true"></div>
+      <div class="release-copy">
+        <p class="eyebrow eyebrow-light"><span>08</span>{r.eyebrow}</p>
+        <h2 id="release-title">{r.titlePrefix} <span dir="ltr" class="version-inline">v{SITE.version}</span>{r.titleSuffix}</h2>
+        <p>{r.body}</p>
+        <div class="release-actions">
+          <a class="btn btn-signal" href={SITE.release}>
+            {r.primary}
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a class="btn btn-ghost" href={localizedHref(locale, "releases/")}>{r.secondary}</a>
+        </div>
       </div>
+      <ul class="release-matrix" role="list">
+        {r.matrix.map((item) => (
+          <li>
+            <span class="os-tag">{item.os}</span>
+            <strong dir="ltr">{item.platform}</strong>
+            <span class="format-tags">{item.tags.map((tag) => <i>{tag}</i>)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
-    <ul class="release-matrix" role="list">
-      {r.matrix.map((item) => (
-        <li>
-          <span class="os-tag">{item.os}</span>
-          <strong dir="ltr">{item.platform}</strong>
-          <span class="format-tags">{item.tags.map((tag) => <i>{tag}</i>)}</span>
-        </li>
-      ))}
-    </ul>
   </div>
 </section>
 
@@ -40,7 +44,7 @@ const r = t.release;
   <div class="shell">
     <p>
       <strong>{r.disclaimerStrong}</strong> {r.disclaimerBefore}
-      <a href={SITE.checksums}>SHA256SUMS.txt</a> {locale === "en" ? "and" : locale === "fr" ? "et" : "و"}
+      <a href={SITE.checksums}>SHA256SUMS.txt</a> {andWord}
       <a href={SITE.release}>{r.disclaimerNotes}</a>. {r.disclaimerAfter}
     </p>
   </div>

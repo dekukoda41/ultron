@@ -575,7 +575,7 @@ fn get_json(
         .find_map(|h| resp_headers.get(*h).and_then(|v| v.to_str().ok()))
         .map(str::to_string);
     let retry_after = parse_retry_after(&resp_headers);
-    let text = resp.text().map_err(|e| {
+    let text = read_body_text(resp).map_err(|e| {
         ProviderError::new(ErrorKind::Unavailable, label, format!("reading body: {e}"))
             .with_request_id(request_id.clone())
     })?;
@@ -854,7 +854,7 @@ pub(crate) fn png_data_url(bytes: &[u8]) -> String {
 }
 
 /// DNS resolver for offline mode: system resolution, then every address must
-/// be loopback/private/link-local, otherwise the connection is refused.
+/// be loopback or private-range, otherwise the connection is refused.
 struct LocalOnlyResolver;
 
 impl reqwest::dns::Resolve for LocalOnlyResolver {
@@ -898,11 +898,11 @@ pub(crate) fn http_client(
     let mut b = reqwest::blocking::Client::builder()
         .timeout(timeout)
         .connect_timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
         .user_agent(concat!("ultron/", env!("CARGO_PKG_VERSION")));
     if privacy == Privacy::Offline {
         b = b
             .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
             .dns_resolver(std::sync::Arc::new(LocalOnlyResolver));
     }
     let client = b.build().map_err(|e| {
@@ -912,6 +912,23 @@ pub(crate) fn http_client(
         return Ok(map.entry(key).or_insert(client).clone());
     }
     Ok(client)
+}
+
+/// Largest provider response body accepted (16 MiB) to bound memory use.
+const MAX_RESPONSE_BYTES: u64 = 16 * 1024 * 1024;
+
+/// Read a response body with a hard ceiling instead of buffering unbounded text.
+fn read_body_text(resp: reqwest::blocking::Response) -> std::io::Result<String> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    resp.take(MAX_RESPONSE_BYTES + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_RESPONSE_BYTES {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "response body exceeds 16 MiB limit",
+        ));
+    }
+    String::from_utf8(bytes).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
 /// POST with bounded retries. Returns the 2xx body and the number of requests made.
@@ -984,7 +1001,7 @@ fn send_once(
         .find_map(|h| headers.get(*h).and_then(|v| v.to_str().ok()))
         .map(str::to_string);
     let retry_after = parse_retry_after(&headers);
-    let text = resp.text().map_err(|e| {
+    let text = read_body_text(resp).map_err(|e| {
         ProviderError::new(ErrorKind::Unavailable, label, format!("reading body: {e}"))
             .with_request_id(request_id.clone())
     })?;

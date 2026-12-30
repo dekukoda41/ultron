@@ -2,6 +2,33 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capabilities for the ULTRON main window",
-  "windows": ["main"],
-  "permissions": ["core:default", "dialog:default", "opener:default"]
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:default",
+    "core:webview:default",
+    "dialog:allow-open",
+    "opener:allow-reveal-item-in-dir",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://platform.openai.com/api-keys"
+        },
+        {
+          "url": "https://console.anthropic.com/settings/keys"
+        },
+        {
+          "url": "https://aistudio.google.com/apikey"
+        },
+        {
+          "url": "https://console.x.ai/*"
+        },
+        {
+          "url": "https://ollama.com/download"
+        }
+      ]
+    }
+  ]
 }

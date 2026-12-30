@@ -12,8 +12,8 @@ La lecture se fait d'abord localement. Pour les PDF, chaque page parmi les `pdf.
 | Étape | Ce qui se passe | Coût | Paramètre |
 |---|---|---|---|
 | 1. Couche de texte | PDFium extrait le texte avec correction de l'ordre de lecture et des caractères corrompus, puis la lisibilité est évaluée. | Gratuit, local | Toujours |
-| 2. OCR local | La page rendue est lue sur le processeur avec le pack de modèles PP-OCRv6. | Gratuit, hors ligne, ~0,5 s par page | `pdf.ocr` : `auto`, `on`, `off` |
-| 3. Vision IA | Les images des pages sont envoyées au modèle multimodal configuré. | Tarif du fournisseur par image | `pdf.vision` : `auto`, `on`, `off` |
+| 2. OCR local | La page rendue est lue sur le processeur avec le pack de modèles PP-OCRv6. | Gratuit, hors ligne, ~0,5 s par page | `pdf.ocr` : `auto`, `true`, `false` (`on`/`off` acceptés comme alias) |
+| 3. Vision IA | Les images des pages sont envoyées au modèle multimodal configuré. | Tarif du fournisseur par image | `pdf.vision` : `auto`, `true`, `false` (`on`/`off` acceptés comme alias) |
 
 `auto` lance l'OCR lorsque le score de texte est inférieur au seuil, puis la vision lorsque la page reste sous le seuil après l'OCR. Les pages contenant de grandes images ou des dessins sont plafonnées à 0,75 afin qu'un logo ou un tampon soit d'abord relu par l'OCR local ; une couche de texte propre comportant un logo n'est jamais envoyée à un modèle de vision payant.
 

@@ -1,7 +1,7 @@
 ---
 import { type Locale, getDictionary } from "../../i18n/landing";
 import { SITE, localizedHref } from "../../lib/urls";
-import SentinelArt from "../site/SentinelArt.astro";
+import ScanChannel from "../site/ScanChannel.astro";
 
 interface Props {
   locale?: Locale;
@@ -12,15 +12,25 @@ const hero = t.hero;
 ---
 
 <section class="hero" aria-labelledby="hero-title">
+  <div class="hero-backdrop" aria-hidden="true"></div>
   <div class="shell hero-grid">
     <div class="hero-copy">
-      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> v{SITE.version} · {hero.beta}</p>
-      <h1 id="hero-title">{hero.titleLine1}<br /><span class="hero-accent">{hero.accent}</span></h1>
+      <p class="hero-chip">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span dir="ltr">v{SITE.version}</span>
+        <span class="chip-sep" aria-hidden="true">/</span>
+        <span>{hero.beta}</span>
+      </p>
+      <h1 id="hero-title">
+        {hero.titleLine1}
+        <br />
+        <span class="hero-accent">{hero.accent}</span>
+      </h1>
       <p class="hero-lede">{hero.lede}</p>
       <div class="hero-actions">
         <a class="btn btn-signal" href={localizedHref(locale, "releases/")}>
           {hero.download}
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4L6 9M4 17h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4L6 9M4 17h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </a>
         <a class="btn btn-ghost" href={localizedHref(locale, "guide/")}>
           {hero.guide}
@@ -28,15 +38,29 @@ const hero = t.hero;
         </a>
       </div>
       <ul class="hero-points" role="list">
-        {hero.points.map((point) => <li>{point}</li>)}
+        {hero.points.map((point) => (
+          <li>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span>{point}</span>
+          </li>
+        ))}
       </ul>
     </div>
 
     <div class="hero-stage">
+      <figure class="hero-figure">
+        <ScanChannel locale={locale} />
+        <figcaption class="hero-caption">
+          <span>{hero.artCaption[0]}</span>
+          <span class="caption-status">{hero.artCaption[1]}</span>
+        </figcaption>
+      </figure>
+
       <article class="receipt" aria-label={hero.receiptAria}>
+        <div class="receipt-glow" aria-hidden="true"></div>
         <header class="receipt-head">
           <span class="receipt-kicker">{hero.receiptKicker}</span>
-          <span class="status-pill"><span class="status-dot" aria-hidden="true"></span> {hero.receiptStatus}</span>
+          <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>{hero.receiptStatus}</span>
         </header>
 
         <div class="receipt-route">
@@ -46,7 +70,8 @@ const hero = t.hero;
           </div>
           <div class="route-arrow" aria-hidden="true">
             <span></span>
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v15m0 0 6-6m-6 6-6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 4v15m0 0 6-6m-6 6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span></span>
           </div>
           <div class="route-row route-new">
             <span class="route-tag route-tag-red">{hero.afterTag}</span>
@@ -66,15 +91,7 @@ const hero = t.hero;
         </footer>
       </article>
 
-      <figure class="hero-art">
-        <SentinelArt />
-        <figcaption>
-          <span>{hero.artCaption[0]}</span>
-          <span>{hero.artCaption[1]}</span>
-        </figcaption>
-      </figure>
-
-      <div class="hero-stamp" aria-hidden="true">{hero.stamp}</div>
+      <p class="hero-stamp"><span class="pulse-dot" aria-hidden="true"></span>{hero.stamp}</p>
     </div>
   </div>
 </section>

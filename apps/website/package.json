@@ -14,11 +14,6 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.4",
-    "@fontsource-variable/jetbrains-mono": "^6.0.1",
-    "@fontsource-variable/noto-kufi-arabic": "^6.0.0",
-    "@fontsource-variable/noto-sans-arabic": "^6.0.0",
-    "@fontsource-variable/space-grotesk": "^6.0.1",
-    "@fontsource/anton": "^6.0.1",
     "astro": "^7.5.4"
   },
   "overrides": {
@@ -29,5 +24,8 @@
     "@astrojs/check": "^0.9.12",
     "@biomejs/biome": "^2.6.12",
     "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

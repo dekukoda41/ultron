@@ -1,0 +1,197 @@
+---
+import { type Locale, getDictionary } from "../../i18n/landing";
+
+interface Props {
+  locale?: Locale;
+}
+const { locale = "en" } = Astro.props;
+const t = getDictionary(locale);
+const uid = `scan-${locale}`;
+---
+
+<svg
+  class="scan-channel"
+  viewBox="0 0 560 560"
+  role="img"
+  aria-labelledby={`${uid}-title`}
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title id={`${uid}-title`}>{t.hero.artCaption[0]}</title>
+  <defs>
+    <linearGradient id={`${uid}-steel`} x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f7fb" stop-opacity="0.92"></stop>
+      <stop offset="1" stop-color="#8e9bb0" stop-opacity="0.55"></stop>
+    </linearGradient>
+    <linearGradient id={`${uid}-red`} x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5c70" stop-opacity="0"></stop>
+      <stop offset="0.5" stop-color="#ff5c70"></stop>
+      <stop offset="1" stop-color="#e6243c" stop-opacity="0"></stop>
+    </linearGradient>
+    <radialGradient id={`${uid}-glow`} cx="50%" cy="46%" r="52%">
+      <stop offset="0" stop-color="#e6243c" stop-opacity="0.2"></stop>
+      <stop offset="0.55" stop-color="#45d6e8" stop-opacity="0.07"></stop>
+      <stop offset="1" stop-color="#07090d" stop-opacity="0"></stop>
+    </radialGradient>
+    <pattern id={`${uid}-grid`} width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#45d6e8" stroke-opacity="0.08" stroke-width="1"></path>
+    </pattern>
+    <clipPath id={`${uid}-disc`}>
+      <circle cx="280" cy="280" r="232"></circle>
+    </clipPath>
+  </defs>
+
+  <!-- Atmosphere and calibration grid -->
+  <circle cx="280" cy="280" r="232" fill={`url(#${uid}-glow)`}></circle>
+  <g clip-path={`url(#${uid}-disc)`}>
+    <rect x="48" y="48" width="464" height="464" fill={`url(#${uid}-grid)`}></rect>
+  </g>
+
+  <!-- Outer reticle: segmented rings and registration ticks -->
+  <g class="sc-ring sc-ring-outer" fill="none">
+    <circle cx="280" cy="280" r="236" stroke="#2e3b4e" stroke-width="1"></circle>
+    <circle
+      cx="280"
+      cy="280"
+      r="220"
+      stroke="#45d6e8"
+      stroke-opacity="0.55"
+      stroke-width="2"
+      stroke-dasharray="120 40 18 40 64 40"
+    ></circle>
+    <circle
+      cx="280"
+      cy="280"
+      r="198"
+      stroke="#ff5c70"
+      stroke-opacity="0.5"
+      stroke-width="1.5"
+      stroke-dasharray="4 18"
+    ></circle>
+  </g>
+  <g class="sc-ring sc-ring-inner" fill="none">
+    <circle
+      cx="280"
+      cy="280"
+      r="168"
+      stroke="#eef2f6"
+      stroke-opacity="0.22"
+      stroke-width="1"
+      stroke-dasharray="42 26"
+    ></circle>
+  </g>
+  <g stroke="#a7b0be" stroke-opacity="0.6" stroke-width="1" stroke-linecap="square">
+    <path d="M280 30v18M280 512v18M30 280h18M512 280h18"></path>
+    <path d="M67 67l12 12M493 67l-12 12M67 493l12-12M493 493l-12-12"></path>
+  </g>
+
+  <!-- Abstract routing channel: two gate pillars and a signal slit -->
+  <g fill="none">
+    <path
+      d="M188 152h-26v176a84 84 0 0 0 84 84h68a84 84 0 0 0 84-84V152h-26"
+      stroke={`url(#${uid}-steel)`}
+      stroke-width="14"
+      stroke-linejoin="round"
+    ></path>
+    <path
+      d="M188 152h-26v176a84 84 0 0 0 84 84h68a84 84 0 0 0 84-84V152h-26"
+      stroke="#07090d"
+      stroke-opacity="0.7"
+      stroke-width="3"
+      stroke-linejoin="round"
+    ></path>
+    <path d="M162 152v-16M398 152v-16" stroke="#45d6e8" stroke-width="2"></path>
+    <rect x="244" y="336" width="72" height="18" rx="9" fill="#e6243c" class="sc-slit"></rect>
+  </g>
+
+  <!-- Document strata: folded-corner sheets passing through the channel -->
+  <g class="sc-sheet sc-sheet-back" fill="#121925" stroke="#2e3b4e">
+    <path d="M316 196h62l26 26v84h-88z"></path>
+  </g>
+  <g class="sc-sheet sc-sheet-front">
+    <path d="M206 176h84l28 28v112h-112z" fill="#0c1017" stroke="#45d6e8" stroke-opacity="0.55"></path>
+    <path d="M290 176v28h28" fill="none" stroke="#45d6e8" stroke-opacity="0.55"></path>
+    <g stroke="#a7b0be" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round">
+      <path d="M228 228h68M228 246h52M228 264h60M228 282h40"></path>
+    </g>
+    <circle cx="248" cy="302" r="3" fill="#e6243c"></circle>
+  </g>
+
+  <!-- Scan sweep and measurement callouts -->
+  <g class="sc-sweep">
+    <rect x="196" y="196" width="132" height="2" fill={`url(#${uid}-red)`}></rect>
+  </g>
+  <g
+    fill="#7d8898"
+    font-family="JetBrains Mono Variable, monospace"
+    font-size="9"
+    letter-spacing="0.14em"
+  >
+    <text x="64" y="90">RETICLE / 04</text>
+    <text x="424" y="90">CH-02</text>
+    <text x="64" y="488">READ · EXTRACT</text>
+    <text x="404" y="488">REVIEW · APPLY</text>
+  </g>
+  <g stroke="#e6243c" stroke-width="1.5" fill="none">
+    <path d="M420 152h22v-22M140 404v22h22"></path>
+  </g>
+</svg>
+
+<style>
+  .scan-channel {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .sc-ring-outer {
+    transform-origin: 280px 280px;
+    animation: sc-spin 96s linear infinite;
+  }
+  .sc-ring-inner {
+    transform-origin: 280px 280px;
+    animation: sc-spin 64s linear infinite reverse;
+  }
+  .sc-sweep {
+    animation: sc-sweep 6.5s ease-in-out infinite;
+  }
+  .sc-slit {
+    filter: drop-shadow(0 0 8px rgb(230 36 60 / 0.75));
+  }
+  .sc-sheet-front {
+    animation: sc-float 7s ease-in-out infinite;
+  }
+  @keyframes sc-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes sc-sweep {
+    0%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.35;
+    }
+    50% {
+      transform: translateY(108px);
+      opacity: 0.95;
+    }
+  }
+  @keyframes sc-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sc-ring-outer,
+    .sc-ring-inner,
+    .sc-sweep,
+    .sc-sheet-front,
+    .sc-slit {
+      animation: none;
+    }
+  }
+</style>

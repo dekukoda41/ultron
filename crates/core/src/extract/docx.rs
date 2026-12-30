@@ -8,14 +8,14 @@ use quick_xml::events::Event;
 
 use crate::{Error, Result};
 
-use super::office::{read_entry, resolve_general_ref, text_extraction};
+use super::office::{read_entry, read_zip_file, resolve_general_ref, text_extraction};
 use super::{ExtractConfig, Extraction};
 
 const CODE: &str = "docx_invalid";
 
 /// Extract text from a `.docx` file.
 pub(super) fn extract_docx(path: &Path, cfg: &ExtractConfig) -> Result<Extraction> {
-    let bytes = std::fs::read(path).map_err(|e| Error::io(path, e))?;
+    let bytes = read_zip_file(path, CODE)?;
     let Some(xml) = read_entry(&bytes, "word/document.xml", CODE)? else {
         return Err(Error::Extract {
             code: CODE,

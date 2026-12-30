@@ -446,7 +446,9 @@ export function ProviderManager({
   function openKeyPage(event: MouseEvent<HTMLAnchorElement>) {
     if (!meta.keyUrl || !isTauri()) return;
     event.preventDefault();
-    void openUrl(meta.keyUrl).catch(() => {});
+    void openUrl(meta.keyUrl).catch((e) => {
+      toast(errorText(t, e), "error");
+    });
   }
 
   return (

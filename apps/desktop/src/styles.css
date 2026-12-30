@@ -1,7 +1,8 @@
 /* ==========================================================================
-   ULTRON — Obsidian / Signal
-   One design system: warm paper & graphite surfaces, obsidian navigation,
-   signal-red accent, editorial typography and hairlines instead of boxes.
+   ULTRON — Obsidian Instrument
+   One design system shared with the project site: obsidian and paper
+   surfaces, hairline rules, signal red for actions, cyan for telemetry and
+   Space Grotesk / JetBrains Mono / Noto Arabic typography.
    ========================================================================== */
 
 /* ---------- Tokens ------------------------------------------------------- */
@@ -9,7 +10,11 @@
   color-scheme: light;
 
   --font-sans:
-    "Inter Variable", "Inter", "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+    "Space Grotesk Variable", "Space Grotesk", "Noto Sans Arabic Variable", "Noto Sans Arabic",
+    system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display:
+    "Space Grotesk Variable", "Space Grotesk", "Noto Kufi Arabic Variable",
+    "Noto Sans Arabic Variable", system-ui, sans-serif;
   --font-mono:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
 
@@ -61,41 +66,41 @@
   --z-overlay: 100;
   --z-toast: 200;
 
-  --bg: #f3f1eb;
-  --surface: #fbfaf6;
+  --bg: #f4f6f8;
+  --surface: #fcfbf7;
   --surface-raised: #ffffff;
-  --surface-muted: #efede6;
-  --surface-hover: #e7e4da;
-  --surface-inset: #e9e6dd;
-  --border: rgba(24, 22, 18, 0.1);
-  --border-soft: rgba(24, 22, 18, 0.06);
-  --border-strong: rgba(24, 22, 18, 0.18);
-  --text: #1a1916;
-  --text-2: #575249;
-  --text-3: #8b8579;
-  --accent: #d81e3f;
-  --accent-hover: #bd1735;
-  --accent-soft: rgba(216, 30, 63, 0.08);
-  --accent-border: rgba(216, 30, 63, 0.24);
+  --surface-muted: #e9edf2;
+  --surface-hover: #e2e7ee;
+  --surface-inset: #e3e8ef;
+  --border: rgba(10, 15, 22, 0.1);
+  --border-soft: rgba(10, 15, 22, 0.06);
+  --border-strong: rgba(10, 15, 22, 0.18);
+  --text: #12151c;
+  --text-2: #3f4a5a;
+  --text-3: #586272;
+  --accent: #b3122b;
+  --accent-hover: #951026;
+  --accent-soft: rgba(179, 18, 43, 0.08);
+  --accent-border: rgba(179, 18, 43, 0.28);
   --accent-contrast: #ffffff;
-  --success: #167a52;
-  --success-soft: rgba(22, 122, 82, 0.09);
-  --success-border: rgba(22, 122, 82, 0.22);
-  --warning: #94600a;
+  --success: #0f6b45;
+  --success-soft: rgba(15, 107, 69, 0.09);
+  --success-border: rgba(15, 107, 69, 0.24);
+  --warning: #7a5200;
   --warning-soft: rgba(190, 130, 20, 0.12);
   --warning-border: rgba(190, 130, 20, 0.26);
-  --danger: #c5223a;
-  --danger-soft: rgba(197, 34, 58, 0.09);
-  --danger-border: rgba(197, 34, 58, 0.24);
-  --info: #2563a8;
-  --info-soft: rgba(37, 99, 168, 0.09);
-  --info-border: rgba(37, 99, 168, 0.22);
-  --switch-off: #d2cdc2;
-  --scrim: rgba(20, 18, 15, 0.42);
-  --topbar-bg: rgba(243, 241, 235, 0.82);
-  --sticky-bg: rgba(251, 250, 246, 0.88);
-  --savebar-bg: rgba(255, 255, 255, 0.88);
-  --focus-ring: rgba(216, 30, 63, 0.2);
+  --danger: #b3122b;
+  --danger-soft: rgba(179, 18, 43, 0.09);
+  --danger-border: rgba(179, 18, 43, 0.24);
+  --info: #0b6f7c;
+  --info-soft: rgba(11, 111, 124, 0.09);
+  --info-border: rgba(11, 111, 124, 0.22);
+  --switch-off: #c3ccd8;
+  --scrim: rgba(10, 15, 22, 0.44);
+  --topbar-bg: rgba(244, 246, 248, 0.84);
+  --sticky-bg: rgba(252, 251, 247, 0.9);
+  --savebar-bg: rgba(255, 255, 255, 0.9);
+  --focus-ring: rgba(11, 111, 124, 0.24);
   --shadow-xs: 0 1px 2px rgba(24, 22, 18, 0.05);
   --shadow-sm: 0 1px 2px rgba(24, 22, 18, 0.05), 0 2px 6px rgba(24, 22, 18, 0.04);
   --shadow-md: 0 6px 18px -6px rgba(24, 22, 18, 0.14), 0 2px 4px rgba(24, 22, 18, 0.05);
@@ -116,41 +121,41 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0b0c0f;
-  --surface: #111318;
-  --surface-raised: #16191f;
-  --surface-muted: #1c2028;
-  --surface-hover: #222731;
-  --surface-inset: #0e1014;
+  --bg: #07090d;
+  --surface: #0c1017;
+  --surface-raised: #121925;
+  --surface-muted: #182130;
+  --surface-hover: #1e2836;
+  --surface-inset: #090c12;
   --border: rgba(255, 255, 255, 0.09);
   --border-soft: rgba(255, 255, 255, 0.055);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --text: #f0ede6;
-  --text-2: #aba79d;
-  --text-3: #79766e;
-  --accent: #ff3d5a;
-  --accent-hover: #ff5770;
-  --accent-soft: rgba(255, 61, 90, 0.12);
-  --accent-border: rgba(255, 61, 90, 0.3);
-  --accent-contrast: #ffffff;
-  --success: #45c793;
-  --success-soft: rgba(69, 199, 147, 0.12);
-  --success-border: rgba(69, 199, 147, 0.25);
-  --warning: #e6b15b;
-  --warning-soft: rgba(230, 177, 91, 0.12);
-  --warning-border: rgba(230, 177, 91, 0.25);
-  --danger: #ff687e;
-  --danger-soft: rgba(255, 104, 126, 0.12);
-  --danger-border: rgba(255, 104, 126, 0.26);
-  --info: #76b0f8;
-  --info-soft: rgba(118, 176, 248, 0.12);
-  --info-border: rgba(118, 176, 248, 0.24);
-  --switch-off: #343842;
-  --scrim: rgba(2, 3, 5, 0.64);
-  --topbar-bg: rgba(11, 12, 15, 0.8);
-  --sticky-bg: rgba(22, 25, 31, 0.88);
-  --savebar-bg: rgba(22, 25, 31, 0.9);
-  --focus-ring: rgba(255, 61, 90, 0.25);
+  --text: #eef2f6;
+  --text-2: #a7b0be;
+  --text-3: #8b96a7;
+  --accent: #ff5c70;
+  --accent-hover: #ff7d8d;
+  --accent-soft: rgba(255, 92, 112, 0.12);
+  --accent-border: rgba(255, 92, 112, 0.3);
+  --accent-contrast: #07090d;
+  --success: #3ddc97;
+  --success-soft: rgba(61, 220, 151, 0.12);
+  --success-border: rgba(61, 220, 151, 0.25);
+  --warning: #f5c24b;
+  --warning-soft: rgba(245, 194, 75, 0.12);
+  --warning-border: rgba(245, 194, 75, 0.25);
+  --danger: #ff8a9b;
+  --danger-soft: rgba(255, 138, 155, 0.12);
+  --danger-border: rgba(255, 138, 155, 0.26);
+  --info: #6fdcec;
+  --info-soft: rgba(69, 214, 232, 0.12);
+  --info-border: rgba(69, 214, 232, 0.24);
+  --switch-off: #2e3b4e;
+  --scrim: rgba(2, 3, 5, 0.68);
+  --topbar-bg: rgba(7, 9, 13, 0.82);
+  --sticky-bg: rgba(12, 16, 23, 0.9);
+  --savebar-bg: rgba(12, 16, 23, 0.92);
+  --focus-ring: rgba(69, 214, 232, 0.3);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
   --shadow-md: 0 8px 22px -8px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.3);
@@ -417,7 +422,7 @@ html[dir="rtl"] .btn-icon-after {
 .btn-danger {
   background: var(--danger);
   border-color: var(--danger);
-  color: #ffffff;
+  color: var(--accent-contrast);
   box-shadow: 0 1px 2px rgba(20, 12, 14, 0.16);
 }
 
@@ -5544,176 +5549,59 @@ kbd {
   }
 }
 
-/* ---------- Manga / Signal edge ---------------------------------------- */
-/* Shared visual DNA with the project site: warm paper, ink borders, one
-   crimson signal, hard offset shadows on the few hero surfaces. */
-:root {
-  --manga-ink: #0b0b0d;
-  --manga-paper: #f4efe4;
-  --manga-red: #e11d3c;
-  --manga-cyan: #17b8c9;
-  --accent: #e11d3c;
-  --accent-hover: #c41633;
+/* ---------- Identity details -------------------------------------------- */
+.brand-name {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
 }
 
-:root[data-theme="dark"] {
-  --manga-paper: #f0ede6;
-  --accent: #ff3d5a;
-  --accent-hover: #ff5770;
+.brand-version {
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 1px 7px;
 }
 
 .sidebar {
   background-image:
-    radial-gradient(circle at 18% 8%, rgba(225, 29, 60, 0.16), transparent 42%),
-    radial-gradient(rgba(244, 239, 228, 0.08) 1px, transparent 1.2px),
-    repeating-linear-gradient(135deg, transparent 0 15px, rgba(255, 255, 255, 0.018) 15px 16px),
+    radial-gradient(circle at 16% 6%, rgba(230, 36, 60, 0.16), transparent 42%),
+    radial-gradient(rgba(244, 246, 250, 0.07) 1px, transparent 1.2px),
     linear-gradient(180deg, var(--side-bg-2) 0%, var(--side-bg) 46%);
   background-size:
     auto,
     12px 12px,
-    auto,
     auto;
 }
 
-.brand-name {
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
-  font-weight: 780;
+html[lang="ar"] body {
+  font-family: "Noto Sans Arabic Variable", "Noto Sans Arabic", var(--font-sans);
 }
 
-.brand-version {
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  transform: rotate(-3deg);
-}
-
-.nav-item.is-active {
-  box-shadow: 3px 3px 0 var(--accent);
-}
-
-.ai-card {
-  border-color: rgba(255, 255, 255, 0.13);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.btn-primary {
-  box-shadow: 2px 2px 0 var(--text);
-}
-
-.btn-primary:hover:not(:disabled) {
-  box-shadow: 4px 4px 0 var(--text);
-  transform: translate(-1px, -1px);
-}
-
-.btn-primary:active:not(:disabled) {
-  box-shadow: 1px 1px 0 var(--text);
-  transform: translate(1px, 1px);
-}
-
-.dropzone {
-  border: 1.5px solid var(--text);
-  box-shadow:
-    5px 5px 0 var(--accent),
-    var(--shadow-sm);
-}
-
-.dropzone::before {
-  background-image:
-    radial-gradient(var(--accent) 1px, transparent 1.1px),
-    radial-gradient(var(--border-strong) 1px, transparent 1.1px);
-  background-position:
-    0 0,
-    9px 9px;
-  background-size: 18px 18px;
-  opacity: 0.28;
-  -webkit-mask-image: linear-gradient(135deg, #000 0%, transparent 36%, transparent 64%, #000 100%);
-  mask-image: linear-gradient(135deg, #000 0%, transparent 36%, transparent 64%, #000 100%);
-}
-
-.drop-result {
-  border: 2px solid var(--text);
-  box-shadow:
-    3px 3px 0 var(--text),
-    0 16px 32px -10px var(--accent-border);
-}
-
-.dropzone.is-dragover {
-  border-color: var(--accent);
-  box-shadow:
-    7px 7px 0 var(--text),
-    0 0 0 4px var(--accent-soft);
-}
-
-.onboarding-aside {
-  background-image:
-    radial-gradient(circle at 14% 6%, rgba(225, 29, 60, 0.2), transparent 46%),
-    radial-gradient(rgba(244, 239, 228, 0.09) 1px, transparent 1.2px),
-    repeating-linear-gradient(135deg, transparent 0 17px, rgba(255, 255, 255, 0.025) 17px 18px),
-    linear-gradient(170deg, var(--side-bg-2) 0%, var(--side-bg) 62%);
-  background-size:
-    auto,
-    11px 11px,
-    auto,
-    auto;
-}
-
-.modal-card,
-.onboarding-shell {
-  border: 1.5px solid var(--text);
-  box-shadow:
-    7px 7px 0 var(--accent),
-    var(--shadow-xl);
-}
-
-.summary-strip {
-  border: 1.5px solid var(--text);
-  box-shadow: 3px 3px 0 var(--accent);
-}
-
-.progress-orb {
-  border: 2px solid var(--text);
-  box-shadow:
-    4px 4px 0 var(--text),
-    0 20px 44px -14px var(--accent);
-}
-
-.progress-fill {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    var(--accent) 0 8px,
-    color-mix(in srgb, var(--accent) 76%, #fff) 8px 16px
-  );
-  background-size: 22px 22px;
-  animation: progress-stripes 0.9s linear infinite;
-}
-
-@keyframes progress-stripes {
-  to {
-    background-position: 22px 0;
-  }
-}
-
-.result-mark,
-.boot-error-mark {
-  border: 1.5px solid currentColor;
-  box-shadow: 3px 3px 0 currentColor;
-}
-
-.toast {
-  border: 1px solid var(--text);
-  box-shadow: 3px 3px 0 var(--text);
+html[lang="ar"] :is(h1, h2, h3, .brand-name, .page-head h1, .view-head h1) {
+  font-family:
+    "Noto Kufi Arabic Variable", "Noto Sans Arabic Variable", "Noto Sans Arabic", sans-serif;
+  letter-spacing: 0;
 }
 
 html[lang="ar"] .brand-name {
+  text-transform: none;
   letter-spacing: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress-fill {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
