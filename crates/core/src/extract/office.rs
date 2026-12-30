@@ -49,7 +49,7 @@ pub(super) fn read_entry(bytes: &[u8], name: &str, code: &'static str) -> Result
         message: format!("Could not open the Office document: {e}"),
         hint: Some("The file may be damaged or password protected.".into()),
     })?;
-    let mut entry = match archive.by_name(name) {
+    let entry = match archive.by_name(name) {
         Ok(entry) => entry,
         Err(zip::result::ZipError::FileNotFound) => return Ok(None),
         Err(e) => {
