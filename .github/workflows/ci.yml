@@ -191,7 +191,7 @@ jobs:
           version: "0.23.0"
 
       - name: Audit Rust dependencies
-        run: cargo audit --locked
+        run: cargo audit
 
       - name: Audit desktop npm dependencies
         working-directory: apps/desktop
